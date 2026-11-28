@@ -1,0 +1,14 @@
+# Kept out of the server image: secrets, tests, and local clutter.
+.env
+*.json
+tests/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+requirements-dev.txt
+ruff.toml
+# One-off scripts for the database, run by hand, not by the server.
+migrate_*.py
+clear_trades.py
+inspect_data.py

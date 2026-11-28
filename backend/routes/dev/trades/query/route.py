@@ -4,6 +4,7 @@ from bson import ObjectId
 from backend import posts_collection, trades_collection, games_collection
 from helpers import get_uid_from_request, serialize_post, serialize_trade, current_user, blocked_ids_for, text_too_long, game_histories
 from models.game import Game, NotYourTurnError
+from rate_limits import limiter, MESSAGES
 
 trades_query_bp = Blueprint("trades_query", __name__)
 
@@ -45,6 +46,7 @@ def open_queries_for(user):
 
 
 @trades_query_bp.route("/dev/trades/query", methods=["POST"])
+@limiter.limit(MESSAGES)
 def create_query():
     uid, err = get_uid_from_request()
     if err:

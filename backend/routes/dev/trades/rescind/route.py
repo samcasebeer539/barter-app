@@ -1,9 +1,8 @@
 # routes/trades_rescind.py
 from flask import Blueprint, request, jsonify
-import traceback
 from bson import ObjectId
 from backend import posts_collection, trades_collection
-from helpers import get_uid_from_request, current_user, pass_through_errors
+from helpers import server_error, get_uid_from_request, current_user, pass_through_errors
 from models.game import Game
 
 trades_rescind_bp = Blueprint('trades_rescind', __name__)
@@ -53,6 +52,5 @@ def rescind_offer():
         return jsonify({"success": True, "gameId": str(game._id)}), 200
     except pass_through_errors():
         raise
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()

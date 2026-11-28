@@ -1,8 +1,7 @@
 from bson.objectid import ObjectId
 from flask import jsonify, Blueprint
-import traceback
 from backend import user_data_collection, posts_collection
-from helpers import get_uid_from_request, serialize_post, public_user, blocked_ids_for, current_user, NOT_TRADED, pass_through_errors
+from helpers import server_error, get_uid_from_request, serialize_post, public_user, blocked_ids_for, current_user, NOT_TRADED, pass_through_errors
 
 postId_bp = Blueprint('postId', __name__)
 
@@ -40,6 +39,5 @@ def get_feed_profile(post_id):
 
         raise
 
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()

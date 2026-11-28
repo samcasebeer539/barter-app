@@ -5,6 +5,7 @@ from bson.errors import InvalidId
 from backend import user_data_collection, posts_collection, games_collection, reports_collection
 from helpers import get_uid_from_request, current_user, public_user
 from models.game import Game
+from rate_limits import limiter, REPORTS
 
 safety_bp = Blueprint("safety", __name__)
 
@@ -85,6 +86,7 @@ def get_blocked_users():
 
 
 @safety_bp.route("/dev/report", methods=["POST"])
+@limiter.limit(REPORTS)
 def report():
     """Report a user or one of their posts:
     { userId?, postId?, reason, note? } (userId comes from the post if only

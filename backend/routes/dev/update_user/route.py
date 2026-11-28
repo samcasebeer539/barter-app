@@ -1,7 +1,6 @@
 from flask import jsonify, request, Blueprint
-import traceback
 from backend import user_data_collection
-from helpers import (get_uid_from_request, text_too_long, pass_through_errors,
+from helpers import (server_error, get_uid_from_request, text_too_long, pass_through_errors,
                      storage_path, is_own_profile_photo, profile_photo_prefix, delete_storage_files)
 
 update_user_bp = Blueprint('update_user', __name__)
@@ -44,6 +43,5 @@ def update_user():
 
         raise
 
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()

@@ -1,3 +1,4 @@
-pytest
-mongomock
+# For running the tests and linter (not needed to run the server).
+pytest==9.2.0
+mongomock==4.3.0
 ruff==0.16.9

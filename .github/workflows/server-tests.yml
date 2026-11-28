@@ -93,3 +93,43 @@ jobs:
         run: |
           python -m pytest tests -q -rs | tee pytest.log
           ! grep -q "SKIPPED.*replica set" pytest.log
+
+  # Builds the server image the way a host would and runs it with gunicorn
+  # against a real MongoDB, then checks it answers: the health check,
+  # sign-in required everywhere else, and oversized requests refused.
+  docker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the image
+        run: docker build -t win-win-server backend
+      - name: A throwaway Firebase key (the real one is a secret)
+        run: |
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out key.pem
+          python3 -c "import json; print(json.dumps({'type': 'service_account', 'project_id': 'smoke-test', 'private_key_id': 'x', 'private_key': open('key.pem').read(), 'client_email': 'smoke@smoke-test.iam.gserviceaccount.com', 'client_id': '1', 'token_uri': 'https://oauth2.googleapis.com/token'}))" > sa.json
+      - name: Run it
+        run: |
+          docker run -d --name server --network host \
+            -e PORT=8000 \
+            -e MONGO_URI=mongodb://localhost:27017 \
+            -e MONGO_DB_NAME=smoke \
+            -e FIREBASE_CREDENTIALS_JSON="$(cat sa.json)" \
+            -e FIREBASE_STORAGE_BUCKET=smoke-test.firebasestorage.app \
+            win-win-server
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+      - name: Check it answers
+        run: |
+          set -x
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/health)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/dev/posts)" = 401
+          head -c 2000000 /dev/zero | tr '\0' x > big.txt
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @big.txt localhost:8000/dev/report)" = 413
+      - name: Server log
+        if: always()
+        run: docker logs server

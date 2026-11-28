@@ -9,13 +9,14 @@ DELETE /dev/account removes, in this order:
   4. you from anyone's block list; then your profile itself.
 Reviews you left stay, shown as from a "Former member".
 """
-import traceback
+import logging
 from flask import Blueprint, jsonify
 from firebase_admin import auth as firebase_auth
 from backend import user_data_collection, posts_collection, games_collection
 from helpers import get_uid_from_request, current_user, delete_storage_files, profile_photo_prefix
 from models.game import Game
 
+log = logging.getLogger(__name__)
 account_bp = Blueprint("account", __name__)
 
 
@@ -39,7 +40,7 @@ def delete_account():
     try:
         firebase_auth.delete_user(uid)
     except Exception:
-        traceback.print_exc()
+        log.exception("Deleting the Firebase sign-in failed")
         return jsonify({"error": "Couldn't delete your sign-in. Nothing was deleted; try again."}), 502
 
     ongoing = games_collection.find({

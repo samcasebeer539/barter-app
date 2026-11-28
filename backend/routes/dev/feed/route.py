@@ -1,6 +1,5 @@
-from flask import jsonify, Blueprint
-import traceback
-from helpers import get_uid_from_request, current_user, pass_through_errors
+from flask import Blueprint
+from helpers import server_error, get_uid_from_request, current_user, pass_through_errors
 from routes.dev.feed.paging import visible_posts_query, respond_with_feed
 
 feed_bp = Blueprint('feed', __name__)
@@ -18,6 +17,5 @@ def get_feed():
 
     except pass_through_errors():
         raise
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()

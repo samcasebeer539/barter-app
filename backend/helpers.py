@@ -1,5 +1,6 @@
 import hashlib
 import json
+import logging
 import os
 import re
 from urllib.parse import urlparse, unquote
@@ -254,6 +255,17 @@ def is_own_profile_photo(url, uid):
     return bool(path) and re.fullmatch(re.escape(profile_photo_prefix(uid)) + r"\w+", path) is not None
 
 
+log = logging.getLogger(__name__)
+
+
+def server_error():
+    """The answer to an error nobody planned for: logged in full on the
+    server (it's in an except block), and only a plain message for the app,
+    so internals (paths, database errors) never reach users."""
+    log.exception("Unhandled error in %s %s", request.method, request.path)
+    return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
+
+
 def delete_storage_files(prefix, keep=()):
     """Delete the files under `prefix` except the paths in `keep`. Storage
     trouble never fails the request: at worst a file is left behind."""
@@ -263,7 +275,7 @@ def delete_storage_files(prefix, keep=()):
             if blob.name not in keep:
                 blob.delete()
     except Exception as e:
-        print(f"Storage cleanup warning ({prefix}): {e}")
+        log.warning("Storage cleanup failed (%s): %s", prefix, e)
 
 
 def bad_post_fields(data, uid, post_id, current_photos=()):

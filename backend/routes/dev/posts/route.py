@@ -1,12 +1,12 @@
 from datetime import datetime, timezone
 from flask import jsonify, request, Blueprint
-import traceback
 from backend import user_data_collection, posts_collection
 from bson import ObjectId
 from bson.errors import InvalidId
 from pymongo.errors import DuplicateKeyError
-from helpers import get_uid_from_request, serialize_post, current_user, text_too_long, bad_post_fields, MAX_POSTS, pass_through_errors
+from helpers import server_error, get_uid_from_request, serialize_post, current_user, text_too_long, bad_post_fields, MAX_POSTS, pass_through_errors
 from models.game import Game
+from rate_limits import limiter, NEW_POSTS
 
 posts_bp = Blueprint('posts', __name__)
 
@@ -26,11 +26,11 @@ def get_posts():
 
         raise
 
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()
 
 @posts_bp.route('/dev/posts', methods=['POST'])
+@limiter.limit(NEW_POSTS)
 def create_post():
     try:
         uid, err = get_uid_from_request()
@@ -87,9 +87,8 @@ def create_post():
 
         raise
 
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()
 
 
 def my_posts_for(user):

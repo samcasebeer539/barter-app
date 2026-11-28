@@ -1,7 +1,10 @@
+import logging
 import os
 from flask import Flask, request, g, jsonify
+from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
 from firebase_admin import auth
-import backend  # noqa: F401  (connects to MongoDB and Firebase on import)
+import backend  # connects to MongoDB and Firebase on import
 
 from routes.dev.create_user.route import create_user_bp
 from routes.dev.feed.route import feed_bp
@@ -37,8 +40,46 @@ from routes.dev.feed.search.route import feed_search_bp
 
 
 from models.game import GameConflictError
+from rate_limits import limiter
 from bson.errors import InvalidId
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO"),
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+log = logging.getLogger("win-win")
+
 app = Flask(__name__)
+# Requests are small JSON (photos go straight to Firebase Storage), so a
+# bigger body is refused (413) before it's read.
+app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024
+# Behind the host's HTTPS proxy (Render, Fly, Cloud Run...), trust its
+# X-Forwarded-* headers so the client's real address is seen (for rate
+# limits). TRUSTED_PROXIES = how many proxies sit in front; 0 locally.
+_proxies = int(os.getenv("TRUSTED_PROXIES", "0"))
+if _proxies:
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=_proxies, x_proto=_proxies, x_host=_proxies)
+
+
+@app.errorhandler(Exception)
+def unhandled_error(e):
+    """Anything a route didn't handle: logged in full, and a plain 500 for
+    the app (no internals). Flask's own 4xx errors pass through as they are."""
+    if isinstance(e, HTTPException):
+        return e
+    log.exception("Unhandled error in %s %s", request.method, request.path)
+    return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
+
+
+@app.route("/health")
+@limiter.exempt
+def health():
+    """For the host's health checks: up and able to reach the database."""
+    try:
+        backend.db.command("ping")
+    except Exception:
+        log.exception("Health check: database unreachable")
+        return jsonify({"ok": False}), 503
+    return jsonify({"ok": True}), 200
 
 
 @app.errorhandler(InvalidId)
@@ -54,8 +95,25 @@ def game_conflict(e):
 
 
 @app.before_request
+def refuse_oversized_requests():
+    """Before anything else (even the sign-in check): too big is too big."""
+    if (request.content_length or 0) > app.config["MAX_CONTENT_LENGTH"]:
+        return jsonify({"error": "That request is too big"}), 413
+    return None
+
+
+@app.errorhandler(413)
+def too_big(e):
+    return jsonify({"error": "That request is too big"}), 413
+
+
+# Paths anyone can reach without signing in.
+PUBLIC_PATHS = {"/health"}
+
+
+@app.before_request
 def require_firebase_token():
-    if request.method == "OPTIONS":
+    if request.method == "OPTIONS" or request.path in PUBLIC_PATHS:
         return None
     header = request.headers.get("Authorization", "")
     if not header.startswith("Bearer "):
@@ -69,6 +127,15 @@ def require_firebase_token():
     g.uid = decoded["uid"]
     g.firebase_token = decoded
     return None
+
+
+# After the sign-in check, so limits count per signed-in user (rate_limits.py).
+limiter.init_app(app)
+
+
+@app.errorhandler(429)
+def too_many_requests(e):
+    return jsonify({"error": "Too many requests. Wait a moment and try again."}), 429
 
 # Registers a blueprint (like an instance of the app) for each API route
 app.register_blueprint(create_user_bp)

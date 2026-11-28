@@ -124,6 +124,14 @@ import init  # noqa: E402  (must come after the fakes are installed)
 
 
 @pytest.fixture(autouse=True)
+def _no_rate_limits():
+    """Rate limits are off, except in tests/test_rate_limits.py."""
+    from rate_limits import limiter
+    limiter.enabled = False
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _clean_db():
     """Empty every collection before each test (indexes stay)."""
     for name in B.db.list_collection_names():

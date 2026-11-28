@@ -1,12 +1,13 @@
 from pymongo.errors import DuplicateKeyError
 from flask import jsonify, request, Blueprint
-import traceback
 from backend import user_data_collection
-from helpers import current_user, current_token, text_too_long, pass_through_errors
+from helpers import server_error, current_user, current_token, text_too_long, pass_through_errors
+from rate_limits import limiter, SIGN_UP, by_ip
 
 create_user_bp = Blueprint('create_user', __name__)
 
 @create_user_bp.route('/dev/create_user', methods=['POST'])
+@limiter.limit(SIGN_UP, key_func=by_ip)
 def create_user():
     try:
         decoded_token = current_token()
@@ -52,6 +53,5 @@ def create_user():
         return jsonify({"message": "User created", "User": new_user_data}), 201
     except pass_through_errors():
         raise
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()

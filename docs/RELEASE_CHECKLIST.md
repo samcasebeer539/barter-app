@@ -19,3 +19,8 @@ Things in the code that are deliberately unfinished until release.
       in photo URLs (the part after `/v0/b/`, e.g. `your-app.firebasestorage.app`).
       The server only accepts photos from that bucket, so without it every
       new photo upload is refused.
+- [ ] **Deploy the server** (docs/DEPLOY.md): a `prod` database
+      (`MONGO_DB_NAME`), the Firebase key and storage bucket as settings,
+      `TRUSTED_PROXIES=1`, the `/health` check, and Atlas network access.
+- [ ] **Point release builds at it:** `EXPO_PUBLIC_API_URL` = the server's
+      `https://` address.

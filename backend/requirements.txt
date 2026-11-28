@@ -1,5 +1,8 @@
-Flask
-pymongo[srv]==3.12
-Flask-PyMongo
-python-dotenv
-firebase-admin
+# The server's dependencies, pinned so a new release can't change things
+# under you. To update: bump a version, run the tests (both CI jobs).
+Flask==3.1.3
+pymongo==4.20.2
+firebase-admin==7.8.0
+python-dotenv==1.2.4
+gunicorn==27.0.1
+Flask-Limiter==4.1.1

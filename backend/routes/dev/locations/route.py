@@ -1,7 +1,6 @@
 from flask import jsonify, request, Blueprint
-import traceback
 from backend import user_data_collection
-from helpers import get_uid_from_request, current_user, text_too_long, pass_through_errors
+from helpers import server_error, get_uid_from_request, current_user, text_too_long, pass_through_errors
 
 locations_bp = Blueprint('locations', __name__)
 
@@ -22,9 +21,8 @@ def get_my_locations():
 
         raise
 
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()
 
 
 @locations_bp.route('/dev/locations', methods=['PUT'])
@@ -65,6 +63,5 @@ def save_my_locations():
 
         raise
 
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()

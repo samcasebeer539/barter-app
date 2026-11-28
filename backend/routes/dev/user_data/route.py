@@ -1,6 +1,5 @@
 from flask import jsonify, Blueprint
-import traceback
-from helpers import current_user, get_uid_from_request, pass_through_errors
+from helpers import server_error, current_user, get_uid_from_request, pass_through_errors
 
 user_data_bp = Blueprint('user_data', __name__)
 
@@ -20,9 +19,8 @@ def get_user_data():
 
         raise
 
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()
 
 
 def own_user_json(user):

@@ -1,14 +1,15 @@
 from datetime import datetime, timezone
 from flask import jsonify, request, Blueprint
-import traceback
 from bson import ObjectId
 from backend import posts_collection, trades_collection
-from helpers import get_uid_from_request, current_user, blocked_ids_for, pass_through_errors
+from helpers import server_error, get_uid_from_request, current_user, blocked_ids_for, pass_through_errors
 from models.game import Game
+from rate_limits import limiter, MESSAGES
 
 trades_offer_bp = Blueprint('trades_offer', __name__)
 
 @trades_offer_bp.route('/dev/trades/offer', methods=['POST'])
+@limiter.limit(MESSAGES)
 def send_offer():
     try:
         uid, err = get_uid_from_request()
@@ -82,6 +83,5 @@ def send_offer():
         }), 201
     except pass_through_errors():
         raise
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()

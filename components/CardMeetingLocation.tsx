@@ -344,7 +344,7 @@ const CardLocation: React.FC<CardLocationProps> = ({
               <Text
                 style={[styles.addLocationText, { color: pinReady ? colors.actions.location : colors.ui.carddisabled }]}
               >
-                Location
+                Location (select on map)
               </Text>
             </TouchableOpacity>
           )}

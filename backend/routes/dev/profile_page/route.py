@@ -31,7 +31,7 @@ def get_profile_page():
         return err
     user = current_user()
     if not user:
-        return jsonify({"message": "No user found"}), 400
+        return jsonify({"error": "No profile yet", "noProfile": True}), 404
     # Offers on your posts (or yours) that ran out are taken back first.
     Game.rescind_expired_offers_for_user(user["_id"])
 

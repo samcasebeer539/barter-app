@@ -2,10 +2,13 @@
 import React from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react-native';
 
-jest.mock('@/lib/firebase', () => ({ auth: { name: 'test-auth' } }));
+// currentUser: who's signed in (null: nobody). Tests set it.
+jest.mock('@/lib/firebase', () => ({ auth: { name: 'test-auth', currentUser: null } }));
 jest.mock('firebase/auth', () => ({
   createUserWithEmailAndPassword: jest.fn(async () => ({})),
   signInWithEmailAndPassword: jest.fn(async () => ({})),
+  signOut: jest.fn(async () => {}),
+  onAuthStateChanged: jest.fn(() => () => {}),
 }));
 jest.mock('@/lib/api', () => ({ apiJson: jest.fn(async () => ({})) }));
 
@@ -18,6 +21,7 @@ const alertMock = jest.fn();
 beforeEach(() => {
   (globalThis as any).alert = alertMock;
   alertMock.mockClear();
+  require('@/lib/firebase').auth.currentUser = null;
 });
 
 const type = (placeholder: string, text: string) =>
@@ -36,7 +40,11 @@ test('sign in: the first tap of SIGN IN submits (it starts in sign-in mode)', as
   await type('Password', 'hunter22');
   await tap('SIGN IN');
   await flush();
-  expect(signInWithEmailAndPassword).toHaveBeenCalledWith({ name: 'test-auth' }, 'alice@example.com', 'hunter22');
+  expect(signInWithEmailAndPassword).toHaveBeenCalledWith(
+    expect.objectContaining({ name: 'test-auth' }),
+    'alice@example.com',
+    'hunter22',
+  );
 });
 
 test('a failed sign in says why, and you can try again', async () => {
@@ -61,7 +69,11 @@ test('sign up: the first tap switches to sign-up (with name fields), the second 
   await type('Password', 'hunter22');
   await tap('SIGN UP');
   await flush();
-  expect(createUserWithEmailAndPassword).toHaveBeenCalledWith({ name: 'test-auth' }, 'ana@example.com', 'hunter22');
+  expect(createUserWithEmailAndPassword).toHaveBeenCalledWith(
+    expect.objectContaining({ name: 'test-auth' }),
+    'ana@example.com',
+    'hunter22',
+  );
   expect(apiJson).toHaveBeenCalledWith('/dev/create_user', {
     method: 'POST',
     body: { firstName: 'Ana', lastName: 'Ruiz' },
@@ -123,4 +135,56 @@ test("the selected button's letters light up, not the whole button", async () =>
   await tap('SIGN UP'); // switches to sign up
   expect(color('SIGN UP')).toBe('#fff');
   expect(color('SIGN IN')).toBe(colors.ui.secondarydisabled);
+});
+
+// ── signed in, but no profile yet ────────────────────────────────────────────
+
+test('signed in without a profile: asks for a name, FINISH makes the profile', async () => {
+  const status = require('@/lib/profileStatus');
+  const onChange = jest.fn();
+  const stop = status.onProfileChange(onChange);
+  require('@/lib/firebase').auth.currentUser = { uid: 'u1' };
+  await render(<Login />);
+  expect(screen.getByText('Almost there!')).toBeTruthy();
+  expect(screen.queryByPlaceholderText('Email')).toBeNull();
+  await type('First Name', 'Ana');
+  await type('Last Name', 'Ruiz');
+  await tap('FINISH');
+  await flush();
+  expect(apiJson).toHaveBeenLastCalledWith('/dev/create_user', {
+    method: 'POST',
+    body: { firstName: 'Ana', lastName: 'Ruiz' },
+  });
+  expect(onChange).toHaveBeenCalled(); // the root layout checks again
+  stop();
+});
+
+test('finishing needs both names; LOG OUT signs you out instead', async () => {
+  const { signOut } = require('firebase/auth');
+  require('@/lib/firebase').auth.currentUser = { uid: 'u1' };
+  await render(<Login />);
+  await tap('FINISH');
+  expect(alertMock).toHaveBeenCalledWith('Please enter your first and last name.');
+  await tap('LOG OUT');
+  expect(signOut).toHaveBeenCalled();
+});
+
+test('a sign-up whose profile step fails lands on finish, names kept', async () => {
+  (apiJson as jest.Mock).mockRejectedValueOnce(new Error('Server down'));
+  (createUserWithEmailAndPassword as jest.Mock).mockImplementationOnce(async () => {
+    require('@/lib/firebase').auth.currentUser = { uid: 'new' };
+    return {};
+  });
+  await render(<Login />);
+  await tap('SIGN UP');
+  await type('First Name', 'Ana');
+  await type('Last Name', 'Ruiz');
+  await type('Email', 'ana@example.com');
+  await type('Password', 'secret1');
+  await tap('SIGN UP');
+  await flush();
+  expect(alertMock).toHaveBeenCalledWith('Sign Up Failed: Server down');
+  expect(screen.getByText('Almost there!')).toBeTruthy();
+  expect(screen.getByPlaceholderText('First Name').props.value).toBe('Ana');
+  expect(require('@/lib/profileStatus').isSigningUp()).toBe(false);
 });

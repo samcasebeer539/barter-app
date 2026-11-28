@@ -4,10 +4,17 @@ import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { View, ActivityIndicator } from 'react-native';
 import { clearSessionCaches } from '@/lib/session';
+import { apiJson } from '@/lib/api';
+import { ApiError } from '@/lib/apiError';
+import { isSigningUp, onProfileChange } from '@/lib/profileStatus';
 
 export default function RootLayout() {
   const [initializing, setInitializing] = useState(true);
   const [user, setUser] = useState<User | null>(null);
+  // Whether the signed-in account has a profile on the server: null while
+  // checking (or signed out). See lib/profileStatus.
+  const [hasProfile, setHasProfile] = useState<boolean | null>(null);
+  const [profileCheck, setProfileCheck] = useState(0);
 
   const router = useRouter();
   const segments = useSegments();
@@ -26,6 +33,29 @@ export default function RootLayout() {
     return unsubscribe;
   }, []);
 
+  // Check again when a sign-up finishes or a profile is made.
+  useEffect(() => onProfileChange(() => setProfileCheck(n => n + 1)), []);
+
+  useEffect(() => {
+    if (!user) {
+      setHasProfile(null);
+      return;
+    }
+    if (isSigningUp()) return; // login.tsx is making the profile; it says when it's done
+    let live = true;
+    apiJson('/dev/user_data')
+      .then(() => live && setHasProfile(true))
+      .catch(err => {
+        if (!live) return;
+        // Only "no profile" sends you to finish setting up. Anything else
+        // (offline, the server down) lets the screens show their own errors.
+        setHasProfile(!(err instanceof ApiError && err.status === 404));
+      });
+    return () => {
+      live = false;
+    };
+  }, [user, profileCheck]);
+
   useEffect(() => {
     if (initializing) return;
 
@@ -37,11 +67,15 @@ export default function RootLayout() {
     if (!user && !inAuthGroup) {
       router.replace('/login');
     }
+    // Signed in without a profile: finish setting up (login.tsx's finish mode).
+    else if (user && hasProfile === false) {
+      if (!inAuthGroup) router.replace('/login');
+    }
     // if user is logged in and (on login page OR at the root (/)), send to feed
-    else if (user && (inAuthGroup || atRoot)) {
+    else if (user && hasProfile && (inAuthGroup || atRoot)) {
       router.replace('/feed');
     }
-  }, [user, initializing, segments, router]);
+  }, [user, hasProfile, initializing, segments, router]);
 
   if (initializing)
     return (

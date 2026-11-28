@@ -10,8 +10,10 @@ def get_user_data():
         if err: return err
 
         existing_user = current_user()
+        # Signed in, but no profile yet (sign-up's second step never ran, or
+        # a new database): the app asks for a name and calls create_user.
         if not existing_user:
-            return jsonify({"message": "No user found"}), 400
+            return jsonify({"error": "No profile yet", "noProfile": True}), 404
 
         return jsonify(own_user_json(existing_user)), 200
 

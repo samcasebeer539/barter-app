@@ -221,3 +221,54 @@ test('if shrinking fails, the original is used (an upload never breaks because o
   await expect(realShrink('file:///in.jpg')).resolves.toBe('file:///in.jpg');
   expect(mockManip.released).toBeGreaterThan(0); // still cleaned up
 });
+
+// ── signed in, but no profile on the server yet ──────────────────────────────
+
+describe('no profile yet', () => {
+  const { ApiError } = jest.requireActual('@/lib/apiError');
+  const status = jest.requireActual('@/lib/profileStatus');
+  const noProfile = () =>
+    (apiJson as jest.Mock).mockImplementation(async (path: string) => {
+      if (path === '/dev/user_data') throw new ApiError('No profile yet', 404);
+      return {};
+    });
+  afterEach(() => (apiJson as jest.Mock).mockImplementation(async () => ({})));
+
+  test('from anywhere in the app: sent to finish setting up (the login screen)', async () => {
+    noProfile();
+    await signedIn({ uid: 'a' }, ['(tabs)', 'profile']);
+    expect(mockNav.replace).toHaveBeenCalledWith('/login');
+    expect(mockNav.replace).not.toHaveBeenCalledWith('/feed');
+  });
+
+  test('already on the login screen: stays there (it shows the finish step)', async () => {
+    noProfile();
+    await signedIn({ uid: 'a' }, ['(auth)', 'login']);
+    expect(mockNav.replace).not.toHaveBeenCalled();
+  });
+
+  test('once the profile is made, into the app', async () => {
+    noProfile();
+    await signedIn({ uid: 'a' }, ['(auth)', 'login']);
+    (apiJson as jest.Mock).mockImplementation(async () => ({}));
+    await act(async () => status.profileCreated());
+    expect(mockNav.replace).toHaveBeenCalledWith('/feed');
+  });
+
+  test("mid sign-up the check waits, so the finish step doesn't flash", async () => {
+    noProfile();
+    (apiJson as jest.Mock).mockClear();
+    status.beginSignUp();
+    await signedIn({ uid: 'a' }, ['(auth)', 'login']);
+    expect(apiJson).not.toHaveBeenCalledWith('/dev/user_data');
+    (apiJson as jest.Mock).mockImplementation(async () => ({}));
+    await act(async () => status.endSignUp());
+    expect(mockNav.replace).toHaveBeenCalledWith('/feed');
+  });
+
+  test("offline or the server down: doesn't send you to finish setting up", async () => {
+    (apiJson as jest.Mock).mockRejectedValue(new ApiError('Network request failed', 0));
+    await signedIn({ uid: 'a' }, ['(tabs)', 'feed']);
+    expect(mockNav.replace).not.toHaveBeenCalledWith('/login');
+  });
+});

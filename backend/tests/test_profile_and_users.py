@@ -178,3 +178,11 @@ def test_settings_default_on_and_toggle(api, user):
     assert api.get("/settings", as_="alice")[1] == {"is_location_allowed": True, "notifications_enabled": True}
     api.patch("/dev/update_user", as_="alice", json={"is_location_allowed": False})
     assert api.get("/settings", as_="alice")[1]["is_location_allowed"] is False
+
+
+def test_signed_in_without_a_profile_says_so_clearly(api, user):
+    # The app uses this to ask for a name and finish sign-up.
+    for path in ("/dev/user_data", "/dev/profile_page"):
+        assert api.get(path, as_="newbie") == (404, {"error": "No profile yet", "noProfile": True})
+    assert api.post("/dev/create_user", as_="newbie", json={"firstName": "N", "lastName": "B"})[0] == 201
+    assert api.get("/dev/user_data", as_="newbie")[0] == 200

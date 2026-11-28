@@ -327,3 +327,18 @@ test("posts from completed trades don't count toward the post limit", async () =
   await open({ ...props, posts: [...many(MAX_POSTS - 1), { ...post('t', 'Traded'), traded: true, inTrade: true }] });
   expect(screen.getAllByTestId('add-post').at(-1)).toBeEnabled();
 });
+
+test("a traded post's X is off, whichever flag says so", async () => {
+  const { act } = require('@testing-library/react-native');
+  for (const flags of [{ inTrade: true }, { traded: true }, { inTrade: true, traded: true }]) {
+    resetRecorders();
+    await open({ posts: [{ ...post('lamp', 'Lamp'), ...flags }, post('vase', 'Vase')] });
+    await act(async () => {
+      deck('mine').onTopCardTypeChange?.('post');
+      deck('mine').onTopCardChange(0);
+    });
+    expect(screen.getAllByLabelText('Delete post').at(-1)).toBeDisabled();
+    await act(async () => deck('mine').onTopCardChange(1)); // an ordinary post: X on
+    expect(screen.getAllByLabelText('Delete post').at(-1)).toBeEnabled();
+  }
+});

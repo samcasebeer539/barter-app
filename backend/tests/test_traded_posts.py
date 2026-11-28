@@ -107,3 +107,11 @@ def test_traded_posts_dont_count_toward_the_post_limit(api, user, post, game, db
     assert api.post("/dev/posts", as_="alice", json={"post_title": "Third"})[0] == 400
     game(bob, alice, lamp, phase="completed")
     assert api.post("/dev/posts", as_="alice", json={"post_title": "Third"})[0] == 201
+
+
+def test_a_post_marked_traded_is_locked_even_without_a_game_saying_so(api, user, post):
+    alice = user("alice")
+    lamp = post(alice, "Lamp", traded=True)
+    assert api.get("/dev/posts", as_="alice")[1][0]["in_trade"] is True
+    assert api.delete(f"/dev/posts/{lamp}", as_="alice")[0] == 409
+    assert api.patch(f"/dev/posts/{lamp}", as_="alice", json={"post_title": "x"})[0] == 409

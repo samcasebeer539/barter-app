@@ -64,6 +64,9 @@ interface ProfileDeckProps {
   onQueryAnswered?: (query: IncomingQuery) => void;
 }
 
+// In a trade (active or completed) or traded: no editing, no deleting.
+const isLocked = (post: Post | undefined) => !!post?.inTrade || !!post?.traded;
+
 export default function ProfileDeck({
   posts,
   primaryUser,
@@ -490,7 +493,7 @@ export default function ProfileDeck({
   // When the delete button on a post is pressed, shows an alert before calling performDelete function to delete post
   const handleDeleteTopPost = useCallback(() => {
     if (topCardType !== 'post' || topPrimaryPostIndex === null) return;
-    if (posts[topPrimaryPostIndex]?.inTrade) return;
+    if (isLocked(posts[topPrimaryPostIndex])) return;
     const post = posts[topPrimaryPostIndex];
 
     Alert.alert(
@@ -519,9 +522,8 @@ export default function ProfileDeck({
   const atPostLimit = posts.filter(p => !p.traded).length >= MAX_POSTS;
   const addPostDisabled = isPostEditMode || !hasSavedLocation || atPostLimit;
 
-  // Posts in an active trade can't be deleted (or edited).
-  const deleteDisabled =
-    topCardType !== 'post' || topPrimaryPostIndex === null || !!posts[topPrimaryPostIndex]?.inTrade;
+  // Posts in an active trade, or traded, can't be deleted (or edited).
+  const deleteDisabled = topCardType !== 'post' || topPrimaryPostIndex === null || isLocked(posts[topPrimaryPostIndex]);
 
   const handleTopPrimaryPostChange = useCallback(
     (index: number | null) => {

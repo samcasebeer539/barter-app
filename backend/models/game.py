@@ -431,8 +431,10 @@ class Game:
     @classmethod
     def locked_post_ids_for(cls, user_id: ObjectId) -> set:
         """The user's own posts that can't be edited or deleted: in an active
-        trade (ACTIVE_PHASES, agreed included) or a completed one."""
-        return cls._own_cards_in(user_id, [*cls.ACTIVE_PHASES, "completed"])
+        trade (ACTIVE_PHASES, agreed included) or a completed one, and any
+        post marked traded, even if no game says so."""
+        marked = {p["_id"] for p in posts_collection.find({"user_id": user_id, "traded": True}, {"_id": 1})}
+        return cls._own_cards_in(user_id, [*cls.ACTIVE_PHASES, "completed"]) | marked
 
     # Phases where the deal is final: its posts are spoken for.
     FINAL_PHASES = ["agreed", "completed"]

@@ -302,3 +302,16 @@ test('editing a post, or your user card, locks the deck too', async () => {
   await act(async () => deck('mine').onExitEdit());
   expect(deck('mine').enabled).toBe(true);
 });
+
+test('naming a new location locks the deck; saving or cancelling unlocks it', async () => {
+  const { act } = require('@testing-library/react-native');
+  await open();
+  await act(async () => {
+    deck('mine').onTopCardTypeChange?.('location');
+    deck('mine').onTopCardChange(null);
+  });
+  await act(async () => deck('mine').onLocationNamingChange(true));
+  expect(deck('mine').enabled).toBe(false);
+  await act(async () => deck('mine').onLocationNamingChange(false));
+  expect(deck('mine').enabled).toBe(true);
+});

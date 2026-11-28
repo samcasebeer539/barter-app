@@ -47,6 +47,8 @@ interface DeckProps {
   jumpToken?: number;
   jumpToCardIndex?: number;
   onConfirmLocations?: (locations: Locations[]) => void;
+  /** Your location card: naming a new location started (true) or ended (false). */
+  onLocationNamingChange?: (naming: boolean) => void;
   onSelectLocation?: (location: Locations | null) => void;
   isQueryMode?: boolean;
   querySelectedPostIndex?: number | null;
@@ -104,6 +106,8 @@ interface CardSlotProps {
   onSavePost?: (updated: Post) => void;
   onDiscardPost?: (postIndex: number) => void;
   onConfirmLocations?: (locations: Locations[]) => void;
+  /** Your location card: naming a new location started (true) or ended (false). */
+  onLocationNamingChange?: (naming: boolean) => void;
   onSelectLocation?: (location: Locations | null) => void;
   isQueryMode: boolean;
   querySelectedPostIndex: number | null;
@@ -139,6 +143,7 @@ const CardSlot = forwardRef<SlotHandle, CardSlotProps>(
       onSavePost,
       onDiscardPost,
       onConfirmLocations,
+      onLocationNamingChange,
       onSelectLocation,
       isQueryMode,
       querySelectedPostIndex,
@@ -223,6 +228,7 @@ const CardSlot = forwardRef<SlotHandle, CardSlotProps>(
               isUser={isUser}
               initialLocations={isUser ? card.locations : undefined}
               onConfirm={isUser ? onConfirmLocations : undefined}
+              onNamingChange={isUser ? onLocationNamingChange : undefined}
               externalLocations={!isUser ? card.locations : undefined}
               onSelectLocation={!isUser ? onSelectLocation : undefined}
               isSelectMode={isUser ? isLocationSelectMode : false}
@@ -305,6 +311,7 @@ const Deck: React.FC<DeckProps> = ({
   jumpToken,
   jumpToCardIndex,
   onConfirmLocations,
+  onLocationNamingChange,
   onSelectLocation,
   isQueryMode = false,
   querySelectedPostIndex = null,
@@ -543,6 +550,7 @@ const Deck: React.FC<DeckProps> = ({
     onDiscardPost,
     mapActiveRef,
     onConfirmLocations,
+    onLocationNamingChange,
     onSelectLocation,
     isQueryMode,
     querySelectedPostIndex,

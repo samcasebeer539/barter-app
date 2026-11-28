@@ -57,6 +57,8 @@ interface CardLocationProps {
   // ── Standing proposal ─────────────────────────────────────────────────────
   /** A standing WHERE proposal to display (read-only, with a check) when not selecting */
   proposedLocation?: Locations | null;
+  /** Fires true when you start naming a new location, false when it's saved or cancelled */
+  onNamingChange?: (naming: boolean) => void;
 }
 
 const uid = () => Math.random().toString(36).slice(2, 8);
@@ -77,6 +79,7 @@ const CardLocation: React.FC<CardLocationProps> = ({
   isSelectMode = false,
   onProposeLocation,
   proposedLocation = null,
+  onNamingChange,
 }) => {
   const screenWidth = Dimensions.get('window').width;
   const defaultCardWidth = Math.min(screenWidth - 64, 400);
@@ -94,6 +97,22 @@ const CardLocation: React.FC<CardLocationProps> = ({
   }, [initialLocations]);
   const [pendingPin, setPendingPin] = useState<{ latitude: number; longitude: number } | null>(null);
   const [isNaming, setIsNaming] = useState(false);
+  // Tell the deck while you're naming a new location (it stops swiping then),
+  // and that you've stopped if the card goes away mid-way.
+  const namingChangeRef = useRef(onNamingChange);
+  namingChangeRef.current = onNamingChange;
+  const wasNaming = useRef(false);
+  useEffect(() => {
+    if (isNaming === wasNaming.current) return;
+    wasNaming.current = isNaming;
+    namingChangeRef.current?.(isNaming);
+  }, [isNaming]);
+  useEffect(
+    () => () => {
+      if (wasNaming.current) namingChangeRef.current?.(false);
+    },
+    [],
+  );
   const [nameInput, setNameInput] = useState('');
   // Keeps the field you're typing in above the keyboard.
   const kbField = useKeyboardLiftField();
@@ -344,7 +363,8 @@ const CardLocation: React.FC<CardLocationProps> = ({
               <Text
                 style={[styles.addLocationText, { color: pinReady ? colors.actions.location : colors.ui.carddisabled }]}
               >
-                Location (select on map)
+                {/* The hint goes once a pin is down and the button lights up. */}
+                {pinReady ? 'Location' : 'Location (select on map)'}
               </Text>
             </TouchableOpacity>
           )}

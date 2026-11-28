@@ -111,6 +111,8 @@ export default function ProfileDeck({
   const [topPrimaryPostIndex, setTopPrimaryPostIndex] = useState<number | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isPostEditMode, setIsPostEditMode] = useState(false);
+  // Naming a new location on your location card.
+  const [isLocationNaming, setIsLocationNaming] = useState(false);
 
   const DECK_PREFIX = 2;
 
@@ -121,6 +123,7 @@ export default function ProfileDeck({
   useEffect(() => {
     if (topCardType !== 'user') setIsEditMode(false);
     if (topCardType !== 'post') setIsPostEditMode(false);
+    if (topCardType !== 'location') setIsLocationNaming(false);
   }, [topCardType]);
 
   const itemCount = useMemo(() => posts.length, [posts]);
@@ -650,10 +653,11 @@ export default function ProfileDeck({
               <Deck
                 groups={primaryGroups}
                 cardWidth={cardWidth}
-                // Locked while a card is being edited: swiping away would
-                // drop the changes (and edit whichever post came next).
+                // Locked while a card is being edited (a post, your user
+                // card, or a new location being named): swiping away would
+                // drop the changes, and with posts edit whichever came next.
                 // Save (check) or cancel (X) are the ways out.
-                enabled={!isPostEditMode && !isEditMode}
+                enabled={!isPostEditMode && !isEditMode && !isLocationNaming}
                 onTopCardTypeChange={setTopCardType}
                 onTopCardChange={handleTopPrimaryPostChange}
                 isUser={true}
@@ -669,6 +673,7 @@ export default function ProfileDeck({
                 jumpToken={jumpToken}
                 jumpToCardIndex={jumpToIndex}
                 onConfirmLocations={stableOnConfirmLocations}
+                onLocationNamingChange={setIsLocationNaming}
               />
             </View>
             {isQueryDrawerOpen && (

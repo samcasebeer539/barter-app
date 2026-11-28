@@ -225,3 +225,46 @@ test('saved locations that arrive late move the map to them, once', async () => 
   await flush();
   expect(mockMap.animateToRegion).toHaveBeenCalledWith(expect.objectContaining({ latitude: 39, longitude: -120 }), 300);
 });
+
+test('the button says to pick on the map until a pin is down, then just "Location"', async () => {
+  await render(<CardMeetingLocation initialLocations={[]} onConfirm={jest.fn()} />);
+  expect(screen.getByText('Location (select on map)')).toBeTruthy();
+  await tapMap();
+  expect(screen.getByText('Location')).toBeTruthy();
+  expect(screen.queryByText('Location (select on map)')).toBeNull();
+});
+
+test('tells the deck while a new location is being named (so it stops swiping)', async () => {
+  const onNamingChange = jest.fn();
+  await render(
+    <CardMeetingLocation
+      initialLocations={[spot('a', 'Library')]}
+      onConfirm={jest.fn()}
+      onNamingChange={onNamingChange}
+    />,
+  );
+  expect(onNamingChange).not.toHaveBeenCalled();
+  await tapMap();
+  await fireEvent.press(screen.getByText('Location'));
+  expect(onNamingChange).toHaveBeenLastCalledWith(true);
+  await fireEvent.press(icons('circle-xmark').at(-1)!); // cancel naming
+  expect(onNamingChange).toHaveBeenLastCalledWith(false);
+
+  await tapMap();
+  await fireEvent.press(screen.getByText('Location'));
+  await fireEvent.changeText(screen.getByPlaceholderText('Name'), 'Park');
+  await fireEvent.press(icons('circle-check')[0]); // save
+  expect(onNamingChange).toHaveBeenLastCalledWith(false);
+  expect(onNamingChange).toHaveBeenCalledTimes(4);
+});
+
+test('if the card goes away mid-naming, the deck is told naming ended', async () => {
+  const onNamingChange = jest.fn();
+  const { unmount } = await render(
+    <CardMeetingLocation initialLocations={[]} onConfirm={jest.fn()} onNamingChange={onNamingChange} />,
+  );
+  await tapMap();
+  await fireEvent.press(screen.getByText('Location'));
+  await unmount();
+  expect(onNamingChange).toHaveBeenLastCalledWith(false);
+});

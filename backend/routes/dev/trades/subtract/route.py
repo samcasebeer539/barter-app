@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
 from bson import ObjectId
 from bson.errors import InvalidId
-from backend import posts_collection, trades_collection
+from backend import posts_collection
 from helpers import get_uid_from_request, current_user
 from models.game import Game, NotYourTurnError
 
@@ -56,11 +56,10 @@ def subtract_post():
         return jsonify({"error": str(e)}), 400
 
     game.remove_card(role, post_id)
-    game.save()
 
     # The post leaves the game's cards, so keep its name on the turn for the log.
     post = posts_collection.find_one({"_id": post_id}) or {}
-    result = trades_collection.insert_one({
+    move_id = game.save_move({
         "game_id": game._id,
         "type": "subtract",
         "actor_id": user["_id"],
@@ -73,5 +72,5 @@ def subtract_post():
     return jsonify({
         "success": True,
         "gameId": str(game._id),
-        "tradeId": str(result.inserted_id),
+        "tradeId": str(move_id),
     }), 201

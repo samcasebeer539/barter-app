@@ -74,7 +74,15 @@ def accept_trade():
     if agreeing and not game.claim_cards():
         return jsonify({"error": "One of these items was just traded in another deal"}), 409
     try:
-        game.save()
+        game.save_move({
+            "game_id": game._id,
+            "type": "accept",
+            # The close-phase ACCEPT (agreeing to the meetup), vs. barter's *ACCEPT.
+            "final": accepting_in_close,
+            "actor_id": user["_id"],
+            "created_at": datetime.now(timezone.utc),
+            "messages": [],
+        })
     except GameConflictError:
         if agreeing:
             game.release_cards()
@@ -83,16 +91,6 @@ def accept_trade():
     # Every other trade or offer involving those posts is declined.
     if agreeing:
         game.decline_others_with_posts()
-
-    trades_collection.insert_one({
-        "game_id": game._id,
-        "type": "accept",
-        # The close-phase ACCEPT (agreeing to the meetup), vs. barter's *ACCEPT.
-        "final": accepting_in_close,
-        "actor_id": user["_id"],
-        "created_at": datetime.now(timezone.utc),
-        "messages": [],
-    })
 
     return jsonify({
         "success": True,

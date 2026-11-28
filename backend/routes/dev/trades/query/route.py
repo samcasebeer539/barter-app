@@ -7,18 +7,6 @@ from models.game import Game, NotYourTurnError
 
 trades_query_bp = Blueprint("trades_query", __name__)
 
-@trades_query_bp.route("/dev/trades/query", methods=["GET"])
-def get_queries():
-    uid, err = get_uid_from_request()
-    if err:
-        return err
-
-    user = current_user()
-    if not user:
-        return jsonify({"error": "User not found"}), 404
-    return jsonify(open_queries_for(user)), 200
-
-
 def open_queries_for(user):
     """QUERIES deck: your questions in games that haven't reached barter,
     including ones you asked someone who made an offer on your post."""
@@ -175,10 +163,8 @@ def _query_in_game(user, data):
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
-    game.save()
-
     now = datetime.now(timezone.utc)
-    result = trades_collection.insert_one({
+    move_id = game.save_move({
         "game_id": game._id,
         "type": "query",
         "actor_id": user["_id"],
@@ -190,7 +176,7 @@ def _query_in_game(user, data):
 
     return jsonify({
         "success": True,
-        "tradeId": str(result.inserted_id),
+        "tradeId": str(move_id),
         "gameId": str(game._id),
     }), 201
 

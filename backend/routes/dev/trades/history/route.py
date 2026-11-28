@@ -1,37 +1,12 @@
-from flask import Blueprint, jsonify, request
 from backend import games_collection, trades_collection
-from helpers import get_uid_from_request, current_user
-from models.game import Game
 from routes.dev.trades.barter.route import games_in_phase_for_user
 
-trades_history_bp = Blueprint("trades_history", __name__)
-
-
-@trades_history_bp.route("/dev/trades/history", methods=["GET"])
-def get_trade_history():
-    """Finished trades, same shape as GET /dev/trades/barter.
-    ?status=completed  accepted trades (both players reviewed)
-    ?status=declined   trades declined after reaching barter (declines
-                       before that are in the open tab's DECLINED OFFERS)"""
-    uid, err = get_uid_from_request()
-    if err:
-        return err
-
-    user = current_user()
-    if not user:
-        return jsonify({"error": "User not found"}), 404
-
-    status = request.args.get("status")
-    if status not in ("completed", "declined"):
-        return jsonify({"error": "status must be 'completed' or 'declined'"}), 400
-
-    # Timed-out games only flip to declined when loaded.
-    Game.expire_overdue_for_user(user["_id"])
-    return jsonify(history_for(user, status)), 200
-
-
 def history_for(user, status):
-    """Finished trades with `status` (call Game.expire_overdue_for_user first)."""
+    """Finished trades (close tab; call Game.expire_overdue_for_user first),
+    shaped like the BARTER tab's games.
+    "completed"  accepted trades (both players reviewed, or you have)
+    "declined"   trades declined after reaching barter (declines before
+                 that are the open tab's DECLINED OFFERS)"""
     if status == "completed":
         # Plus deals you've reviewed that are waiting on the other player's
         # review; they're done as far as you're concerned.

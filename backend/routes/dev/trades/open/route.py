@@ -1,20 +1,5 @@
-from flask import Blueprint, jsonify
 from backend import trades_collection, posts_collection, games_collection
-from helpers import get_uid_from_request, serialize_post, serialize_trade, current_user, game_histories
-
-trades_open_bp = Blueprint("trades_open", __name__)
-
-@trades_open_bp.route("/dev/trades/open", methods=["GET"])
-def get_open_trades():
-    uid, err = get_uid_from_request()
-    if err:
-        return err
-
-    user = current_user()
-    if not user:
-        return jsonify({"error": "User not found"}), 404
-    return jsonify(open_offers_for(user)), 200
-
+from helpers import serialize_post, serialize_trade, game_histories
 
 def open_offers_for(user):
     """OFFERS deck: your offers still waiting on the other player."""

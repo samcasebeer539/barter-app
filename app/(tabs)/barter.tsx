@@ -37,7 +37,7 @@ function keepIfSame<T>(next: T) {
   return (prev: T) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next);
 }
 
-export default function ActiveTradesTestScreen() {
+export default function BarterScreen() {
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const scrollY = useRef(0);
   const [resetKey, setResetKey] = useState(0);

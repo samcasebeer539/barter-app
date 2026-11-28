@@ -58,8 +58,6 @@ def send_barter():
 
     for pid in selected_post_ids:
         game.add_card("initiator", pid)
-    game.save()
-
     trade = {
         "game_id": game_id,
         "type": "barter",
@@ -68,7 +66,7 @@ def send_barter():
         "created_at": datetime.now(timezone.utc),
         "messages": [],
     }
-    trades_collection.insert_one(trade)
+    game.save_move(trade)
 
     return jsonify({"success": True, "gameId": str(game_id)}), 201
 

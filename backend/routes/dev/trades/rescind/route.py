@@ -51,9 +51,8 @@ def rescind_offer():
             return jsonify({"error": str(e)}), 400
 
         game.remove_card("receiver", target_post_id)
-        game.save()
-
-        trades_collection.delete_one({"_id": offer["_id"]})
+        # The game goes back and its offer comes off the history together.
+        game.save_move(remove_trade_id=offer["_id"])
 
         return jsonify({"success": True, "gameId": str(game._id)}), 200
     except pass_through_errors():

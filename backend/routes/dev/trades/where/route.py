@@ -2,7 +2,6 @@ from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
 from bson import ObjectId
 from bson.errors import InvalidId
-from backend import trades_collection
 from helpers import get_uid_from_request, current_user
 from models.game import Game, NotYourTurnError
 
@@ -57,9 +56,7 @@ def propose_location():
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
-    game.save()
-
-    result = trades_collection.insert_one({
+    move_id = game.save_move({
         "game_id": game._id,
         "type": "where",
         "actor_id": user["_id"],
@@ -72,5 +69,5 @@ def propose_location():
     return jsonify({
         "success": True,
         "gameId": str(game._id),
-        "tradeId": str(result.inserted_id),
+        "tradeId": str(move_id),
     }), 201

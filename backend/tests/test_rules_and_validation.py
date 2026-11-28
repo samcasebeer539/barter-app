@@ -20,7 +20,6 @@ def test_requests_need_a_valid_token(api, user):
 def test_only_players_can_see_or_move_in_a_game(api, user, post, game):
     alice, bob, _ = user("alice"), user("bob"), user("eve")
     gid = str(game(alice, bob, post(bob), phase="barter", turn=alice))
-    assert api.get(f"/dev/trades/trade_details/get_trade?gameId={gid}", as_="eve")[0] == 403
     for path in ("/dev/trades/stall", "/dev/trades/trade_details/accept", "/dev/trades/trade_details/decline"):
         assert api.post(path, as_="eve", json={"gameId": gid})[0] == 403
 

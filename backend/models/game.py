@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 from bson import ObjectId
 from backend import games_collection, trades_collection, posts_collection
+from txn import run_in_transaction
 
 
 def _as_utc(dt: Optional[datetime]) -> Optional[datetime]:
@@ -190,7 +191,7 @@ class Game:
         game._id = result.inserted_id
         return game
 
-    def save(self):
+    def save(self, session=None):
         """Write the game back, but only if nobody else saved it since it was
         loaded; otherwise raise GameConflictError. Two requests racing on the
         same turn (a double tap) can't both land. Games saved before revisions
@@ -201,10 +202,30 @@ class Game:
         result = games_collection.update_one(
             {"_id": self._id, "rev": loaded_rev},
             {"$set": self.to_doc()},
+            session=session,
         )
         if result.matched_count == 0:
             self.rev = loaded_rev
             raise GameConflictError("This trade just changed. Refresh and try again.")
+
+    def save_move(self, move: Optional[dict] = None, remove_trade_id: Optional[ObjectId] = None):
+        """Save the game and record the move that changed it (log `move` in
+        the trade history, and/or remove the history entry `remove_trade_id`)
+        in one transaction: both happen, or neither (see txn.py). Raises
+        GameConflictError like save. Returns the logged move's _id."""
+        loaded_rev = self.rev
+
+        def write(session):
+            self.rev = loaded_rev  # the transaction may be retried
+            self.save(session=session)
+            if remove_trade_id is not None:
+                trades_collection.delete_one({"_id": remove_trade_id}, session=session)
+            if move is not None:
+                move.pop("_id", None)  # a retry inserts it afresh
+                return trades_collection.insert_one(move, session=session).inserted_id
+            return None
+
+        return run_in_transaction(write)
 
     @classmethod
     def force_decline(cls, game_id: ObjectId, actor_id_for, reason: str, now: datetime = None) -> bool:
@@ -220,20 +241,19 @@ class Game:
             was_agreed = game.phase == "agreed"
             game.advance("declined")
             try:
-                game.save()
+                game.save_move({
+                    "game_id": game._id,
+                    "type": "decline",
+                    "actor_id": actor_id_for(game),
+                    "auto": True,
+                    "reason": reason,
+                    "created_at": now,
+                    "messages": [],
+                })
             except GameConflictError:
                 continue
             if was_agreed:
                 game.set_cards_traded(False)  # the deal is off: back in the feed
-            trades_collection.insert_one({
-                "game_id": game._id,
-                "type": "decline",
-                "actor_id": actor_id_for(game),
-                "auto": True,
-                "reason": reason,
-                "created_at": now,
-                "messages": [],
-            })
             return True
         return False
 
@@ -382,18 +402,17 @@ class Game:
         timed_out_user = self.turn_user_id
         self.advance("declined")
         try:
-            self.save()
+            self.save_move({
+                "game_id": self._id,
+                "type": "decline",
+                "actor_id": timed_out_user,
+                "auto": True,
+                "reason": "turn_timeout",
+                "created_at": now,
+                "messages": [],
+            })
         except GameConflictError:
             return False  # someone just changed it; checked again next load
-        trades_collection.insert_one({
-            "game_id": self._id,
-            "type": "decline",
-            "actor_id": timed_out_user,
-            "auto": True,
-            "reason": "turn_timeout",
-            "created_at": now,
-            "messages": [],
-        })
         return True
 
     @classmethod

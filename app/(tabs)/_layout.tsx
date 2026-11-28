@@ -9,7 +9,7 @@ function TabBarBackground() {
   return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }]} />;
 }
 
-export default function RootLayout() {
+export default function TabsLayout() {
   const [fontsLoaded] = useFonts({
     'YourFontName-Regular': require('@/assets/fonts/Roboto-Regular.ttf'),
     'YourFontName-Bold': require('@/assets/fonts/RobotoCondensed-SemiBold.ttf'),

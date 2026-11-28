@@ -67,11 +67,6 @@ def test_bad_answer_ids(api, alice, query_id, expected):
     assert api.post("/dev/trades/answer", as_="alice", json=body)[0] == expected
 
 
-@pytest.mark.parametrize("game_id,expected", [("", 400), ("nope", 400), (FAKE, 404)])
-def test_bad_get_trade(api, alice, game_id, expected):
-    assert api.get(f"/dev/trades/trade_details/get_trade?gameId={game_id}", as_="alice")[0] == expected
-
-
 def test_add_and_subtract_with_bad_post_ids(api, user, post, game):
     alice, bob = user("alice"), user("bob")
     gid = str(game(bob, alice, post(alice), phase="barter", initiator_cards=[post(bob)], turn=alice))
@@ -150,8 +145,7 @@ def test_move_off_turn_is_refused(api, user, post, game, path):
 @pytest.mark.parametrize("path", [
     "/dev/posts", "/dev/feed", "/dev/feed/search?q=x", "/dev/locations", "/dev/user_data",
     "/settings", "/dev/profile_page", "/dev/blocked", "/dev/trades/open_tab", "/dev/trades/close_tab",
-    "/dev/trades/barter", "/dev/trades/close", "/dev/trades/history?status=completed",
-    "/dev/trades/open", "/dev/trades/query", "/dev/trades/declined", "/dev/trades/incoming",
+    "/dev/trades/close_tab?history=1", "/dev/trades/barter", "/dev/trades/close", "/dev/trades/incoming",
     "/dev/trades/incoming_queries",
 ])
 def test_reads_without_a_profile_dont_crash(api, path):

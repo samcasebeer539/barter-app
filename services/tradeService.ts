@@ -222,7 +222,8 @@ export interface BarterGame {
 // counts, whoever made it. A newer proposal replaces the older one.
 export interface LatestProposals {
   where: { isUser: boolean; location: Locations } | null;
-  when: { isUser: boolean; label: string } | null;
+  /** at: the moment, as the server sent it (proposed_at); missing on old trades. */
+  when: { isUser: boolean; label: string; at?: string } | null;
 }
 
 export function getLatestProposals(rawTurns: any[], currentUserId: string): LatestProposals {
@@ -231,7 +232,8 @@ export function getLatestProposals(rawTurns: any[], currentUserId: string): Late
     // oldest first, so later ones overwrite
     const isUser = t.actor_id === currentUserId;
     if (t.type === 'where' && t.location) latest.where = { isUser, location: t.location };
-    if (t.type === 'when' && t.proposed_time) latest.when = { isUser, label: t.proposed_time };
+    if (t.type === 'when' && t.proposed_time)
+      latest.when = { isUser, label: t.proposed_time, at: t.proposed_at ?? undefined };
   }
   return latest;
 }

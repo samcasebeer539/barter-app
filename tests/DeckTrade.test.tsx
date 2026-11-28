@@ -317,3 +317,42 @@ test('when the turn runs out, the screen is told to reload (after a short grace)
   expect(h.onTurnExpired).toHaveBeenCalledTimes(1); // only once
   jest.useRealTimers();
 });
+
+// ── a meetup time that has gone by ───────────────────────────────────────────
+
+const closeWithTime = (proposed_at: string, maker = 'me') => [
+  { type: 'where', actor_id: 'bob', location: { id: 'x', name: 'Park' } },
+  { type: 'when', actor_id: maker, proposed_time: 'Mon at 3', proposed_at },
+];
+const hoursFromNow = (h: number) => new Date(Date.now() + h * 3600_000).toISOString().replace('Z', ''); // the server leaves off the Z
+
+test('close tab: no ACCEPT once the time has passed or is under 2 hours away; the card says why', async () => {
+  await open({ actions: CLOSE_ACTIONS, phase: 'close', rawTurns: closeWithTime(hoursFromNow(-1)) });
+  expect(types()).not.toContain('acceptFinal');
+  expect(deck('mine').groups[0].proposedTimeProblem).toBe('passed');
+
+  resetRecorders();
+  await open({ actions: CLOSE_ACTIONS, phase: 'close', rawTurns: closeWithTime(hoursFromNow(1), 'bob') });
+  expect(types()).not.toContain('acceptFinal');
+  expect(deck('theirs').groups[0].proposedTimeProblem).toBe('soon'); // on Bob's card, who proposed it
+
+  resetRecorders();
+  await open({ actions: CLOSE_ACTIONS, phase: 'close', rawTurns: closeWithTime(hoursFromNow(5)) });
+  expect(types()).toContain('acceptFinal');
+  expect(deck('mine').groups[0].proposedTimeProblem).toBeNull();
+});
+
+test('ACCEPT goes away while you watch, once the time gets too close', async () => {
+  jest.useFakeTimers({ now: Date.now() });
+  try {
+    await open({ actions: CLOSE_ACTIONS, phase: 'close', rawTurns: closeWithTime(hoursFromNow(2.01)) });
+    expect(types()).toContain('acceptFinal');
+    const { act } = require('@testing-library/react-native');
+    await act(async () => {
+      jest.advanceTimersByTime(2 * 60_000);
+    });
+    expect(types()).not.toContain('acceptFinal');
+  } finally {
+    jest.useRealTimers();
+  }
+});

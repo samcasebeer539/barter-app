@@ -1,3 +1,4 @@
+import { meetupTimeProblem } from '@/config/limits';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated, Dimensions } from 'react-native';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -133,7 +134,17 @@ export default function TradeDeck({
   // Standing proposals: the latest WHERE and the latest WHEN, whoever made
   // them. Each shows only on its maker's card.
   const proposals = useMemo(() => getLatestProposals(rawTurns ?? [], playerUser._id ?? ''), [rawTurns, playerUser._id]);
-  const hasPlaceAndTime = !!proposals.where && !!proposals.when;
+  // A proposed time can go by while the deal goes back and forth, so check
+  // it against the clock (once a minute): one that's passed, or is under
+  // MEETUP_MIN_LEAD_HOURS away, can't be agreed to; WHEN replaces it.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!proposals.when?.at) return;
+    const tick = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(tick);
+  }, [proposals.when?.at]);
+  const timeProblem = meetupTimeProblem(proposals.when?.at, now);
+  const hasPlaceAndTime = !!proposals.where && !!proposals.when && !timeProblem;
 
   // Each player reviews once; after that it's WAIT until the other does.
   const hasReviewed = useMemo(
@@ -240,8 +251,16 @@ export default function TradeDeck({
 
   // Your saved locations are what WHERE picks from.
   const partnerGroups: DeckGroup[] = useMemo(
-    () => [{ user: partnerUser, posts: partnerPosts, proposedLocation: theirLocation, proposedTime: theirTime }],
-    [partnerUser, partnerPosts, theirLocation, theirTime],
+    () => [
+      {
+        user: partnerUser,
+        posts: partnerPosts,
+        proposedLocation: theirLocation,
+        proposedTime: theirTime,
+        proposedTimeProblem: theirTime ? timeProblem : null,
+      },
+    ],
+    [partnerUser, partnerPosts, theirLocation, theirTime, timeProblem],
   );
   const playerGroups: DeckGroup[] = useMemo(
     () => [
@@ -251,9 +270,10 @@ export default function TradeDeck({
         locations: playerUser.locations ?? [],
         proposedLocation: myLocation,
         proposedTime: myTime,
+        proposedTimeProblem: myTime ? timeProblem : null,
       },
     ],
-    [playerUser, playerPosts, myLocation, myTime],
+    [playerUser, playerPosts, myLocation, myTime, timeProblem],
   );
 
   const slideToDeck = (toPlayer: boolean) => {

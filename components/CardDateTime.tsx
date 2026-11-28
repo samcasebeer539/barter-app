@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Dimensions, TouchableOpacity, ScrollView } from 'react-native';
+import { MEETUP_MIN_LEAD_HOURS } from '@/config/limits';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { globalFonts, colors } from '../styles/globalStyles';
 
@@ -34,6 +35,8 @@ interface MeetupCardProps {
   onProposeTime?: (time: ProposedTime | null) => void;
   /** A standing WHEN proposal to display (read-only, with a check) when not editing. */
   proposedTime?: string | null;
+  /** The standing time can't be agreed to any more (see config/limits). */
+  proposedTimeProblem?: 'passed' | 'soon' | null;
 }
 
 const TIME_OPTIONS = [
@@ -87,6 +90,7 @@ const MeetupCard: React.FC<MeetupCardProps> = ({
   isSelectMode = false,
   onProposeTime,
   proposedTime = null,
+  proposedTimeProblem = null,
 }) => {
   const screenWidth = Dimensions.get('window').width;
   const defaultCardWidth = Math.min(screenWidth - 64, 400);
@@ -188,9 +192,20 @@ const MeetupCard: React.FC<MeetupCardProps> = ({
             <FontAwesome6 name="clock" size={24} color={colors.ui.cardsecondary} />
           </View>
           <View style={styles.timeRow}>
-            <Text style={styles.timeText}>{proposedTime}</Text>
-            <FontAwesome6 name="circle-check" size={24} color={colors.actions.time} />
+            <Text style={[styles.timeText, proposedTimeProblem && styles.timeTextStale]}>{proposedTime}</Text>
+            <FontAwesome6
+              name={proposedTimeProblem ? 'circle-exclamation' : 'circle-check'}
+              size={24}
+              color={proposedTimeProblem ? colors.ui.cardsecondary : colors.actions.time}
+            />
           </View>
+          {proposedTimeProblem && (
+            <Text style={styles.staleNote}>
+              {proposedTimeProblem === 'passed'
+                ? 'This time has passed. Propose a new one with WHEN.'
+                : `Less than ${MEETUP_MIN_LEAD_HOURS} hours away. Propose a new time with WHEN.`}
+            </Text>
+          )}
         </View>
       </View>
     );
@@ -265,6 +280,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 8,
+  },
+  timeTextStale: {
+    color: colors.ui.cardsecondary,
+    textDecorationLine: 'line-through',
+  },
+  staleNote: {
+    fontSize: 16,
+    fontFamily: globalFonts.regular,
+    color: colors.ui.cardsecondary,
+    paddingTop: 4,
   },
   timeText: {
     fontSize: 18,

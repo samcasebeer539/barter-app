@@ -16,6 +16,8 @@ export interface DeckGroup {
   proposedLocation?: Locations | null;
   /** This player's standing WHEN proposal (its label); their date card shows it. */
   proposedTime?: string | null;
+  /** The proposed time can't be agreed to any more: it has passed, or is too close. */
+  proposedTimeProblem?: 'passed' | 'soon' | null;
 }
 
 interface DeckProps {
@@ -69,7 +71,7 @@ interface DeckProps {
 type DeckItem =
   | { type: 'user'; groupIndex: number; user: User }
   | { type: 'post'; groupIndex: number; post: Post; postIndex: number; owner?: User }
-  | { type: 'datetime'; groupIndex: number; proposedTime: string | null }
+  | { type: 'datetime'; groupIndex: number; proposedTime: string | null; proposedTimeProblem: 'passed' | 'soon' | null }
   | { type: 'location'; groupIndex: number; locations: Locations[]; proposedLocation: Locations | null };
 
 const SLOT_POSITIONS = [
@@ -219,6 +221,7 @@ const CardSlot = forwardRef<SlotHandle, CardSlotProps>(
               isSelectMode={isUser ? isTimeSelectMode : false}
               onProposeTime={isUser ? onProposeTime : undefined}
               proposedTime={card.proposedTime}
+              proposedTimeProblem={card.proposedTimeProblem}
             />
           )}
           {card?.type === 'location' && (
@@ -338,7 +341,13 @@ const Deck: React.FC<DeckProps> = ({
     return groups.flatMap((group, groupIndex) => {
       const groupCards: DeckItem[] = [];
       if (showUser && group.user) groupCards.push({ type: 'user', groupIndex, user: group.user });
-      if (showDateTime) groupCards.push({ type: 'datetime', groupIndex, proposedTime: group.proposedTime ?? null });
+      if (showDateTime)
+        groupCards.push({
+          type: 'datetime',
+          groupIndex,
+          proposedTime: group.proposedTime ?? null,
+          proposedTimeProblem: group.proposedTimeProblem ?? null,
+        });
       if (showLocation)
         groupCards.push({
           type: 'location',

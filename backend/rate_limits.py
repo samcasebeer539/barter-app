@@ -16,13 +16,29 @@ from flask import g, request
 from flask_limiter import Limiter
 
 
+# Where the client's real address is. Behind Cloudflare (as on Render), the
+# connection and X-Forwarded-For's last entry are Cloudflare's own servers,
+# so set CLIENT_IP_HEADER=CF-Connecting-IP: Cloudflare sets it to the
+# visitor's address and replaces any value the client sent. Unset, the
+# connection's address is used (after ProxyFix, see TRUSTED_PROXIES).
+CLIENT_IP_HEADER = os.getenv("CLIENT_IP_HEADER")
+
+
+def client_ip():
+    if CLIENT_IP_HEADER:
+        value = request.headers.get(CLIENT_IP_HEADER, "").split(",")[0].strip()
+        if value:
+            return value
+    return request.remote_addr
+
+
 def _who():
     uid = g.get("uid")
-    return f"user:{uid}" if uid else f"ip:{request.remote_addr}"
+    return f"user:{uid}" if uid else f"ip:{client_ip()}"
 
 
 def by_ip():
-    return f"ip:{request.remote_addr}"
+    return f"ip:{client_ip()}"
 
 
 limiter = Limiter(

@@ -1,6 +1,7 @@
 # gunicorn (the production web server) settings. Run from backend/:
 #   gunicorn -c gunicorn.conf.py init:app
 # Flask's own server (python init.py) is for development only.
+import logging
 import os
 
 # Hosts tell the app which port to listen on in $PORT.
@@ -26,6 +27,19 @@ max_requests_jitter = 200
 accesslog = "-"
 errorlog = "-"
 loglevel = os.getenv("LOG_LEVEL", "info").lower()
+
+
+class _SkipHealthChecks(logging.Filter):
+    """The host checks /health every few seconds; those lines would bury
+    the real requests. (Failed checks still show: the app logs why.)"""
+
+    def filter(self, record):
+        atoms = record.args if isinstance(record.args, dict) else {}
+        return not (atoms.get("U") == "/health" and str(atoms.get("s")) == "200")
+
+
+def post_worker_init(worker):
+    logging.getLogger("gunicorn.access").addFilter(_SkipHealthChecks())
 
 # The host's proxy terminates HTTPS and forwards requests; trust its headers
 # (the app's ProxyFix handles X-Forwarded-For, see TRUSTED_PROXIES).

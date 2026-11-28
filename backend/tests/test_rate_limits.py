@@ -47,3 +47,20 @@ def test_sign_ups_are_counted_by_ip(api):
 
 def test_the_health_check_is_never_limited(api):
     assert all(api.get("/health")[0] == 200 for _ in range(150))
+
+
+def test_behind_cloudflare_sign_ups_are_counted_by_the_visitors_address(api, monkeypatch):
+    import rate_limits
+    monkeypatch.setattr(rate_limits, "CLIENT_IP_HEADER", "CF-Connecting-IP")
+
+    def sign_up(i, ip):
+        return api.client.post(
+            "/dev/create_user",
+            json={"firstName": "A", "lastName": "B"},
+            headers={"Authorization": f"Bearer new{ip}-{i}", "CF-Connecting-IP": ip},
+        ).status_code
+
+    # Everyone arrives from the same Cloudflare server (the connection), but
+    # each visitor has their own allowance.
+    assert [sign_up(i, "203.0.113.1") for i in range(11)][-1] == 429
+    assert sign_up(0, "203.0.113.2") == 201

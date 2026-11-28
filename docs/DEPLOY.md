@@ -18,7 +18,8 @@ Set these in the host's dashboard. Nothing secret goes in the image.
 | `MONGO_DB_NAME` | Which database to use. **Set it to `prod`** (or similar), so real users never share your `dev` data. Default `dev`. |
 | `FIREBASE_CREDENTIALS_JSON` | The contents of `firebase-adminsdk.json` (the whole JSON). Or `FIREBASE_CREDENTIALS`, a path to the file, if the host lets you upload secret files. |
 | `FIREBASE_STORAGE_BUCKET` | Your Storage bucket exactly as it appears in photo URLs (e.g. `your-app.firebasestorage.app`). Without it, every new photo is refused. |
-| `TRUSTED_PROXIES` | `1` on almost every host: one proxy (the host's) sits in front. Lets rate limits see each user's real address. |
+| `TRUSTED_PROXIES` | `1` on almost every host: one proxy (the host's) sits in front. |
+| `CLIENT_IP_HEADER` | Behind Cloudflare (Render is): `CF-Connecting-IP`, the header with each visitor's real address, for rate limits. Otherwise leave it unset. |
 | `WEB_CONCURRENCY` | Worker processes. `2` is a good start on a small instance. |
 | `RATELIMIT_STORAGE_URI` | Optional: `redis://…`. Rate-limit counts are kept per process otherwise, so with several workers or servers the limits are looser than written. |
 | `LOG_LEVEL` | Optional: `INFO` (default) or `WARNING`. |

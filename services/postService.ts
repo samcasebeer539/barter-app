@@ -16,11 +16,12 @@ export function toPost(record: PostRecord): Post {
     _id: record._id,
     date_posted: record.date_posted,
     inTrade: record.in_trade ?? false,
+    traded: record.traded ?? false,
   };
 }
 
 function toPayload(post: Partial<Post>): Record<string, any> {
-  const { name, _id, inTrade, ...rest } = post as any;
+  const { name, _id, inTrade, traded, ...rest } = post as any;
   return {
     ...rest,
     ...(name !== undefined && { post_title: name }),

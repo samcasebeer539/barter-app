@@ -154,3 +154,11 @@ test('removing the last photo turns off remove (and save)', async () => {
   expect(screen.getByTestId('photo-remove')).toBeDisabled();
   expect(screen.getByTestId('post-save')).toBeDisabled();
 });
+
+test('a post from a completed trade: a green check instead of the edit button', async () => {
+  const onEnterEdit = jest.fn();
+  await show({ isUser: true, onEnterEdit, post: { ...lamp, inTrade: true, traded: true } });
+  expect(screen.queryByTestId('post-edit')).toBeNull();
+  expect(screen.getByTestId('post-traded').props.accessibilityLabel).toBe('Traded');
+  expect(screen.getByText('icon:circle-check')).toBeTruthy();
+});

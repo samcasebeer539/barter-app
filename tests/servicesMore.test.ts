@@ -103,3 +103,20 @@ test('signing out forgets the settings: the next account fetches its own', async
   await expect(cache.getSettings()).resolves.toEqual({ locationAllowed: true, notificationsEnabled: true });
   expect(cache.api).toHaveBeenCalledWith('/settings');
 });
+
+test("toPost keeps a completed trade's traded flag (and it isn't sent back)", () => {
+  const { toPost } = jest.requireActual('@/services/postService');
+  const p = toPost({
+    _id: 'x',
+    post_title: 'Lamp',
+    description: '',
+    photos: [],
+    date_posted: '',
+    in_trade: true,
+    traded: true,
+  } as any);
+  expect([p.inTrade, p.traded]).toEqual([true, true]);
+  expect(toPost({ _id: 'y', post_title: 'Vase', description: '', photos: [], date_posted: '' } as any).traded).toBe(
+    false,
+  );
+});

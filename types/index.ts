@@ -4,8 +4,10 @@ export interface Post {
   description: string;
   photos: string[];
   date_posted: string;
-  /** Your post is in an active trade, so it can't be edited. */
+  /** Your post is in an active or completed trade, so it can't be edited. */
   inTrade?: boolean;
+  /** Your post went in a completed trade: it stays on your profile with a green check. */
+  traded?: boolean;
 }
 export interface LocationEntry {
   id: string;
@@ -85,6 +87,7 @@ export interface PostRecord {
   trade_history: object;
   incoming_offers: any[];
   in_trade?: boolean;
+  traded?: boolean;
 }
 
 export interface OpenTradeItem {

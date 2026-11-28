@@ -308,6 +308,12 @@ const PostCard: React.FC<PostCardProps> = ({
                     <FontAwesome6 name="circle-xmark" size={24} color={colors.ui.cardsecondary} />
                   </TouchableOpacity>
                 </>
+              ) : isUser && onEnterEdit && post.traded ? (
+                // Traded in a completed trade: stays on your profile, can't
+                // be edited, and shows a green check instead of the edit button.
+                <View testID="post-traded" style={styles.iconContainer} accessible accessibilityLabel="Traded">
+                  <FontAwesome6 name="circle-check" size={24} color={colors.actions.accept} />
+                </View>
               ) : isUser && onEnterEdit ? (
                 // No edit button in decks that can't edit (e.g. the trade
                 // deck). Posts in an active trade show it disabled.

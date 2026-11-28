@@ -78,5 +78,6 @@ test('server post -> app post', () => {
     photos: [],
     date_posted: 'x',
     inTrade: true,
+    traded: false,
   });
 });

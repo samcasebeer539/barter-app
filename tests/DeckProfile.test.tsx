@@ -315,3 +315,15 @@ test('naming a new location locks the deck; saving or cancelling unlocks it', as
   await act(async () => deck('mine').onLocationNamingChange(false));
   expect(deck('mine').enabled).toBe(true);
 });
+
+test("posts from completed trades don't count toward the post limit", async () => {
+  const { MAX_POSTS } = require('@/config/limits');
+  const many = (n: number, extra = {}) =>
+    Array.from({ length: n }, (_, i) => ({ ...post(`p${i}`, `Post ${i}`), ...extra }));
+  const props = { primaryUser: { ...me, locations: [{ id: 'home' }] }, secondaryOfferers: [], incomingOffers: [] };
+  await open({ ...props, posts: many(MAX_POSTS) });
+  expect(screen.getByTestId('add-post')).toBeDisabled();
+  resetRecorders();
+  await open({ ...props, posts: [...many(MAX_POSTS - 1), { ...post('t', 'Traded'), traded: true, inTrade: true }] });
+  expect(screen.getAllByTestId('add-post').at(-1)).toBeEnabled();
+});

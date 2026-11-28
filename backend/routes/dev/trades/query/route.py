@@ -88,6 +88,10 @@ def create_query():
         return jsonify({"error": "You can't ask about your own post"}), 400
     if target_post["user_id"] in blocked_ids_for(user):
         return jsonify({"error": "You can't message this user"}), 403
+    # Traded posts are only on their owner's profile; a stale feed could
+    # still have one.
+    if target_post.get("traded") or Game.traded_post_ids([target_post_id]):
+        return jsonify({"error": "That item has already been traded"}), 409
 
     game = Game.get_or_create(
         initiator_id=user["_id"],

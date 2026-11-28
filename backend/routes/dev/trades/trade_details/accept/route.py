@@ -3,7 +3,7 @@ from flask import Blueprint, request, jsonify
 from bson import ObjectId
 from backend import trades_collection
 from helpers import get_uid_from_request, current_user
-from models.game import Game, NotYourTurnError
+from models.game import Game, GameConflictError, NotYourTurnError
 
 trades_detail_accept_bp = Blueprint("trades_detail_accept", __name__)
 
@@ -67,12 +67,21 @@ def accept_trade():
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
-    game.save()
+    # Deal is final: its posts are spoken for. They're claimed before the
+    # deal is saved, so if another deal with one of the same posts agreed a
+    # moment ago, this one is refused rather than both going through.
+    agreeing = advanced and game.phase == "agreed"
+    if agreeing and not game.claim_cards():
+        return jsonify({"error": "One of these items was just traded in another deal"}), 409
+    try:
+        game.save()
+    except GameConflictError:
+        if agreeing:
+            game.release_cards()
+        raise
 
-    # Deal is final: its posts are spoken for, so every other trade or offer
-    # involving them is declined.
-    if advanced and game.phase == "agreed":
-        game.set_cards_traded()
+    # Every other trade or offer involving those posts is declined.
+    if agreeing:
         game.decline_others_with_posts()
 
     trades_collection.insert_one({

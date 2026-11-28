@@ -515,7 +515,8 @@ export default function ProfileDeck({
   // New posts need at least one saved location (the location card says so).
   const hasSavedLocation = (primaryGroups[0]?.locations?.length ?? 0) > 0;
   // And at the post cap (MAX_POSTS, the server's limit too).
-  const atPostLimit = posts.length >= MAX_POSTS;
+  // Posts from completed trades stay in the deck but don't count.
+  const atPostLimit = posts.filter(p => !p.traded).length >= MAX_POSTS;
   const addPostDisabled = isPostEditMode || !hasSavedLocation || atPostLimit;
 
   // Posts in an active trade can't be deleted (or edited).

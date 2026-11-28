@@ -410,18 +410,29 @@ class Game:
     ACTIVE_PHASES = {"offer_pending", "barter", "close", "agreed"}
 
     @classmethod
-    def locked_post_ids_for(cls, user_id: ObjectId) -> set:
-        """The user's own posts that are in an active trade (on their side of
-        any game in ACTIVE_PHASES). These can't be edited."""
-        locked = set()
+    def _own_cards_in(cls, user_id: ObjectId, phases) -> set:
+        """The user's own posts on their side of any game in these phases."""
+        ids = set()
         docs = games_collection.find({
             "$or": [{"initiator_user_id": user_id}, {"receiver_user_id": user_id}],
-            "phase": {"$in": list(cls.ACTIVE_PHASES)},
+            "phase": {"$in": list(phases)},
         })
         for doc in docs:
             role = "initiator" if doc["initiator_user_id"] == user_id else "receiver"
-            locked.update(doc.get("cards", {}).get(role, []))
-        return locked
+            ids.update(doc.get("cards", {}).get(role, []))
+        return ids
+
+    @classmethod
+    def completed_post_ids_for(cls, user_id: ObjectId) -> set:
+        """The user's own posts that went in a completed trade: kept on their
+        profile, marked as traded, and never editable again."""
+        return cls._own_cards_in(user_id, ["completed"])
+
+    @classmethod
+    def locked_post_ids_for(cls, user_id: ObjectId) -> set:
+        """The user's own posts that can't be edited or deleted: in an active
+        trade (ACTIVE_PHASES, agreed included) or a completed one."""
+        return cls._own_cards_in(user_id, [*cls.ACTIVE_PHASES, "completed"])
 
     # Phases where the deal is final: its posts are spoken for.
     FINAL_PHASES = ["agreed", "completed"]
@@ -463,17 +474,46 @@ class Game:
             return next((u for u in (g.receiver_user_id, g.initiator_user_id) if u in dealers), g.receiver_user_id)
         return sum(Game.force_decline(doc["_id"], owner, "post_traded", now) for doc in docs)
 
+    # A traded post records which deal took it (traded_in), so two deals
+    # with the same post that agree at the same moment can't both have it,
+    # and calling one deal off never frees a post another deal took.
+
+    def claim_cards(self) -> bool:
+        """Mark this deal's posts as traded, by this deal. Each post is
+        claimed on its own, atomically: if another deal got any of them
+        first, this deal's claims are let go and it returns False."""
+        ids = self.card_ids()
+        if not ids:
+            return True
+        posts_collection.update_many(
+            {"_id": {"$in": ids}, "$or": [{"traded": {"$ne": True}}, {"traded_in": self._id}]},
+            {"$set": {"traded": True, "traded_in": self._id}},
+        )
+        mine = posts_collection.count_documents({"_id": {"$in": ids}, "traded_in": self._id})
+        # A post deleted meanwhile can't be traded either.
+        if mine == len(ids):
+            return True
+        self.release_cards()
+        return False
+
+    def release_cards(self):
+        """Unmark the posts this deal claimed (the deal is off): back in
+        everyone's lists. Posts another deal took are left alone."""
+        posts_collection.update_many(
+            # Posts marked before traded_in existed belong to this deal too.
+            {"_id": {"$in": self.card_ids()}, "$or": [{"traded_in": self._id}, {"traded_in": {"$exists": False}}]},
+            {"$unset": {"traded": "", "traded_in": ""}},
+        )
+
     def set_cards_traded(self, traded: bool = True):
         """Mark (or unmark) this deal's posts as traded. Traded posts are
         left out of everyone else's lists (feed, search, profiles); see
-        helpers.NOT_TRADED."""
-        ids = self.card_ids()
-        if not ids:
-            return
+        helpers.NOT_TRADED. Returns False if another deal already took one
+        (see claim_cards)."""
         if traded:
-            posts_collection.update_many({"_id": {"$in": ids}}, {"$set": {"traded": True}})
-        else:
-            posts_collection.update_many({"_id": {"$in": ids}}, {"$unset": {"traded": ""}})
+            return self.claim_cards()
+        self.release_cards()
+        return True
 
     def card_ids(self) -> list:
         """The posts actually on the table (both sides' cards). Unlike

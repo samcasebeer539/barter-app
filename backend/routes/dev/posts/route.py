@@ -53,7 +53,9 @@ def create_post():
             or bad_post_fields(data, uid, post_id)
         if err: return err
 
-        if posts_collection.count_documents({"user_id": user["_id"]}) >= MAX_POSTS:
+        # Posts from completed trades stay on your profile but don't count.
+        completed = Game.completed_post_ids_for(user["_id"])
+        if posts_collection.count_documents({"user_id": user["_id"], "_id": {"$nin": list(completed)}}) >= MAX_POSTS:
             return jsonify({"error": f"You can have up to {MAX_POSTS} posts"}), 400
 
         new_post = {
@@ -91,9 +93,14 @@ def create_post():
 
 
 def my_posts_for(user):
-    """Your posts as GET /dev/posts sends them. Posts in an active trade are
-    locked (not editable)."""
+    """Your posts as GET /dev/posts sends them. in_trade: locked (in an
+    active or completed trade, so not editable). traded: went in a
+    completed trade (stays on your profile, marked as traded)."""
     user_id = user["_id"]
     posts = list(posts_collection.find({"user_id": user_id}))
     locked = Game.locked_post_ids_for(user_id)
-    return [{**serialize_post(p), "in_trade": p["_id"] in locked} for p in posts]
+    completed = Game.completed_post_ids_for(user_id)
+    return [
+        {**serialize_post(p), "in_trade": p["_id"] in locked, "traded": p["_id"] in completed}
+        for p in posts
+    ]

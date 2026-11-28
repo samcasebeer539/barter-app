@@ -88,12 +88,12 @@ export default function HandleLogin() {
       <KeyboardAvoidingView behavior="padding">
         {!isSigningUp && (
           <View style={styles.headerBanner}>
-            <Text style={styles.buttonText}>Welcome Back!</Text>
+            <Text style={styles.headerText}>Welcome Back!</Text>
           </View>
         )}
         {isSigningUp && (
           <View style={styles.headerBanner}>
-            <Text style={styles.buttonText}>Welcome to Win-Win!</Text>
+            <Text style={styles.headerText}>Welcome to Win-Win!</Text>
           </View>
         )}
 
@@ -106,7 +106,7 @@ export default function HandleLogin() {
             onChangeText={setFirstName}
             placeholder="First Name"
             maxLength={TEXT_LIMITS.firstName}
-            placeholderTextColor={colors.ui.cardsecondary}
+            placeholderTextColor={colors.ui.secondarydisabled}
           />
         )}
         {isSigningUp && (
@@ -118,7 +118,7 @@ export default function HandleLogin() {
             onChangeText={setLastName}
             placeholder="Last Name"
             maxLength={TEXT_LIMITS.lastName}
-            placeholderTextColor={colors.ui.cardsecondary}
+            placeholderTextColor={colors.ui.secondarydisabled}
           />
         )}
         <TextInput
@@ -131,7 +131,7 @@ export default function HandleLogin() {
           keyboardType="email-address"
           placeholder="Email"
           maxLength={TEXT_LIMITS.email}
-          placeholderTextColor={colors.ui.cardsecondary}
+          placeholderTextColor={colors.ui.secondarydisabled}
         />
         <TextInput
           keyboardAppearance="dark"
@@ -142,34 +142,36 @@ export default function HandleLogin() {
           secureTextEntry
           placeholder="Password"
           maxLength={TEXT_LIMITS.password}
-          placeholderTextColor={colors.ui.cardsecondary}
+          placeholderTextColor={colors.ui.secondarydisabled}
         />
 
         {loading ? (
-          <ActivityIndicator size={'small'} style={{ margin: 28 }} />
+          <ActivityIndicator size={'small'} color="#fff" style={{ margin: 28 }} />
         ) : (
           <View style={styles.signButtonRow}>
+            {/* Like the app's tab bars: the selected one's letters light up.
+                Tapping the selected one submits; the other switches to it. */}
             <TouchableOpacity
               disabled={loading}
-              activeOpacity={loading ? 1 : 0.7}
-              style={[
-                styles.signInButton,
-                { backgroundColor: !isSigningUp ? colors.actions.offer : colors.ui.secondary },
-              ]}
+              activeOpacity={0.7}
+              style={styles.signInButton}
               onPress={handleSignInPress}
+              accessibilityRole="button"
+              accessibilityLabel="Sign in"
+              accessibilityState={{ selected: !isSigningUp }}
             >
-              <Text style={styles.buttonText}>Sign In</Text>
+              <Text style={[styles.buttonText, !isSigningUp && styles.buttonTextActive]}>SIGN IN</Text>
             </TouchableOpacity>
             <TouchableOpacity
               disabled={loading}
-              activeOpacity={loading ? 1 : 0.7}
-              style={[
-                styles.signUpButton,
-                { backgroundColor: isSigningUp ? colors.actions.offer : colors.ui.secondary },
-              ]}
+              activeOpacity={0.7}
+              style={styles.signUpButton}
               onPress={handleSignUpPress}
+              accessibilityRole="button"
+              accessibilityLabel="Sign up"
+              accessibilityState={{ selected: isSigningUp }}
             >
-              <Text style={styles.buttonText}>Sign Up</Text>
+              <Text style={[styles.buttonText, isSigningUp && styles.buttonTextActive]}>SIGN UP</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -185,14 +187,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.ui.background,
   },
+  // Like the feed's search field: dark box, white text.
   input: {
     marginVertical: 4,
     marginHorizontal: 12,
-    height: 50,
-    fontFamily: globalFonts.regular,
+    height: 44,
+    paddingHorizontal: 16,
     borderRadius: 2,
-    padding: 10,
-    backgroundColor: '#fff',
+    backgroundColor: colors.ui.secondary,
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+    fontFamily: globalFonts.regular,
   },
   signButtonRow: {
     flexDirection: 'row',
@@ -223,13 +229,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  // The tab bars' text (OPEN / BARTER / CLOSE): grey, white when selected.
   buttonText: {
+    color: colors.ui.secondarydisabled,
+    fontFamily: globalFonts.bold,
+    fontSize: 20,
+  },
+  buttonTextActive: {
+    color: '#fff',
+  },
+  headerText: {
     color: '#fff',
     fontFamily: globalFonts.bold,
-    fontSize: 16,
-  },
-  buttonActive: {
-    backgroundColor: colors.actions.offer,
+    fontSize: 20,
   },
   headerBanner: {
     marginHorizontal: 12,

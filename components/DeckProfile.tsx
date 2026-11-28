@@ -650,7 +650,10 @@ export default function ProfileDeck({
               <Deck
                 groups={primaryGroups}
                 cardWidth={cardWidth}
-                enabled
+                // Locked while a card is being edited: swiping away would
+                // drop the changes (and edit whichever post came next).
+                // Save (check) or cancel (X) are the ways out.
+                enabled={!isPostEditMode && !isEditMode}
                 onTopCardTypeChange={setTopCardType}
                 onTopCardChange={handleTopPrimaryPostChange}
                 isUser={true}

@@ -249,3 +249,56 @@ test('a post that fails to save says why', async () => {
   });
   expect(alert).toHaveBeenCalledWith("Couldn't save your post", "This item is in an active trade and can't be edited");
 });
+
+// ── no swiping while editing ─────────────────────────────────────────────────
+
+test('making a new post locks the deck until it is saved or cancelled', async () => {
+  const { act } = require('@testing-library/react-native');
+  function Host() {
+    const [posts, setPosts] = React.useState<any[]>(myPosts);
+    return (
+      <DeckProfile
+        posts={posts}
+        onPostsChange={setPosts}
+        primaryUser={{ ...me, locations: [{ id: 'home' }] }}
+        secondaryOfferers={[]}
+        incomingOffers={[]}
+        hasIncomingOffers={false}
+        toggleEnabled
+      />
+    );
+  }
+  await render(<Host />);
+  const onTop = (index: number) =>
+    act(async () => {
+      deck('mine').onTopCardTypeChange?.('post');
+      deck('mine').onTopCardChange(index);
+    });
+  await onTop(0);
+  expect(deck('mine').enabled).toBe(true);
+
+  await fireEvent.press(screen.getByTestId('add-post'));
+  await onTop(0); // the deck jumps to the new, blank post
+  expect(deck('mine').isPostEditMode).toBe(true);
+  expect(deck('mine').enabled).toBe(false); // can't swipe off it
+
+  // Cancelling the never-saved post removes it and unlocks the deck.
+  await act(async () => {
+    deck('mine').onExitPostEdit();
+    deck('mine').onDiscardPost(0);
+  });
+  expect(deck('mine').enabled).toBe(true);
+});
+
+test('editing a post, or your user card, locks the deck too', async () => {
+  const { act } = require('@testing-library/react-native');
+  await open();
+  await act(async () => deck('mine').onEnterPostEdit());
+  expect(deck('mine').enabled).toBe(false);
+  await act(async () => deck('mine').onExitPostEdit());
+  expect(deck('mine').enabled).toBe(true);
+  await act(async () => deck('mine').onEnterEdit());
+  expect(deck('mine').enabled).toBe(false);
+  await act(async () => deck('mine').onExitEdit());
+  expect(deck('mine').enabled).toBe(true);
+});

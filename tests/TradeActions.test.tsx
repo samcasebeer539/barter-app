@@ -153,3 +153,32 @@ test('wait shows just the clock when there is no turn clock (agreed deals)', asy
   expect(within(button('wait')).queryByText(/\d\d:\d\d:\d\d/)).toBeNull();
   expect(icons('wait')).toEqual(['clock']);
 });
+
+// ── RESCIND ──────────────────────────────────────────────────────────────────
+
+test('rescind: no count, counts down in days to when the offer on top runs out', async () => {
+  jest.useFakeTimers({ now: new Date('2026-11-27T12:00:00Z') });
+  const h = await setup({ actions: config('rescind'), rescindDeadline: '2027-02-25T12:00:00Z', selectedCount: 1 });
+  expect(within(button('rescind')).getByText('90 DAYS')).toBeTruthy();
+  expect(within(button('rescind')).queryByText('01')).toBeNull(); // no count
+  await fireEvent.press(button('rescind'));
+  expect(h.onActionSelected).toHaveBeenCalledWith({ actionType: 'rescind', subAction: 'write' });
+});
+
+test('rescind: armed on the offer on top it fills; under 3 days left it shows hours', async () => {
+  jest.useFakeTimers({ now: new Date('2026-11-27T12:00:00Z') });
+  await setup({
+    actions: config('rescind'),
+    activeActionType: 'rescind',
+    topCardIsSelected: true,
+    rescindDeadline: '2026-11-29T13:30:05Z',
+  });
+  expect(within(button('rescind')).getByText('49:30:05')).toBeTruthy();
+  expect(button('rescind').props.accessibilityState).toMatchObject({ selected: true });
+});
+
+test('rescind with nothing on top, or no deadline: just the clock, no tap', async () => {
+  await setup({ actions: config('rescind'), blockedActionTypes: ['rescind'], rescindDeadline: '2027-02-25T12:00:00Z' });
+  expect(within(button('rescind')).queryByText(/DAYS|\d\d:\d\d/)).toBeNull();
+  expect(button('rescind')).toBeDisabled();
+});

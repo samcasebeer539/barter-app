@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify
 from backend import user_data_collection, posts_collection, games_collection, trades_collection
 from helpers import get_uid_from_request, current_user
+from models.game import Game
 
 trades_incoming_bp = Blueprint("trades_incoming", __name__)
 
@@ -13,6 +14,7 @@ def get_incoming_offers():
     user = current_user()
     if not user:
         return jsonify({"error": "User not found"}), 404
+    Game.rescind_expired_offers_for_user(user["_id"])
     return jsonify(incoming_offers_for(user)), 200
 
 

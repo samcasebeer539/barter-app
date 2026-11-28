@@ -37,6 +37,8 @@ interface TradeUIProps {
   onActionChange?: (actionType: TradeActionType) => void;
   /** ISO timestamp the active player's turn runs out; drives the DECLINE and WAIT timers. */
   turnDeadline?: string | null;
+  /** ISO timestamp the offer on top runs out and is taken back by itself; drives RESCIND's timer. */
+  rescindDeadline?: string | null;
   /** An action to show filled regardless of selection, e.g. ADD while its feed deck is open. */
   filledActionType?: TradeActionType | null;
   /** No turn clock applies (e.g. an agreed deal): WAIT shows its icon without a countdown. */
@@ -199,7 +201,10 @@ const TimerButton: React.FC<TimerButtonProps> = ({
   const hours = Math.floor(totalSecs / 3600);
   const mins = Math.floor((totalSecs % 3600) / 60);
   const secs = totalSecs % 60;
-  const label = `${pad2(hours)}:${pad2(mins)}:${pad2(secs)}`;
+  // Long countdowns (an offer's 3 months) read in days; turns (2 days) in
+  // hours, minutes and seconds.
+  const days = Math.floor(totalSecs / 86400);
+  const label = days >= 3 ? `${days} DAYS` : `${pad2(hours)}:${pad2(mins)}:${pad2(secs)}`;
 
   const filled = isActive && !!onPress;
 
@@ -266,6 +271,7 @@ const TradeUI: React.FC<TradeUIProps> = ({
   onQueryPostDeselect,
   onActionChange,
   turnDeadline = null,
+  rescindDeadline = null,
   filledActionType = null,
   noTurnClock = false,
   queryBlocked = false,
@@ -452,7 +458,24 @@ const TradeUI: React.FC<TradeUIProps> = ({
       );
     }
 
-    if (['barter', 'rescind'].includes(action.actionType)) {
+    // Rescind takes back one offer at a time: the offer on top. It counts
+    // down to when that offer runs out and is taken back by itself.
+    if (action.actionType === 'rescind') {
+      return (
+        <TimerButton
+          testID={testID}
+          label={label}
+          color={color}
+          isActive={active && isArmed && topCardIsSelected}
+          onPress={() => onActionSelected({ actionType: action.actionType, subAction: 'write' })}
+          disabled={disabled || selectBlocked}
+          deadline={rescindDeadline}
+          hideLabel={selectBlocked || !rescindDeadline}
+        />
+      );
+    }
+
+    if (action.actionType === 'barter') {
       return (
         <SelectButton
           testID={testID}

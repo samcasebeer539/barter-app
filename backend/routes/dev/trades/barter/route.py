@@ -41,6 +41,8 @@ def send_barter():
         return jsonify({"error": "You can't trade with this user"}), 403
     if game.expire_if_overdue():
         return jsonify({"error": "Turn time ran out; the trade was declined"}), 409
+    if game.rescind_offer_if_expired():
+        return jsonify({"error": "That offer ran out and was taken back"}), 409
 
     initiator_post_count = posts_collection.count_documents({
         "_id": {"$in": selected_post_ids},

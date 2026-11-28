@@ -225,3 +225,17 @@ describe('moves', () => {
     expect(screen.getByTestId('deck-toggle')).toBeDisabled();
   });
 });
+
+test("MY OFFERS: RESCIND's timer is the offer on top's", async () => {
+  const offers = [
+    card({ expiresAt: '2027-01-01T00:00:00Z' }),
+    card({ tradeId: 't2', gameId: 'g2', post: chair, expiresAt: '2027-02-01T00:00:00Z' }),
+  ];
+  await render(<DeckOffers posts={offers as any} deckType="offers" actions={OFFERS_ACTIONS} expanded />);
+  await swipeTo(0);
+  expect(wheel().rescindDeadline).toBe('2027-01-01T00:00:00Z');
+  await swipeTo(1);
+  expect(wheel().rescindDeadline).toBe('2027-02-01T00:00:00Z');
+  await swipeTo(null);
+  expect(wheel().rescindDeadline).toBeNull();
+});

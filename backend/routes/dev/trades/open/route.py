@@ -1,3 +1,4 @@
+from models.game import Game, iso_utc
 from backend import trades_collection, posts_collection, games_collection
 from helpers import serialize_post, serialize_trade, game_histories
 
@@ -27,6 +28,8 @@ def open_offers_for(user):
     for t in trades:
         post = posts.get(t.get("target_post_id"))
         item = serialize_trade(t)
+        # When the offer runs out and is taken back by itself (the RESCIND timer).
+        item["expiresAt"] = iso_utc(Game.offer_expires_at(t))
         if post:
             item["post"] = serialize_post(post)
         item.update(histories.get(t["game_id"], {}))

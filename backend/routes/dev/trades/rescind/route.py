@@ -46,13 +46,9 @@ def rescind_offer():
             return jsonify({"error": "Not a participant in this game"}), 403
 
         try:
-            game.apply_transition("rescind", next_turn_user_id=target_post["user_id"])
+            game.rescind_offer(offer)
         except ValueError as e:
             return jsonify({"error": str(e)}), 400
-
-        game.remove_card("receiver", target_post_id)
-        # The game goes back and its offer comes off the history together.
-        game.save_move(remove_trade_id=offer["_id"])
 
         return jsonify({"success": True, "gameId": str(game._id)}), 200
     except pass_through_errors():

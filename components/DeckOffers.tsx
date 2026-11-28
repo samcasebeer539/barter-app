@@ -300,6 +300,7 @@ export default function OfferDeck({
                   onQueryPostDeselect={() => {}}
                   queryBlocked={topPostIndex === null}
                   blockedActionTypes={topPostIndex === null ? ['offer', 'rescind'] : []}
+                  rescindDeadline={topPostIndex !== null ? itemsWithPost[topPostIndex]?.expiresAt : null}
                   onActionChange={setScrolledActionType}
                 />
               </View>

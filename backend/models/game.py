@@ -119,6 +119,10 @@ class Game:
     # How long the active player has to move in a turn-enforced phase before
     # the game auto-declines on their behalf.
     TURN_TIME_LIMIT = timedelta(hours=48)
+
+    # A pending offer is taken back by itself this long after it was made
+    # (about 3 months), if the post's owner hasn't bartered or declined.
+    OFFER_LIFETIME = timedelta(days=90)
     # ── construction / persistence ──────────────────────────────────────
 
     @classmethod
@@ -417,13 +421,73 @@ class Game:
 
     @classmethod
     def expire_overdue_for_user(cls, user_id: ObjectId) -> int:
-        """Run expire_if_overdue on every timed game this user is in.
-        Returns how many were declined."""
+        """Run expire_if_overdue on every timed game this user is in, and
+        take back their offers (made or received) that have run out
+        (OFFER_LIFETIME). Returns how many games were settled."""
         docs = games_collection.find({
             "$or": [{"initiator_user_id": user_id}, {"receiver_user_id": user_id}],
             "phase": {"$in": list(cls.TURN_ENFORCED_PHASES)},
         })
-        return sum(1 for doc in docs if cls.from_doc(doc).expire_if_overdue())
+        declined = sum(1 for doc in docs if cls.from_doc(doc).expire_if_overdue())
+        return declined + cls.rescind_expired_offers_for_user(user_id)
+
+    # ── pending offers ───────────────────────────────────────────────────
+
+    def offer(self) -> Optional[dict]:
+        """The pending offer in this game (the initiator's OFFER turn)."""
+        return trades_collection.find_one(
+            {"game_id": self._id, "type": "offer", "actor_id": self.initiator_user_id},
+            sort=[("created_at", -1)],
+        )
+
+    @classmethod
+    def offer_expires_at(cls, offer: dict) -> datetime:
+        made = offer["created_at"]
+        if made.tzinfo is None:
+            made = made.replace(tzinfo=timezone.utc)  # Mongo hands back naive UTC
+        return made + cls.OFFER_LIFETIME
+
+    def rescind_offer(self, offer: dict):
+        """RESCIND: the offer comes off the table and the game goes back to
+        questions only. Raises ValueError if the game isn't offer_pending,
+        GameConflictError if someone moved first."""
+        self.apply_transition("rescind", next_turn_user_id=self.receiver_user_id)
+        self.remove_card("receiver", self.target_post_id)
+        # The game goes back and its offer comes off the history together.
+        self.save_move(remove_trade_id=offer["_id"])
+
+    def rescind_offer_if_expired(self, now: datetime = None) -> bool:
+        """Take the pending offer back if it has run out. Like turn timeouts,
+        there's no background job: this runs when the game or a list with it
+        is loaded. Returns True if it was taken back."""
+        if self.phase != "offer_pending":
+            return False
+        offer = self.offer()
+        if not offer or (now or datetime.now(timezone.utc)) < self.offer_expires_at(offer):
+            return False
+        try:
+            self.rescind_offer(offer)
+        except (ValueError, GameConflictError):
+            return False  # someone just moved; checked again next load
+        return True
+
+    @classmethod
+    def rescind_expired_offers_for_user(cls, user_id: ObjectId, now: datetime = None) -> int:
+        """rescind_offer_if_expired on every pending offer this user made or
+        received. Returns how many were taken back."""
+        now = now or datetime.now(timezone.utc)
+        games = {d["_id"]: d for d in games_collection.find({
+            "$or": [{"initiator_user_id": user_id}, {"receiver_user_id": user_id}],
+            "phase": "offer_pending",
+        })}
+        if not games:
+            return 0
+        # Only games with an offer past its time are loaded again (cheap check first).
+        cutoff = now - cls.OFFER_LIFETIME
+        stale = trades_collection.distinct("game_id", {
+            "game_id": {"$in": list(games)}, "type": "offer", "created_at": {"$lte": cutoff},
+        })
+        return sum(1 for gid in stale if cls.from_doc(games[gid]).rescind_offer_if_expired(now))
 
     # Phases where a player's cards are committed to a trade.
     ACTIVE_PHASES = {"offer_pending", "barter", "close", "agreed"}

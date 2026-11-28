@@ -84,3 +84,11 @@ test('confirm only works once ready, and reset clears everything', async () => {
   await act(() => r.current.reset());
   expect([r.current.activeAction, r.current.phase, r.current.subflowData]).toEqual([null, 'idle', null]);
 });
+
+test('rescind takes back one offer at a time: a new one replaces the old', async () => {
+  const r = await setup();
+  await act(() => r.current.selectAction('rescind', 1));
+  expect([r.current.selectedPosts, r.current.isReady]).toEqual([[1], true]);
+  await act(() => r.current.togglePost(3));
+  expect(r.current.selectedPosts).toEqual([3]);
+});

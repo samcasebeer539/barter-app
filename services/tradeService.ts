@@ -59,6 +59,7 @@ function normalizeTradeItem(raw: any): OpenTradeItem {
     myId: raw.my_id,
     partnerName: raw.partner_name,
     turnPosts: (raw.turn_posts ?? []).map(normalizePost),
+    expiresAt: raw.expiresAt ?? null,
   };
 }
 export function getCurrentUserId(): string | undefined {

@@ -104,6 +104,8 @@ export interface OpenTradeItem {
   myId?: string;
   partnerName?: string;
   turnPosts?: Post[];
+  /** Your pending offer: when it runs out and is taken back by itself (ISO). */
+  expiresAt?: string | null;
 }
 
 // Pairs an offerer's profile with the gameId of their pending offer, so

@@ -120,3 +120,15 @@ test("toPost keeps a completed trade's traded flag (and it isn't sent back)", ()
     false,
   );
 });
+
+test("an offer's run-out time comes through from the open tab", async () => {
+  const { apiJson } = require('@/lib/api');
+  const { getOpenTab } = jest.requireActual('@/services/tradeService');
+  (apiJson as jest.Mock).mockResolvedValueOnce({
+    queries: [],
+    offers: [{ _id: 't', game_id: 'g', type: 'offer', expiresAt: '2027-02-25T12:00:00+00:00' }],
+    declined: [],
+  });
+  const tab = await getOpenTab();
+  expect(tab.offers[0].expiresAt).toBe('2027-02-25T12:00:00+00:00');
+});

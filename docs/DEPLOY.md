@@ -37,9 +37,9 @@ and redeployed whenever a commit's CI checks pass.
 2. **Atlas: let Render connect.** In Network Access, add `0.0.0.0/0`.
    Render's cheaper plans don't have fixed outgoing addresses, so the
    password is what keeps the database closed.
-3. **Atlas: note the region.** Your cluster's region is on its Overview page.
-   In `render.yaml`, set `region` to the closest of oregon, ohio, virginia,
-   frankfurt and singapore. This can't be changed after the service is created.
+3. **Region.** `render.yaml` puts the server in Virginia, next to the Atlas
+   cluster (AWS us-east-1). If the cluster ever moves, change `region` to
+   match before creating the service, because it can't be changed afterwards.
 4. **Render: create the service.** Sign in with GitHub, then
    **New → Blueprint**. Pick this repo, and Render reads `render.yaml`.
    It asks for the three secret settings:

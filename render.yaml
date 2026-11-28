@@ -9,10 +9,10 @@ services:
     dockerContext: .
     # $7/month: 512 MB, always on (the free plan sleeps after 15 minutes).
     plan: 0.5c-512mb
-    # Can't be changed later. Pick the one closest to your Atlas cluster's
-    # region (Atlas > your cluster > Overview): oregon, ohio, virginia,
-    # frankfurt or singapore.
-    region: oregon
+    # Next to the Atlas cluster (AWS us-east-1, N. Virginia): each request
+    # makes several database round trips, so the server sits with the
+    # database. Can't be changed after the service is created.
+    region: virginia
     healthCheckPath: /health
     # Only deploy commits whose CI checks passed.
     autoDeployTrigger: checksPass

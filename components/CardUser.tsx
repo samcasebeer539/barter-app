@@ -1,11 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Dimensions, Image, TouchableOpacity, Animated, TextInput, ActivityIndicator, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, TouchableOpacity, Animated, TextInput, ActivityIndicator, ScrollView, Alert } from 'react-native';
+import { Image } from 'expo-image';
+import { TEXT_LIMITS } from '@/config/textLimits';
 import { FontAwesome6 } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { globalFonts, colors } from '../styles/globalStyles';
 import { User } from '@/types/index';
-import { uploadProfilePhoto, getUserReviews, UserReview } from '@/services/userService';
+import { uploadProfilePhoto, getUserReviews, getCachedReviews, UserReview } from '@/services/userService';
 import { useKeyboardLiftField } from '@/hooks/useKeyboardLift';
+import { confirmBlock, confirmUnblock, startReport, useIsBlocked } from '@/lib/safety';
+import { showError } from '@/lib/errors';
 
 // ─── Star rating ──────────────────────────────────────────────────────────────
 
@@ -79,6 +83,7 @@ const UserCard: React.FC<UserCardProps> = ({
   // Reviews: tapping the stars or count opens the list in place of the
   // contacts and bio (and collapses the photo). Loaded on first open.
   const [isReviewsOpen, setIsReviewsOpen] = useState(false);
+  const isBlocked = useIsBlocked(isUser ? undefined : user._id);
   const [reviews, setReviews] = useState<UserReview[] | null>(null);
   const [reviewsError, setReviewsError] = useState(false);
   const reviewsLoadedFor = useRef<string | null>(null);
@@ -89,9 +94,15 @@ const UserCard: React.FC<UserCardProps> = ({
   useEffect(() => {
     if (!isReviewsOpen || !reviewsKey || reviewsLoadedFor.current === reviewsKey) return;
     reviewsLoadedFor.current = reviewsKey;
-    setReviews(null);
     setReviewsError(false);
-    getUserReviews(user._id!)
+    // Already fetched at this review count (this session): show it at once.
+    const cached = getCachedReviews(user._id!, reviewCount);
+    if (cached) {
+      setReviews(cached);
+      return;
+    }
+    setReviews(null);
+    getUserReviews(user._id!, reviewCount)
       .then(setReviews)
       .catch(err => {
         console.error('Failed to load reviews:', err);
@@ -184,7 +195,7 @@ const UserCard: React.FC<UserCardProps> = ({
         const remoteUrl = await uploadProfilePhoto(result.assets[0].uri);
         updateDraft('profileImageUrl', remoteUrl);
       } catch (err) {
-        console.error('Photo upload failed:', err);
+        showError("Couldn't upload your photo", err);
       } finally {
         setIsUploadingPhoto(false);
       }
@@ -239,6 +250,8 @@ const UserCard: React.FC<UserCardProps> = ({
           {/* Photo */}
           <TouchableOpacity
             activeOpacity={isEditable || isInfoExpanded || isReviewsOpen ? 0.8 : 1}
+            accessibilityRole="button"
+            accessibilityLabel={isEditable ? 'Change profile photo' : 'Profile photo'}
             onPress={() => {
               if (isEditable) {
                 handlePickPhoto();
@@ -255,7 +268,11 @@ const UserCard: React.FC<UserCardProps> = ({
               <Image
                 source={{ uri: draft.profileImageUrl || 'https://picsum.photos/seed/camera3/600/600' }}
                 style={styles.photo}
-                resizeMode="cover"
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                // The photo resizes as the card changes mode; re-scaling it to
+                // every frame's size made that choppy.
+                allowDownscaling={false}
               />
               {isEditable && (
                 <View style={styles.photoEditOverlay} pointerEvents="none">
@@ -285,42 +302,69 @@ const UserCard: React.FC<UserCardProps> = ({
 
               {isEditable ? (
                 <>
-                  <TouchableOpacity style={styles.actionButton} onPress={handleSave} disabled={isUploadingPhoto}>
-                    <FontAwesome6 name="circle-check" size={24} color={isUploadingPhoto ? colors.ui.cardsecondary : colors.actions.review} />
+                  <TouchableOpacity style={styles.actionButton} onPress={handleSave} disabled={isUploadingPhoto} accessibilityRole="button" accessibilityLabel="Save profile">
+                    <FontAwesome6 name="circle-check" size={24} color={isUploadingPhoto ? colors.ui.carddisabled : colors.actions.review} />
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.actionButton} onPress={handleCancel}>
+                  <TouchableOpacity style={styles.actionButton} onPress={handleCancel} accessibilityRole="button" accessibilityLabel="Cancel editing">
                     <FontAwesome6 name="circle-xmark" size={24} color={colors.ui.cardsecondary} />
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.actionButton}>
+                  <View style={styles.actionButton}>
                     <FontAwesome6 name="circle-user" size={24} color={colors.ui.cardsecondary} />
-                  </TouchableOpacity>
+                  </View>
                 </>
               ) : isUser ? (
                 <>
                   {/* Only where the card can actually be edited (the profile). */}
                   {onEnterEdit && (
                     <TouchableOpacity
+                      testID="user-edit"
+                      accessibilityRole="button"
+                      accessibilityLabel="Edit profile"
                       style={styles.actionButton}
                       onPress={e => { e.stopPropagation(); onEnterEdit(); }}
                     >
                       <FontAwesome6 name="square-pen" size={24} color={colors.ui.cardsecondary} />
                     </TouchableOpacity>
                   )}
-                  <TouchableOpacity style={styles.actionButton}>
+                  <View style={styles.actionButton}>
                     <FontAwesome6 name="circle-user" size={24} color={colors.ui.cardsecondary} />
-                  </TouchableOpacity>
+                  </View>
                 </>
               ) : (
                 <>
-                  <TouchableOpacity style={styles.actionButton}>
-                    <FontAwesome6 name="ban" size={24} color={colors.ui.cardsecondary} />
+                  {/* Block toggle: red while blocked; tapping again offers to unblock. */}
+                  <TouchableOpacity
+                    testID="user-block"
+                    accessibilityRole="button"
+                    accessibilityLabel={isBlocked ? 'Unblock user' : 'Block user'}
+                    style={styles.actionButton}
+                    disabled={!user._id}
+                    onPress={() => {
+                      if (!user._id) return;
+                      const name = user.first_name || 'this user';
+                      if (isBlocked) confirmUnblock(user._id, name);
+                      else confirmBlock(user._id, name);
+                    }}
+                  >
+                    <FontAwesome6
+                      name="ban"
+                      size={24}
+                      color={!user._id ? colors.ui.carddisabled : isBlocked ? colors.actions.decline : colors.ui.cardsecondary}
+                    />
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.actionButton}>
-                    <FontAwesome6 name="circle-exclamation" size={24} color={colors.ui.cardsecondary} />
+                  <TouchableOpacity
+                    testID="user-report"
+                    accessibilityRole="button"
+                    accessibilityLabel="Report user"
+                    style={styles.actionButton}
+                    disabled={!user._id}
+                    onPress={() => startReport({ userId: user._id, name: user.first_name })}
+                  >
+                    <FontAwesome6 name="circle-exclamation" size={24} color={user._id ? colors.ui.cardsecondary : colors.ui.carddisabled} />
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.actionButton}>
+                  <View style={styles.actionButton}>
                     <FontAwesome6 name="circle-user" size={24} color={colors.ui.cardsecondary} />
-                  </TouchableOpacity>
+                  </View>
                 </>
               )}
             </View>
@@ -335,6 +379,7 @@ const UserCard: React.FC<UserCardProps> = ({
                   onFocus={kbField.onFocus}
                   onChangeText={v => { updateDraft('pronouns', v); kbField.requestLift(); }}
                   placeholder="Pronouns (optional)"
+                  maxLength={TEXT_LIMITS.pronouns}
                   returnKeyType="done"
                   placeholderTextColor={colors.ui.cardsecondary}
                 />
@@ -356,6 +401,8 @@ const UserCard: React.FC<UserCardProps> = ({
                   <TouchableOpacity
                     style={styles.actionButton}
                     onPress={handleEmailVisibleToggle}
+                    accessibilityRole="button"
+                    accessibilityLabel={emailVisible ? 'Hide email' : 'Show email'}
                   >
                     <FontAwesome6
                       name={emailVisible ? 'eye' : 'eye-slash'}
@@ -381,6 +428,7 @@ const UserCard: React.FC<UserCardProps> = ({
                       onBlur={() => { setIsEditingPhone(false); setPhoneDoneKey(false); }}
                       onChangeText={v => { updateDraft('phone', v); kbField.requestLift(); }}
                       placeholder="Phone (optional)"
+                      maxLength={TEXT_LIMITS.phone}
                       placeholderTextColor={colors.ui.cardsecondary}
                       keyboardType="numbers-and-punctuation"
                       returnKeyType={phoneDoneKey ? 'done' : 'default'}
@@ -389,6 +437,8 @@ const UserCard: React.FC<UserCardProps> = ({
                   <TouchableOpacity
                     style={styles.actionButton}
                     onPress={handlePhoneVisibleToggle}
+                    accessibilityRole="button"
+                    accessibilityLabel={phoneVisible ? 'Hide phone number' : 'Show phone number'}
                   >
                     <FontAwesome6
                       name={phoneVisible ? 'eye' : 'eye-slash'}
@@ -418,6 +468,7 @@ const UserCard: React.FC<UserCardProps> = ({
                   onFocus={kbField.onFocus}
                   onChangeText={v => { updateDraft('bio', v); kbField.requestLift(); }}
                   placeholder="Tell others about yourself (optional)"
+                  maxLength={TEXT_LIMITS.bio}
                   returnKeyType="done"
                   submitBehavior="blurAndSubmit"
                   placeholderTextColor={colors.ui.cardsecondary}
@@ -523,6 +574,7 @@ const styles = StyleSheet.create({
     color: '#000000',
     fontFamily: globalFonts.bold,
     marginRight: 'auto',
+    paddingRight: 4,
   },
   pronouns: {
     fontSize: 18,
@@ -642,9 +694,10 @@ const styles = StyleSheet.create({
     letterSpacing: -0.1,
     paddingVertical: 0,
     paddingHorizontal: 0,
+    marginRight: 4,
   },
   actionButton: {
-    marginLeft: 8,
+    marginLeft: 4,
   },
   bioEditArea: {
     flex: 1,

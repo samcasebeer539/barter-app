@@ -17,6 +17,8 @@ import { Post, Locations, User } from '@/types/index';
 import { acceptTrade, declineTrade, stallTrade, sendGameQuery, proposeLocation, proposeTime, subtractPost, getLatestProposals, submitReview } from '@/services/tradeService';
 import { ProposedTime } from './CardDateTime';
 import { useTradeAction } from '../hooks/useTradeAction';
+import { useStableCallback } from '../hooks/useStableCallback';
+import { pad2 } from '@/lib/format';
 
 const { width } = Dimensions.get('window');
 
@@ -517,6 +519,10 @@ export default function TradeDeck({
   const partnerShowsDateTime = showDateTime && !!theirTime;
   const partnerShowsLocation = showLocation && !!theirLocation;
 
+  // Stable for the (memoized) decks: post taps, picked locations and times
+  // all go to the action's subflow data.
+  const setTradeSubflowData = useStableCallback((data: unknown) => trade.setSubflowData(data));
+
   const sharedDeckProps = {
     cardWidth: DECK_WIDTH,
     enabled: true,
@@ -530,15 +536,25 @@ export default function TradeDeck({
       <View style={deckStyles.column}>
         {/* Partner / Player switcher bar */}
         <View style={deckStyles.itemCountRow}>
+          {/* Each bar shows that deck's cards in order: user card, then the
+              time and location cards when the deck has them, then the posts. */}
           <TouchableOpacity style={styles.partnerBar} onPress={handleSwitchDecks}>
-            <FontAwesome6 name="circle-user" size={24} color={colors.ui.secondarydisabled} />
-            <Text style={[deckStyles.countText, !showingPlayer && styles.activeText]}>0{partnerPosts.length}</Text>
-            <FontAwesome6 name="arrows-rotate" size={24} color={!showingPlayer ? colors.actions.trade : colors.ui.secondarydisabled} />
+            <View style={deckStyles.cardLineup}>
+              <FontAwesome6 name="circle-user" size={24} color={colors.ui.secondarydisabled} />
+              {partnerShowsDateTime && <FontAwesome6 name="clock" size={24} color={colors.ui.secondarydisabled} />}
+              {partnerShowsLocation && <FontAwesome6 name="circle-dot" size={24} color={colors.ui.secondarydisabled} />}
+              <Text style={[deckStyles.countText, !showingPlayer && styles.activeText]}>{pad2(partnerPosts.length)}</Text>
+              <FontAwesome6 name="arrows-rotate" size={24} color={!showingPlayer ? colors.actions.trade : colors.ui.secondarydisabled} />
+            </View>
           </TouchableOpacity>
           <TouchableOpacity style={styles.playerBar} onPress={handleSwitchDecks}>
-            <FontAwesome6 name="circle-user" size={24} color={colors.ui.secondarydisabled} />
-            <Text style={[deckStyles.countText, showingPlayer && styles.activeText]}>0{playerPosts.length}</Text>
-            <FontAwesome6 name="arrows-rotate" size={24} color={showingPlayer ? colors.actions.trade : colors.ui.secondarydisabled} />
+            <View style={deckStyles.cardLineup}>
+              <FontAwesome6 name="circle-user" size={24} color={colors.ui.secondarydisabled} />
+              {playerShowsDateTime && <FontAwesome6 name="clock" size={24} color={colors.ui.secondarydisabled} />}
+              {playerShowsLocation && <FontAwesome6 name="circle-dot" size={24} color={colors.ui.secondarydisabled} />}
+              <Text style={[deckStyles.countText, showingPlayer && styles.activeText]}>{pad2(playerPosts.length)}</Text>
+              <FontAwesome6 name="arrows-rotate" size={24} color={showingPlayer ? colors.actions.trade : colors.ui.secondarydisabled} />
+            </View>
           </TouchableOpacity>
         </View>
 
@@ -556,7 +572,7 @@ export default function TradeDeck({
                   onTopCardChange={setPartnerTopPostIndex}
                   isQueryMode={isQueryActive}
                   querySelectedPostIndex={queryPostIndex}
-                  onQueryPostTap={(postIndex) => trade.setSubflowData(postIndex)}
+                  onQueryPostTap={setTradeSubflowData}
                 />
               </View>
               {/* Player deck — barter select / where select mode */}
@@ -573,10 +589,10 @@ export default function TradeDeck({
                   selectColor={trade.activeAction === 'subtract' ? colors.actions.counter : colors.actions.trade}
                   isLocationSelectMode={isWhereActive}
                   isTimeSelectMode={isWhenActive}
-                  onProposeTime={(time) => trade.setSubflowData(time)}
+                  onProposeTime={setTradeSubflowData}
                   jumpToken={playerJumpToken}
                   jumpToCardIndex={playerJumpIndex}
-                  onProposeLocation={(location) => trade.setSubflowData(location)}
+                  onProposeLocation={setTradeSubflowData}
                 />
               </View>
             </Animated.View>
@@ -690,6 +706,8 @@ export default function TradeDeck({
         <TouchableOpacity
           style={styles.collapseBar}
           onPress={toggleExpanded}
+          accessibilityRole="button"
+          accessibilityLabel={isExpanded ? 'Collapse deck' : 'Expand deck'}
         >
           <FontAwesome6 name={isExpanded ? 'angle-up' : 'angle-down'} size={26} color="#fff" />
         </TouchableOpacity>
@@ -730,15 +748,21 @@ const styles = StyleSheet.create({
   // 4px between list elements, matching TradeTurns' own gap.
   logGap: { marginBottom: 4 },
   answerGap: { marginTop: 4 },
+  // Both bars are always exactly half the row, whatever they hold.
   partnerBar: {
     ...makeCountBar('leftCap', 'flex-start'),
+    flex: 0,
+    width: (DECK_BAR_WIDTH - 4) / 2,
   },
   playerBar: {
     ...makeCountBar('rightCap', 'flex-end'),
+    flex: 0,
+    width: (DECK_BAR_WIDTH - 4) / 2,
   },
   activeText: {
     color: colors.actions.trade,
   },
+
   deckClipWindow: {
     width: width,
     alignItems: 'flex-start',

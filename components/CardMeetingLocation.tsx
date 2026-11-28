@@ -6,6 +6,7 @@ import { FontAwesome6 } from '@expo/vector-icons';
 import { Locations, LocationEntry } from '@/types/index';
 import { useKeyboardLiftField } from '@/hooks/useKeyboardLift';
 import { useUserRegion } from '@/hooks/useUserRegion';
+import { TEXT_LIMITS } from '@/config/textLimits';
 
 const MAX_LOCATIONS = 3;
 
@@ -58,14 +59,18 @@ interface CardLocationProps {
 
 const uid = () => Math.random().toString(36).slice(2, 8);
 
+// One shared empty list for the default, so "no locations passed" is the same
+// list every render (a new [] each time would look like a change).
+const NO_LOCATIONS: Locations[] = [];
+
 const CardLocation: React.FC<CardLocationProps> = ({
   scale = 1,
   cardWidth,
   mapActiveRef,
   isUser = true,
-  initialLocations = [],
+  initialLocations = NO_LOCATIONS,
   onConfirm,
-  externalLocations = [],
+  externalLocations = NO_LOCATIONS,
   onSelectLocation,
   isSelectMode = false,
   onProposeLocation,
@@ -79,11 +84,11 @@ const CardLocation: React.FC<CardLocationProps> = ({
   // ── User (editable) state ─────────────────────────────────────────────────
   const [locations, setLocations] = useState<Locations[]>(initialLocations);
 
-  // Sync when initialLocations arrives from the backend after mount
+  // Follow the screen's list: when it arrives from the server after mount,
+  // and when the screen puts the old list back after a failed save (even if
+  // that's no locations at all).
   useEffect(() => {
-    if (initialLocations.length > 0) {
-      setLocations(initialLocations);
-    }
+    setLocations(initialLocations);
   }, [initialLocations]);
   const [pendingPin, setPendingPin] = useState<{ latitude: number; longitude: number } | null>(null);
   const [isNaming, setIsNaming] = useState(false);
@@ -294,7 +299,7 @@ const CardLocation: React.FC<CardLocationProps> = ({
               </View>
 
               {isSelectMode ? (
-                <TouchableOpacity onPress={() => handleProposeLocation(loc)} hitSlop={8}>
+                <TouchableOpacity onPress={() => handleProposeLocation(loc)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Propose ${loc.name}`} accessibilityState={{ selected: selectedLocationId === loc.id }}>
                   <FontAwesome6
                     name={selectedLocationId === loc.id ? 'circle-check' : 'circle'}
                     size={24}
@@ -306,7 +311,7 @@ const CardLocation: React.FC<CardLocationProps> = ({
                   />
                 </TouchableOpacity>
               ) : (
-                <TouchableOpacity onPress={() => removeLocation(loc.id)} hitSlop={8}>
+                <TouchableOpacity onPress={() => removeLocation(loc.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove ${loc.name}`}>
                   <FontAwesome6 name="circle-xmark" size={24} color={colors.ui.cardsecondary} />
                 </TouchableOpacity>
               )}
@@ -320,6 +325,7 @@ const CardLocation: React.FC<CardLocationProps> = ({
 
           {!showProposal && isUser && canAddMore && !isNaming && !isSelectMode && (
             <TouchableOpacity
+              testID="location-add"
               style={styles.addLocationBtn}
               onPress={handleAddLocationPress}
               disabled={!pinReady}
@@ -328,11 +334,11 @@ const CardLocation: React.FC<CardLocationProps> = ({
               <FontAwesome6
                 name="circle-plus"
                 size={24}
-                color={pinReady ? colors.actions.location : colors.ui.cardsecondary}
+                color={pinReady ? colors.actions.location : colors.ui.carddisabled}
               />
               <Text style={[
                 styles.addLocationText,
-                { color: pinReady ? colors.actions.location : colors.ui.cardsecondary }
+                { color: pinReady ? colors.actions.location : colors.ui.carddisabled }
               ]}>
                 Location
               </Text>
@@ -349,18 +355,19 @@ const CardLocation: React.FC<CardLocationProps> = ({
                   onFocus={() => { kbField.onFocus(); setDoneKey(true); }}
                   onChangeText={v => { setNameInput(v); kbField.requestLift(); }}
                   placeholder="Name"
+                  maxLength={TEXT_LIMITS.locationName}
                   placeholderTextColor={colors.ui.cardsecondary}
                   autoFocus
                   returnKeyType={doneKey ? 'done' : 'default'}
                 />
-                <TouchableOpacity onPress={handleSave} hitSlop={8} disabled={!nameInput.trim()}>
+                <TouchableOpacity onPress={handleSave} hitSlop={8} disabled={!nameInput.trim()} accessibilityRole="button" accessibilityLabel="Save location">
                   <FontAwesome6
                     name="circle-check"
                     size={24}
-                    color={!nameInput.trim() ? colors.ui.cardsecondary : colors.actions.location}
+                    color={!nameInput.trim() ? colors.ui.carddisabled : colors.actions.location}
                   />
                 </TouchableOpacity>
-                <TouchableOpacity onPress={handleCancelNaming} hitSlop={8}>
+                <TouchableOpacity onPress={handleCancelNaming} hitSlop={8} accessibilityRole="button" accessibilityLabel="Cancel">
                   <FontAwesome6 name="circle-xmark" size={24} color={colors.ui.cardsecondary} />
                 </TouchableOpacity>
               </View>
@@ -371,6 +378,7 @@ const CardLocation: React.FC<CardLocationProps> = ({
                 onFocus={kbField.onFocus}
                 onChangeText={v => { setDescInput(v); kbField.requestLift(); }}
                 placeholder="Description (optional)"
+                maxLength={TEXT_LIMITS.locationDescription}
                 placeholderTextColor={colors.ui.cardsecondary}
                 returnKeyType="done"
                 onSubmitEditing={handleSave}
@@ -392,7 +400,7 @@ const CardLocation: React.FC<CardLocationProps> = ({
                     {loc.latitude.toFixed(4)}, {loc.longitude.toFixed(4)}
                   </Text>
                 </View>
-                <TouchableOpacity onPress={() => handleSelectLocation(loc)} hitSlop={8}>
+                <TouchableOpacity onPress={() => handleSelectLocation(loc)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Choose ${loc.name}`} accessibilityState={{ selected: isSelected }}>
                   <FontAwesome6
                     name={isSelected ? 'circle-check' : 'circle'}
                     size={24}
@@ -501,10 +509,11 @@ const styles = StyleSheet.create({
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 4,
   },
   nameInput: {
     flex: 1,
+    marginRight: 4,
     fontSize: 18,
     fontFamily: globalFonts.bold,
     color: '#000',

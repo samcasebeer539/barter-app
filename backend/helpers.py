@@ -1,11 +1,16 @@
 import hashlib
 import json
-from flask import jsonify, request, Response
+import os
+import re
+from urllib.parse import urlparse, unquote
+from flask import jsonify, request, Response, g
+from werkzeug.exceptions import HTTPException
+from bson.errors import InvalidId
 from firebase_admin import auth as firebase_auth
 from bson import ObjectId
 import math
 from datetime import datetime, timezone
-from backend import games_collection, user_data_collection
+from backend import games_collection, user_data_collection, trades_collection, posts_collection
 
 
 def clean(obj):
@@ -93,16 +98,90 @@ def with_distances(posts, me):
         out.append(s)
     return out
 
+def current_token():
+    """The caller's verified Firebase token (decoded). init.py's
+    before_request verifies it once per request; this only verifies here if
+    that didn't run (e.g. a script calling a route directly)."""
+    token = g.get("firebase_token")
+    if token is None:
+        auth_header = request.headers.get("Authorization", "")
+        if not auth_header.startswith("Bearer "):
+            return None
+        token = firebase_auth.verify_id_token(auth_header.split(" ", 1)[1])
+        g.firebase_token = token
+        g.uid = token["uid"]
+    return token
+
+
 def get_uid_from_request():
-    auth_header = request.headers.get("Authorization")
-    if not auth_header:
+    """(uid, None), or (None, error response) if there's no token."""
+    token = current_token()
+    if token is None:
         return None, (jsonify({"error": "Missing token"}), 401)
-    id_token = auth_header.split(" ")[1]
-    decoded_token = firebase_auth.verify_id_token(id_token)
-    return decoded_token['uid'], None
+    return token["uid"], None
+
+
+def blocked_ids_for(user):
+    """Everyone this user has blocked or been blocked by. Neither side sees
+    the other's posts, and neither can send the other offers or questions."""
+    if not user:
+        return set()
+    ids = set(user.get("blocked_user_ids", []))
+    for u in user_data_collection.find({"blocked_user_ids": user["_id"]}, {"_id": 1}):
+        ids.add(u["_id"])
+    return ids
+
+
+# ── Text length limits (the app's text fields use the same numbers) ──────
+TEXT_LIMITS = {
+    "first_name": 40,
+    "last_name": 40,
+    "post_title": 60,
+    "description": 1000,   # post description
+    "bio": 300,
+    "pronouns": 30,
+    "phone": 20,
+    "location_name": 40,
+    "location_description": 200,
+    "message": 500,        # questions and answers
+}
+
+_LABELS = {
+    "first_name": "First name", "last_name": "Last name", "post_title": "Title",
+    "description": "Description", "bio": "Bio", "pronouns": "Pronouns", "phone": "Phone",
+    "location_name": "Location name", "location_description": "Location description",
+    "message": "Message",
+}
+
+
+def text_too_long(fields):
+    """An error response if any {limit_key: value} is a string longer than
+    its limit (or isn't text at all), else None."""
+    for key, value in fields.items():
+        if value is None:
+            continue
+        label = _LABELS.get(key, key)
+        if not isinstance(value, str):
+            return jsonify({"error": f"{label} must be text"}), 400
+        if len(value) > TEXT_LIMITS[key]:
+            return jsonify({"error": f"{label} is too long (max {TEXT_LIMITS[key]} characters)"}), 400
+    return None
+
+
+_NO_USER = object()
+
+def current_user():
+    """The caller's user record, looked up once per request (None if they
+    have no account yet)."""
+    user = g.get("current_user", _NO_USER)
+    if user is _NO_USER:
+        token = current_token()
+        user = user_data_collection.find_one({"firebase_uid": token["uid"]}) if token else None
+        g.current_user = user
+    return user
 
 # Never sent to anyone but the account owner.
-_PRIVATE_USER_FIELDS = {"firebase_uid", "email", "phone"}
+_PRIVATE_USER_FIELDS = {"firebase_uid", "email", "phone", "blocked_user_ids"}
 
 
 def public_user(user):
@@ -121,3 +200,136 @@ def public_user(user):
 def serialize_trade(trade):
     return clean(trade)
 
+
+MAX_POST_PHOTOS = 10
+# Add to a posts query for lists of other people's posts (feed, search,
+# profiles): posts in an agreed or completed deal are spoken for.
+NOT_TRADED = {"traded": {"$ne": True}}
+# Posts per account (the app turns ADD POST off at the same number,
+# config/limits.ts).
+MAX_POSTS = 99
+
+
+# ── photos in Firebase Storage ───────────────────────────────────────────────
+#
+# The app uploads photos to this project's Storage bucket and saves their
+# download URLs, which look like
+#   https://firebasestorage.googleapis.com/v0/b/<bucket>/o/<path, URL-encoded>?alt=media&token=…
+# Only those are accepted, and only for your own files, so a post or profile
+# can't point at some other site or at someone else's photo.
+
+STORAGE_HOST = "firebasestorage.googleapis.com"
+_DOWNLOAD_PATH = re.compile(r"/v0/b/([^/]+)/o/([^/]+)")
+
+
+def storage_path(url):
+    """The Storage path (e.g. "post_photos/<uid>/<post>/1_0") of a download
+    URL from this app's bucket, or None if it's anything else."""
+    if not isinstance(url, str) or len(url) > 2000:
+        return None
+    try:
+        u = urlparse(url)
+    except ValueError:
+        return None
+    m = _DOWNLOAD_PATH.fullmatch(u.path)
+    bucket = os.getenv("FIREBASE_STORAGE_BUCKET")
+    if u.scheme != "https" or u.hostname != STORAGE_HOST or not m or not bucket or m.group(1) != bucket:
+        return None
+    path = unquote(m.group(2))
+    return None if ".." in path.split("/") else path
+
+
+def post_photo_prefix(uid, post_id):
+    return f"post_photos/{uid}/{post_id}/"
+
+
+def profile_photo_prefix(uid):
+    # The app saves profile_photos/<uid>.<extension>; the dot keeps "alice."
+    # from matching "alicex.jpg".
+    return f"profile_photos/{uid}."
+
+
+def is_own_profile_photo(url, uid):
+    path = storage_path(url)
+    return bool(path) and re.fullmatch(re.escape(profile_photo_prefix(uid)) + r"\w+", path) is not None
+
+
+def delete_storage_files(prefix, keep=()):
+    """Delete the files under `prefix` except the paths in `keep`. Storage
+    trouble never fails the request: at worst a file is left behind."""
+    try:
+        from firebase_admin import storage as firebase_storage
+        for blob in firebase_storage.bucket().list_blobs(prefix=prefix):
+            if blob.name not in keep:
+                blob.delete()
+    except Exception as e:
+        print(f"Storage cleanup warning ({prefix}): {e}")
+
+
+def bad_post_fields(data, uid, post_id, current_photos=()):
+    """A 400 if photos / is_good have the wrong shape, else None. photos must
+    be a list of this post's own uploads (see storage_path), so a broken or
+    borrowed photo can't reach anyone's feed. Photos the post already has
+    are kept as they are, so older posts can still be edited."""
+    if "photos" in data:
+        photos = data["photos"]
+        prefix = post_photo_prefix(uid, post_id)
+        if not isinstance(photos, list) or not all(
+            (isinstance(p, str) and p in current_photos) or (storage_path(p) or "").startswith(prefix)
+            for p in photos
+        ):
+            return jsonify({"error": "photos must be a list of this post's uploaded photos"}), 400
+        if len(photos) > MAX_POST_PHOTOS:
+            return jsonify({"error": f"Posts can have up to {MAX_POST_PHOTOS} photos"}), 400
+    if "is_good" in data and not isinstance(data["is_good"], bool):
+        return jsonify({"error": "is_good must be true or false"}), 400
+    return None
+
+
+# Errors a route's catch-all `except Exception` must re-raise rather than
+# turn into a 500: Flask's own 4xx (e.g. no JSON body), malformed ids
+# (InvalidId -> 400, see init.py) and racing moves (GameConflictError -> 409).
+def pass_through_errors():
+    from models.game import GameConflictError
+    return (HTTPException, InvalidId, GameConflictError)
+
+
+def game_histories(game_ids, user):
+    """Each game's whole history, for the open tab's decks:
+    {game_id: {"turns": [...] oldest first, "my_id", "partner_name",
+               "turn_posts": [{_id, post_title}] for every post the turns name}}.
+    Games, turns, partners and posts are each one query for all the games."""
+    if not game_ids:
+        return {}
+    my_id = user["_id"]
+    games = {g["_id"]: g for g in games_collection.find({"_id": {"$in": list(game_ids)}})}
+    turns = {gid: [] for gid in games}
+    for t in trades_collection.find({"game_id": {"$in": list(games)}}).sort("created_at", 1):
+        turns[t["game_id"]].append(t)
+
+    def partner_of(g):
+        return g["receiver_user_id"] if g["initiator_user_id"] == my_id else g["initiator_user_id"]
+    names = {u["_id"]: u.get("first_name", "") for u in user_data_collection.find(
+        {"_id": {"$in": list({partner_of(g) for g in games.values()})}}, {"first_name": 1})}
+
+    def named_posts(ts):
+        ids = set()
+        for t in ts:
+            for key in ("target_post_id", "post_id"):
+                if t.get(key):
+                    ids.add(t[key])
+            ids.update(t.get("selected_post_ids") or [])
+        return ids
+    all_ids = set().union(*(named_posts(ts) for ts in turns.values()))
+    titles = {p["_id"]: p.get("post_title", "") for p in posts_collection.find(
+        {"_id": {"$in": list(all_ids)}}, {"post_title": 1})} if all_ids else {}
+
+    return {
+        gid: {
+            "turns": [serialize_trade(t) for t in turns[gid]],
+            "my_id": str(my_id),
+            "partner_name": names.get(partner_of(g), ""),
+            "turn_posts": [{"_id": str(i), "post_title": titles[i]} for i in named_posts(turns[gid]) if i in titles],
+        }
+        for gid, g in games.items()
+    }

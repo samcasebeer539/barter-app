@@ -1,8 +1,9 @@
 import { View, StyleSheet, TouchableOpacity, Animated, TextInput } from 'react-native';
 import { FontAwesome6 } from '@expo/vector-icons';
-import { useState, useRef } from 'react';
+import { useState, useRef, type ComponentRef } from 'react';
 import { globalFonts, colors } from '../styles/globalStyles';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TEXT_LIMITS } from '@/config/textLimits';
 
 interface FeedBarProps {
     showLocation: boolean;
@@ -16,7 +17,7 @@ interface FeedBarProps {
 export default function FeedBar({ headerTranslateY, onSearchSubmit, onSearchClear, onSortPress }: FeedBarProps) {
     const [searchText, setSearchText] = useState('');
     const [searchActive, setSearchActive] = useState(false);
-    const searchInputRef = useRef<TextInput>(null);
+    const searchInputRef = useRef<ComponentRef<typeof TextInput>>(null);
     const insets = useSafeAreaInsets();
 
     const handleSearchSubmit = () => {
@@ -58,6 +59,7 @@ export default function FeedBar({ headerTranslateY, onSearchSubmit, onSearchClea
                         ref={searchInputRef}
                         style={styles.searchInput}
                         placeholder="Search"
+                        maxLength={TEXT_LIMITS.search}
                         placeholderTextColor={colors.ui.secondarydisabled}
                         value={searchText}
                         onChangeText={setSearchText}
@@ -67,7 +69,7 @@ export default function FeedBar({ headerTranslateY, onSearchSubmit, onSearchClea
                     {/* Magnifying glass on the right; while a search is
                         showing, an X there clears it instead. */}
                     {searchActive ? (
-                        <TouchableOpacity onPress={clearSearch} hitSlop={8}>
+                        <TouchableOpacity onPress={clearSearch} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear search">
                             <FontAwesome6
                                 name="circle-xmark"
                                 size={22}
@@ -79,7 +81,7 @@ export default function FeedBar({ headerTranslateY, onSearchSubmit, onSearchClea
                     )}
                 </TouchableOpacity>
                 {/* Sort: its own button on the right, like the other icon buttons. */}
-                <TouchableOpacity style={styles.sortButton} onPress={onSortPress}>
+                <TouchableOpacity style={styles.sortButton} onPress={onSortPress} accessibilityRole="button" accessibilityLabel="Sort">
                     <FontAwesome6 name="sliders" size={22} color="#FFFFFF" />
                 </TouchableOpacity>
                 

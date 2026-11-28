@@ -71,7 +71,7 @@ interface DeckProps {
 
 type DeckItem =
   | { type: 'user'; groupIndex: number; user: User }
-  | { type: 'post'; groupIndex: number; post: Post; postIndex: number }
+  | { type: 'post'; groupIndex: number; post: Post; postIndex: number; owner?: User }
   | { type: 'datetime'; groupIndex: number; proposedTime: string | null }
   | { type: 'location'; groupIndex: number; locations: Locations[]; proposedLocation: Locations | null };
 
@@ -138,8 +138,8 @@ const CardSlot = forwardRef<SlotHandle, CardSlotProps>(({
   // prop set directly is overwritten on the slot's next render, which made
   // the shadow vanish as soon as a swipe finished and setCard re-rendered.
   const [hasShadow, setHasShadow] = useState(false);
-  const wrapperRef = useRef<View>(null);
-  const cardRef = useRef<View>(null);
+  const wrapperRef = useRef<React.ComponentRef<typeof View>>(null);
+  const cardRef = useRef<React.ComponentRef<typeof View>>(null);
 
   useImperativeHandle(ref, () => ({
     setCard(item, front) { setCardState(item); setIsFront(front); },
@@ -208,6 +208,7 @@ const CardSlot = forwardRef<SlotHandle, CardSlotProps>(({
             isEditable={isFront && isPostEditMode && !card.post.inTrade}
             onEnterEdit={onEnterPostEdit} onExitEdit={onExitPostEdit} onSave={onSavePost}
             onDiscard={onDiscardPost ? () => onDiscardPost(card.postIndex) : undefined}
+            ownerName={card.owner?.first_name}
             isQueryMode={isFront && isQueryMode}
             isQuerySelected={isQuerySelected}
             onSelect={
@@ -275,7 +276,7 @@ const Deck: React.FC<DeckProps> = ({
                 proposedLocation: group.proposedLocation ?? null,
             });
             group.posts.forEach(post => {
-                groupCards.push({ type: 'post', groupIndex, post, postIndex: globalPostIndex });
+                groupCards.push({ type: 'post', groupIndex, post, postIndex: globalPostIndex, owner: group.user });
                 globalPostIndex++;
             });
             return groupCards;
@@ -327,7 +328,11 @@ const Deck: React.FC<DeckProps> = ({
     }, [cards]);
 
     useEffect(() => {
-        const topCard = cardsRef.current[frontCardIndex];
+        // Wrapped like the slots' cards: when the deck loses cards (e.g. an
+        // offerer leaves after a barter), the index can be past the new end,
+        // and reading it raw reported no top card, so the screen kept the
+        // old group (and showed an empty turn log) until the next swipe.
+        const topCard = cardsRef.current.length > 0 ? cardsRef.current[ci(frontCardIndex)] : undefined;
         if (topCard?.type === 'post') onTopCardChange?.(topCard.postIndex);
         else onTopCardChange?.(null);
         if (topCard) {
@@ -438,6 +443,7 @@ const Deck: React.FC<DeckProps> = ({
 
     return (
         <View
+        testID="deck"
         style={[styles.deckContainer, { width: deckContainerWidth, height: deckContainerHeight }]}
         {...(enabled ? panResponder.panHandlers : {})}
         >
@@ -467,4 +473,7 @@ const styles = StyleSheet.create({
   },
 });
 
-export default Deck;
+// Memoized: re-renders only when its props change. Parents pass stable
+// callbacks (useStableCallback) and memoized groups so typing or other
+// unrelated state changes don't redraw every card.
+export default React.memo(Deck);

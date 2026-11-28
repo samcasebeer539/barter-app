@@ -1,18 +1,20 @@
 import React, { useRef, useCallback, useState, useEffect, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, RefreshControl, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, RefreshControl, Platform } from 'react-native';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { deckStyles, makeCountBar } from '../../styles/deckStyles';
 import { colors } from '../../styles/globalStyles';
 import TradeDeck from '../../components/DeckTrade';
 import OfferDeck from '../../components/DeckOffers';
 import OffersTradesDealsBar from '../../components/BarBarter';
-import { TRADE_ACTIONS } from '../../config/tradeConfig';
+import { TRADE_ACTIONS, BARTER_TAB_ACTIONS, CLOSE_TAB_ACTIONS } from '../../config/tradeConfig';
 import TradeTurns, { TradeTurn } from '../../components/TradeTurns';
 import { getOpenTab, getCloseTab, getCloseGamesIfChanged, getBarterGamesIfChanged, BarterGame, buildTradeTurns } from '@/services/tradeService';
 import { OpenTradeItem } from '@/types'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
+import { onBlockChange } from '@/lib/safety';
 import { useKeyboardLift, KeyboardLiftContext } from '@/hooks/useKeyboardLift';
+import { showError } from '@/lib/errors';
 
 const TOP_PADDING = 0;
 const BOTTOM_PADDING = 110;
@@ -30,7 +32,7 @@ function keepIfSame<T>(next: T) {
 }
 
 export default function ActiveTradesTestScreen() {
-    const scrollViewRef = useRef<ScrollView>(null);
+    const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
     const scrollY = useRef(0);
     const [resetKey, setResetKey] = useState(0);
     const [tab, setTab] = useState<'open' | 'barter' | 'close'>('open');
@@ -57,18 +59,10 @@ export default function ActiveTradesTestScreen() {
         () => TRADE_ACTIONS.filter(a => ['query', 'rescind'].includes(a.actionType)),
         []
     );
-    const tradesActions = useMemo(
-        () => TRADE_ACTIONS.filter(a =>
-            ['query', 'add', 'subtract', 'stall', 'accept', 'decline', 'wait', 'play'].includes(a.actionType)
-        ),
-        []
-    );
-    const dealsActions = useMemo(
-        () => TRADE_ACTIONS.filter(a =>
-            ['where', 'when', 'query', 'acceptFinal', 'decline', 'wait', 'play'].includes(a.actionType)
-        ),
-        []
-    );
+    // Wheel order for each tab: config/tradeConfig (BARTER_TAB_ACTIONS,
+    // CLOSE_TAB_ACTIONS).
+    const tradesActions = BARTER_TAB_ACTIONS;
+    const dealsActions = CLOSE_TAB_ACTIONS;
 
     // Keeps the field you're typing in visible above the keyboard (shared
     // with the profile and feed deck; see hooks/useKeyboardLift).
@@ -82,6 +76,10 @@ export default function ActiveTradesTestScreen() {
 
         return unsubscribe;
     }, []);
+
+    // Stable, so the (memoized) decks don't redraw when this screen does.
+    const disableScroll = useCallback(() => setScrollEnabled(false), []);
+    const enableScroll = useCallback(() => setScrollEnabled(true), []);
 
     // OPEN tab: QUERIES, OFFERS and DECLINED OFFERS, all from one request.
     // Used for the tab's load, pull to refresh, and after your own moves.
@@ -196,8 +194,7 @@ export default function ActiveTradesTestScreen() {
     // A refused move means this screen was out of date (or the move was
     // invalid): say why, then reload so the wheel matches the server.
     const handleActionFailed = useCallback((refresh: () => void) => (_action: unknown, err: unknown) => {
-        const message = err instanceof Error ? err.message : String(err);
-        Alert.alert("That move didn't go through", message);
+        showError("That move didn't go through", err);
         refresh();
     }, []);
 
@@ -256,6 +253,14 @@ export default function ActiveTradesTestScreen() {
 
     // Pull to refresh, like the feed: reload every list on the current tab.
     const [refreshing, setRefreshing] = useState(false);
+    // Blocking someone declines your trades with them: reload every tab.
+    useEffect(() => onBlockChange(() => {
+        setOpenDeckKey(null);
+        refreshOpenTab();
+        refreshBarterGames();
+        refreshCloseTab();
+    }), [refreshOpenTab, refreshBarterGames, refreshCloseTab]);
+
     const onRefresh = useCallback(async () => {
         setRefreshing(true);
         try {
@@ -289,8 +294,8 @@ export default function ActiveTradesTestScreen() {
                 game.partner.user.first_name,
                 [...game.player.posts, ...game.partner.posts]
             )}
-            onHorizontalGestureStart={() => setScrollEnabled(false)}
-            onGestureEnd={() => setScrollEnabled(true)}
+            onHorizontalGestureStart={disableScroll}
+            onGestureEnd={enableScroll}
         />
     );
 
@@ -362,8 +367,8 @@ export default function ActiveTradesTestScreen() {
                             deckType="queries"
                             {...deckExpansion('queries')}
                             actions={queriesActions}
-                            onHorizontalGestureStart={() => setScrollEnabled(false)}
-                            onGestureEnd={() => setScrollEnabled(true)}
+                            onHorizontalGestureStart={disableScroll}
+                            onGestureEnd={enableScroll}
                             onActionComplete={handleActionComplete}
                         />
                         <OfferDeck
@@ -371,16 +376,16 @@ export default function ActiveTradesTestScreen() {
                             deckType="offers"
                             {...deckExpansion('offers')}
                             actions={offersActions}
-                            onHorizontalGestureStart={() => setScrollEnabled(false)}
-                            onGestureEnd={() => setScrollEnabled(true)}
+                            onHorizontalGestureStart={disableScroll}
+                            onGestureEnd={enableScroll}
                             onActionComplete={handleActionComplete}
                         />
                         <OfferDeck
                             posts={declined}
                             deckType="declined"
                             {...deckExpansion('declined')}
-                            onHorizontalGestureStart={() => setScrollEnabled(false)}
-                            onGestureEnd={() => setScrollEnabled(true)}
+                            onHorizontalGestureStart={disableScroll}
+                            onGestureEnd={enableScroll}
                         />
                     </View>
                 )}
@@ -423,8 +428,8 @@ export default function ActiveTradesTestScreen() {
                                     game.partner.user.first_name,
                                     [...game.player.posts, ...game.partner.posts]
                                 )}
-                                onHorizontalGestureStart={() => setScrollEnabled(false)}
-                                onGestureEnd={() => setScrollEnabled(true)}
+                                onHorizontalGestureStart={disableScroll}
+                                onGestureEnd={enableScroll}
                             />
                         ))}
                     </View>
@@ -458,8 +463,8 @@ export default function ActiveTradesTestScreen() {
                                     game.partner.user.first_name,
                                     [...game.player.posts, ...game.partner.posts]
                                 )}
-                                onHorizontalGestureStart={() => setScrollEnabled(false)}
-                                onGestureEnd={() => setScrollEnabled(true)}
+                                onHorizontalGestureStart={disableScroll}
+                                onGestureEnd={enableScroll}
                             />
                         ))}
                         {renderHistorySection(

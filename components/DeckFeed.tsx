@@ -7,7 +7,7 @@ import { FontAwesome6 } from '@expo/vector-icons';
 import Deck from './Deck';
 import { colors } from '../styles/globalStyles';
 import TradeUI, { TradeAction } from './TradeActions';
-import TradeTurns from './TradeTurns';
+import TradeTurns, { TradeTurn } from './TradeTurns';
 import { TRADE_ACTIONS, TradeActionType } from '@/config/tradeConfig';
 import { deckStyles, makeCountBar, barRadius, DECK_BAR_WIDTH } from '../styles/deckStyles';
 import { getFeedProfile } from '@/services/feedService';
@@ -16,8 +16,11 @@ import { Post, User, Locations } from '@/types/index';
 import { sendOffer, sendQuery, addPost } from '@/services/tradeService';
 import { useTradeAction } from '../hooks/useTradeAction';
 import { useKeyboardLift, KeyboardLiftContext } from '../hooks/useKeyboardLift';
+import { useStableCallback } from '../hooks/useStableCallback';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
+import { showError } from '@/lib/errors';
+import { pad2 } from '@/lib/format';
 
 const { width, height } = Dimensions.get('window');
 const BOTTOM_BASE = 140;
@@ -48,7 +51,7 @@ export default function FeedDeck({
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const [topPostIndex, setTopPostIndex] = useState<number | null>(null);
   const [scrollEnabled, setScrollEnabled] = useState(true);
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const scrollY = useRef(0);
   const [profile, setProfile] = useState<FeedProfile | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -108,15 +111,21 @@ export default function FeedDeck({
 
   const deckUser: User | undefined = profile?.user;
   const excluded = useMemo(() => new Set(excludePostIds ?? []), [excludePostIds]);
-  const deckPosts: Post[] = profile
+  // Memoized so the deck's cards aren't rebuilt on every render (e.g. each
+  // keystroke in the question box).
+  const deckPosts: Post[] = useMemo(() => profile
     ? profile.posts
         .filter(p => !p._id || !excluded.has(p._id))
         .map(p => ({
           _id: p._id, name: p.name, description: p.description,
           photos: p.photos, date_posted: p.date_posted,
         }))
-    : [];
-  const externalLocations: Locations[] = profile?.user?.locations ?? [];
+    : [], [profile, excluded]);
+  const externalLocations: Locations[] = useMemo(() => profile?.user?.locations ?? [], [profile]);
+  const deckGroups = useMemo(
+    () => (deckUser ? [{ user: deckUser, posts: deckPosts, locations: externalLocations }] : []),
+    [deckUser, deckPosts, externalLocations],
+  );
   const postCount = deckPosts.length;
 
   const [jumpToken, setJumpToken] = useState<number | undefined>(undefined);
@@ -147,21 +156,47 @@ export default function FeedDeck({
   const keyboardLift = useKeyboardLift(scrollViewRef, scrollY, insets.top);
   const keyboardHeight = keyboardLift.keyboardHeight;
 
-  useEffect(() => {
-    if (visible) {
-      setIsRendered(true);
-      deckTranslateY.setValue(height);
-      backdropOpacity.setValue(0);
+  // The open animation waits until the deck has been laid out and a frame
+  // drawn. Starting it as the modal was asked to appear meant part of it ran
+  // while the modal and deck were still being built (a varying amount each
+  // time), so the visible slide looked faster on some opens than others.
+  const pendingOpen = useRef(false);
+  const openBackstop = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (openBackstop.current) clearTimeout(openBackstop.current); }, []);
+  const startOpenAnimation = () => {
+    if (!pendingOpen.current) return;
+    pendingOpen.current = false;
+    requestAnimationFrame(() => {
       Animated.parallel([
         Animated.timing(deckTranslateY, { toValue: 0, useNativeDriver: true, duration: 440 }),
-        Animated.timing(backdropOpacity, { toValue: 1, duration: 700, useNativeDriver: false }),
+        Animated.timing(backdropOpacity, { toValue: 1, duration: 700, useNativeDriver: true }),
       ]).start();
+    });
+  };
+
+  useEffect(() => {
+    if (visible) {
+      deckTranslateY.setValue(height);
+      backdropOpacity.setValue(0);
+      pendingOpen.current = true;
+      if (isRendered) {
+        // Reopened before the close finished: already laid out, so no
+        // layout event is coming. Start now.
+        startOpenAnimation();
+      } else {
+        setIsRendered(true);
+        // Backstop in case a layout event never arrives.
+        openBackstop.current = setTimeout(startOpenAnimation, 500);
+      }
     } else {
+      pendingOpen.current = false;
+      if (openBackstop.current) clearTimeout(openBackstop.current);
       Animated.parallel([
         Animated.timing(deckTranslateY, { toValue: height, duration: 80, useNativeDriver: true }),
-        Animated.timing(backdropOpacity, { toValue: 0, duration: 440, useNativeDriver: false }),
+        Animated.timing(backdropOpacity, { toValue: 0, duration: 440, useNativeDriver: true }),
       ]).start(() => {
         setIsRendered(false);
+        setSentTurns([]);
         trade.reset();
         setQueryText('');
         setScrolledActionType(feedActions[0]?.actionType ?? null);
@@ -173,9 +208,22 @@ export default function FeedDeck({
     Keyboard.dismiss();
     Animated.parallel([
       Animated.timing(deckTranslateY, { toValue: height, duration: 80, useNativeDriver: true }),
-      Animated.timing(backdropOpacity, { toValue: 0, duration: 80, useNativeDriver: false }),
+      Animated.timing(backdropOpacity, { toValue: 0, duration: 80, useNativeDriver: true }),
     ]).start(() => onClose());
   };
+
+  // Stable callbacks for the (memoized) deck.
+  const disableScroll = useStableCallback(() => setScrollEnabled(false));
+  const enableScroll = useStableCallback(() => setScrollEnabled(true));
+  const handleQueryPostTap = useStableCallback((postIndex: number) => trade.setSubflowData(postIndex));
+  const handleSelectPost = useStableCallback((postIndex: number) => {
+    const selectType = isAddMode ? 'add' : 'offer';
+    if (trade.activeAction !== selectType) {
+      trade.selectAction(selectType, postIndex);
+    } else {
+      trade.togglePost(postIndex);
+    }
+  });
 
   const handleActionSelected = (action: TradeAction) => {
     const { actionType, subAction } = action;
@@ -199,6 +247,21 @@ export default function FeedDeck({
     trade.selectAction(actionType);
   };
 
+  // After an offer or question goes through, its turn shows under the wheel
+  // for a moment, like it would in a trade's history, then fades away.
+  const [sentTurns, setSentTurns] = useState<TradeTurn[]>([]);
+  const sentOpacity = useRef(new Animated.Value(0)).current;
+  const showSentTurn = (turn: TradeTurn) => {
+    setSentTurns([turn]);
+    sentOpacity.stopAnimation();
+    sentOpacity.setValue(0);
+    Animated.sequence([
+      Animated.timing(sentOpacity, { toValue: 1, duration: 200, useNativeDriver: true }),
+      Animated.delay(3200),
+      Animated.timing(sentOpacity, { toValue: 0, duration: 400, useNativeDriver: true }),
+    ]).start(({ finished }) => { if (finished) setSentTurns([]); });
+  };
+
   const handleConfirm = async () => {
     if (!effectiveIsReady || !trade.activeAction) return;
 
@@ -213,8 +276,9 @@ export default function FeedDeck({
         setIsSubmittingOffer(true);
         try {
           await sendOffer(selectedPost._id);
+          showSentTurn({ type: 'turnOffer', item: selectedPost.name, isUser: true });
         } catch (err) {
-          console.error('Offer failed:', err);
+          showError("Your offer didn't go through", err);
         } finally {
           setIsSubmittingOffer(false);
         }
@@ -243,15 +307,17 @@ export default function FeedDeck({
         setIsSubmittingQuery(true);
         try {
           await sendQuery(targetPost._id, queryText);
+          showSentTurn({ type: 'turnQuery', item: queryText.trim(), isUser: true });
           onQuerySubmit?.({
             postIndex: topPostIndex,
             question: queryText,
           });
         } catch (err) {
-          console.error('Query failed:', err);
-        } finally {
+          showError("Your question didn't go through", err);
           setIsSubmittingQuery(false);
+          return; // keep the box open with your text
         }
+        setIsSubmittingQuery(false);
         break;
       }
 
@@ -278,8 +344,11 @@ export default function FeedDeck({
             style={StyleSheet.absoluteFill}
           />
         </Animated.View>
-        <TouchableOpacity style={styles.closeStrip} activeOpacity={1} onPress={handleCloseModal} />
-        <Animated.View style={[styles.animatedContainer, { transform: [{ translateY: deckTranslateY }] }]}>
+        <TouchableOpacity style={styles.closeStrip} activeOpacity={1} onPress={handleCloseModal} accessibilityRole="button" accessibilityLabel="Close" />
+        <Animated.View
+          style={[styles.animatedContainer, { transform: [{ translateY: deckTranslateY }] }]}
+          onLayout={startOpenAnimation}
+        >
           <ScrollView
             ref={scrollViewRef}
             style={{ maxHeight: MAX_SCROLL_HEIGHT }}
@@ -296,10 +365,12 @@ export default function FeedDeck({
             <View style={deckStyles.column}>
               <View style={deckStyles.itemCountRow}>
                 <View style={styles.statusBar}>
-                  <FontAwesome6 name='circle-user' size={24} color={colors.ui.secondarydisabled} />
-                  <FontAwesome6 name='circle-dot' size={24} color={colors.ui.secondarydisabled} />
-                  <Text style={[deckStyles.countText]}>0{postCount}</Text>
-                  <FontAwesome6 name='arrows-rotate' size={24} color={colors.ui.secondarydisabled} />
+                  <View style={deckStyles.cardLineup}>
+                    <FontAwesome6 name='circle-user' size={24} color={colors.ui.secondarydisabled} />
+                    <FontAwesome6 name='circle-dot' size={24} color={colors.ui.secondarydisabled} />
+                    <Text style={deckStyles.countText}>{pad2(postCount)}</Text>
+                    <FontAwesome6 name='arrows-rotate' size={24} color={colors.ui.secondarydisabled} />
+                  </View>
                 </View>
               </View>
 
@@ -310,7 +381,7 @@ export default function FeedDeck({
               ) : (
                 <View style={deckStyles.deckWrapper}>
                   <Deck
-                    groups={deckUser ? [{ user: deckUser, posts: deckPosts, locations: externalLocations }] : []}
+                    groups={deckGroups}
                     cardWidth={Math.min(width - 36, 400)}
                     enabled={true}
                     isUser={false}
@@ -320,20 +391,13 @@ export default function FeedDeck({
                     onTopCardChange={setTopPostIndex}
                     selectColor={isAddMode ? colors.actions.verify : colors.actions.offer}
                     showLocation={true}
-                    onHorizontalGestureStart={() => setScrollEnabled(false)}
-                    onGestureEnd={() => setScrollEnabled(true)}
+                    onHorizontalGestureStart={disableScroll}
+                    onGestureEnd={enableScroll}
                     jumpToken={jumpToken}
                     jumpToCardIndex={jumpToIndex}
                     querySelectedPostIndex={queryPostIndex}
-                    onQueryPostTap={(postIndex) => trade.setSubflowData(postIndex)}
-                    onSelectPost={(postIndex) => {
-                      const selectType = isAddMode ? 'add' : 'offer';
-                      if (trade.activeAction !== selectType) {
-                        trade.selectAction(selectType, postIndex);
-                      } else {
-                        trade.togglePost(postIndex);
-                      }
-                    }}
+                    onQueryPostTap={handleQueryPostTap}
+                    onSelectPost={handleSelectPost}
                   />
                 </View>
               )}
@@ -359,6 +423,11 @@ export default function FeedDeck({
                     onActionChange={setScrolledActionType}
                   />
                 </View>
+                {sentTurns.length > 0 && (
+                  <Animated.View style={[styles.sentTurnsRow, { opacity: sentOpacity }]} pointerEvents="none">
+                    <TradeTurns turns={sentTurns} />
+                  </Animated.View>
+                )}
               </View>
             </View>
           </ScrollView>
@@ -380,4 +449,6 @@ const styles = StyleSheet.create({
   turnsAndButtonColumn: { flexDirection: 'column', width: DECK_BAR_WIDTH },
   queryRow: {},
   actionRow: {},
+  // Same gap under the wheel as the open tab decks' turn log.
+  sentTurnsRow: { marginTop: -2 },
 });

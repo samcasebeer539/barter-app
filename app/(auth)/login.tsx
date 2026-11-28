@@ -3,6 +3,8 @@ import { Text, View, StyleSheet, TextInput, KeyboardAvoidingView, ActivityIndica
 import { auth } from '@/lib/firebase';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import { colors, globalFonts } from '../../styles/globalStyles';
+import { apiJson } from '@/lib/api';
+import { TEXT_LIMITS } from '@/config/textLimits';
 
 export default function HandleLogin() {
     const [email, setEmail] = useState('');
@@ -12,36 +14,25 @@ export default function HandleLogin() {
     const [loading, setLoading] = useState(false);
     const [isSigningUp, setIsSigningUp] = useState(false);
 
-    // Update your .env file so that EXPO_PUBLIC_API_URL = {your IP address}
-    const API_URL = process.env.EXPO_PUBLIC_API_URL
+    // The server address comes from EXPO_PUBLIC_API_URL in .env (your IP
+    // address); lib/api adds it and the sign-in token to every request.
 
     const signUp = async () => {
         // If there is currently a sign in happening, stop the extra sign in
         if (loading) return;
-        setLoading(true);
+        // Checked before loading starts (it used to leave the form stuck on
+        // the spinner after this alert).
         if (!firstName.trim() || !lastName.trim()) {
             alert('Please enter your first and last name.');
             return;
         }
+        setLoading(true);
         try {
-            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-            // Gets token for backend verification
-            const token = await userCredential.user.getIdToken();
-        
-            const response  = await fetch(`${API_URL}/dev/create_user`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({
-                    // Sends first and last name to the backend
-                    firstName,
-                    lastName,
-                }),
-            });
-            // const data = await response.json();
-            // console.log("BACKEND RESPONSE:", data);
+            await createUserWithEmailAndPassword(auth, email, password);
+            // Creates the account's record on the server, with first and last
+            // name. A failure now shows the alert below (it used to be silent,
+            // leaving a signed-in user with no account record).
+            await apiJson('/dev/create_user', { method: 'POST', body: { firstName, lastName } });
         } catch(e: any) {
             alert('Sign Up Failed: ' + e.message);
         } finally {
@@ -52,22 +43,11 @@ export default function HandleLogin() {
     const signIn = async () => {
         // If there is currently a sign in happening, stop the extra sign in
         if (loading) {
-            //console.log("Attempted 2nd sign in")
             return;
         }
         setLoading(true);
         try {
-            const userCredential = await signInWithEmailAndPassword(auth, email, password);
-            const token = await userCredential.user.getIdToken();
-        
-            const response = await fetch(`${API_URL}/dev/user_data`, {
-                method: "GET",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
-            });
-            const data = await response.json();
-            console.log("BACKEND RESPONSE:", data);
+            await signInWithEmailAndPassword(auth, email, password);
         } catch(e: any) {
             alert('Sign In Failed: ' + e.message);
         } finally {
@@ -118,6 +98,7 @@ export default function HandleLogin() {
                         value={firstName}
                         onChangeText={setFirstName}
                         placeholder='First Name'
+                        maxLength={TEXT_LIMITS.firstName}
                         placeholderTextColor={colors.ui.cardsecondary}
                     />
                 )}
@@ -129,6 +110,7 @@ export default function HandleLogin() {
                         value={lastName}
                         onChangeText={setLastName}
                         placeholder='Last Name'
+                        maxLength={TEXT_LIMITS.lastName}
                         placeholderTextColor={colors.ui.cardsecondary}
                     />
                 )}
@@ -141,6 +123,7 @@ export default function HandleLogin() {
                     autoCapitalize="none"
                     keyboardType='email-address'
                     placeholder='Email'
+                    maxLength={TEXT_LIMITS.email}
                     placeholderTextColor={colors.ui.cardsecondary}
                 />
                 <TextInput
@@ -151,6 +134,7 @@ export default function HandleLogin() {
                     onChangeText={setPassword}
                     secureTextEntry
                     placeholder='Password'
+                    maxLength={TEXT_LIMITS.password}
                     placeholderTextColor={colors.ui.cardsecondary}
                 />
 

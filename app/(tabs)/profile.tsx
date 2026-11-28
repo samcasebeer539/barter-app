@@ -9,8 +9,8 @@ import {
   RefreshControl,
   Animated,
   useWindowDimensions,
-  Image,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView, Edges, useSafeAreaInsets } from 'react-native-safe-area-context';
 import ProfileDeck from "@/components/DeckProfile";
 import { colors } from '@/styles/globalStyles';
@@ -18,13 +18,16 @@ import { deckStyles, barRadius, DECK_BAR_WIDTH } from '@/styles/deckStyles';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Post, User, Locations } from '@/types/index';
-import { getCurrentUser, updateUser } from '@/services/userService';
-import { getUserPosts } from '@/services/postService';
+import { updateUser } from '@/services/userService';
+import { getProfilePage } from '@/services/profileService';
+import { setSettingsCache } from '@/lib/settingsCache';
+import { onBlockChange } from '@/lib/safety';
 import { useKeyboardLift, KeyboardLiftContext } from '@/hooks/useKeyboardLift';
-import { getMyLocations, getUserLocations, saveMyLocations } from '@/services/locationService';
+import { getUserLocations, saveMyLocations } from '@/services/locationService';
 import { getOffererProfiles } from '@/services/offererService';
 import { getIncomingOffers, IncomingOffer, declineTrade, getIncomingQueries, IncomingQuery, sendBarter } from '@/services/tradeService';
 import { FeedProfile, OffererGroup } from '@/types/index';
+import { showError } from '@/lib/errors';
 
 
 const TOP_PADDING = 0;
@@ -41,7 +44,8 @@ const DECK_READY_TIMEOUT_MS = 4000;
 function prefetchDeckImages(user: User, posts: Post[]): Promise<void> {
   const urls = [user.profileImageUrl, ...posts.slice(0, 3).map(p => p.photos?.[0])]
     .filter((u): u is string => !!u && /^https?:/.test(u));
-  return Promise.all(urls.map(u => Image.prefetch(u).catch(() => false))).then(() => undefined);
+  if (urls.length === 0) return Promise.resolve();
+  return Image.prefetch(urls, 'memory-disk').catch(() => false).then(() => undefined);
 }
 const BOTTOM_PADDING = 20;
 
@@ -143,10 +147,6 @@ export default function ProfileScreen() {
       .catch(err => console.warn('Failed to load incoming offers:', err));
   }, []);
 
-  useEffect(() => {
-    refreshIncomingOffers();
-  }, [refreshIncomingOffers]);
-
   // Fetch, in one request, any offerers not cached yet (new offers).
   useEffect(() => {
     const missing = [...new Set(incomingOffers.map(o => o.fromUserId))].filter(id => !offererProfiles[id]);
@@ -174,19 +174,31 @@ export default function ProfileScreen() {
   // recheck which are locked each time the profile comes into view. Only
   // the lock flags change (and only if they differ), so the deck keeps its
   // place and any unsaved new post stays put.
+  // The first time the profile comes into view, the page load above has
+  // just fetched all of this, so it's skipped (it used to fetch your user and
+  // posts a second time at startup).
+  const hasFocusedOnce = useRef(false);
+  // Version of the profile we have; the server sends nothing if it's current.
+  const profileVersion = useRef('');
   useFocusEffect(useCallback(() => {
-    // Your rating can change while you're away (someone reviews you).
-    getCurrentUser()
-      .then(fresh => setPrimaryUser(prev =>
-        prev && (prev.rating !== fresh.rating || prev.reviewCount !== fresh.reviewCount)
-          ? { ...prev, rating: fresh.rating, reviewCount: fresh.reviewCount }
-          : prev
-      ))
-      .catch(err => console.warn('Failed to refresh rating:', err));
-
-    getUserPosts()
-      .then(fresh => {
-        const lockById = new Map(fresh.map(p => [p._id, !!p.inTrade]));
+    if (!hasFocusedOnce.current) {
+      hasFocusedOnce.current = true;
+      return;
+    }
+    getProfilePage(profileVersion.current)
+      .then(page => {
+        if (!page) return; // nothing changed while you were away
+        profileVersion.current = page.version;
+        setSettingsCache(page.settings);
+        // Your rating can change while you're away (someone reviews you).
+        setPrimaryUser(prev =>
+          prev && (prev.rating !== page.user.rating || prev.reviewCount !== page.user.reviewCount)
+            ? { ...prev, rating: page.user.rating, reviewCount: page.user.reviewCount }
+            : prev
+        );
+        // Only the lock flags change (and only if they differ), so the deck
+        // keeps its place and any unsaved new post stays put.
+        const lockById = new Map(page.posts.map(p => [p._id, !!p.inTrade]));
         setPrimaryPosts(prev => {
           let changed = false;
           const next = prev.map(p => {
@@ -197,30 +209,35 @@ export default function ProfileScreen() {
           });
           return changed ? next : prev;
         });
+        // New offers and questions that came in while you were away.
+        setOffererProfiles(prev => ({ ...prev, ...page.offererProfiles }));
+        setIncomingOffers(page.incomingOffers);
+        setIncomingQueries(page.incomingQueries);
       })
-      .catch(err => console.warn('Failed to refresh post lock state:', err));
+      .catch(err => console.warn('Failed to refresh profile:', err));
   }, []));
 
   useEffect(() => {
     const load = async () => {
-      // ── Core data: must succeed for screen to render ──────────────────────
+      // ── Everything on the profile, in one request ─────────────────────────
       try {
-        const [user, posts] = await Promise.all([getCurrentUser(), getUserPosts()]);
-        setPrimaryUser(user);
-        setPrimaryPosts(posts);
-        prefetchDeckImages(user, posts).then(() => setDeckImagesLoaded(true));
+        const page = (await getProfilePage())!;
+        profileVersion.current = page.version;
+        // Your settings ride along, so the settings screen and the maps'
+        // centering don't need to fetch them.
+        setSettingsCache(page.settings);
+        // Profiles before offers, so the offers never wait on a profile fetch.
+        setOffererProfiles(page.offererProfiles);
+        setIncomingOffers(page.incomingOffers);
+        setIncomingQueries(page.incomingQueries);
+        setMyLocations(page.locations);
+        setPrimaryPosts(page.posts);
+        setPrimaryUser(page.user);
+        prefetchDeckImages(page.user, page.posts).then(() => setDeckImagesLoaded(true));
       } catch (err: any) {
-        console.error('Failed to load core profile data:', err);
+        console.error('Failed to load profile:', err);
         setError(err.message ?? 'Unknown error');
         return;
-      }
-
-      // ── My locations: non-fatal ───────────────────────────────────────────
-      try {
-        const myLocs = await getMyLocations();
-        setMyLocations(myLocs);
-      } catch (err) {
-        console.warn('Could not load my locations:', err);
       }
 
       // ── Their locations: only fetch if we have a valid MongoDB _id ────────
@@ -242,7 +259,7 @@ export default function ProfileScreen() {
       await updateUser(updated);
       setPrimaryUser(updated);
     } catch (err) {
-      console.error('Failed to save user:', err);
+      showError("Couldn't save your profile", err);
     }
   };
 
@@ -256,14 +273,13 @@ export default function ProfileScreen() {
     try {
       await saveMyLocations(updated);
     } catch (err) {
-      console.error('Failed to save locations:', err);
+      showError("Couldn't save your locations", err);
       setMyLocations(previous); // revert on failure
     }
   };
 
   const handleSelectLocation = (location: Locations | null) => {
     // Wire into your trade/offer submission flow here
-    console.log('Selected meetup location:', location);
   };
 
   const handleBarterSubmit = async (gameId: string, selectedPostIds: string[]) => {
@@ -271,7 +287,7 @@ export default function ProfileScreen() {
 	try {
 		await sendBarter(gameId, selectedPostIds);
 	} catch (err) {
-		console.error('Barter failed:', err);
+		showError("That barter didn't go through", err);
 		return;
 	}
 
@@ -282,7 +298,7 @@ export default function ProfileScreen() {
 		try {
 			await declineTrade(gameId);
 		} catch (err) {
-			console.error('Decline failed:', err);
+			showError("Couldn't decline the offer", err);
 			return;
 		}
 
@@ -301,7 +317,7 @@ export default function ProfileScreen() {
 	setIncomingOffers(prev => prev.filter(o => o.gameId !== gameId));
 	};
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const scrollY = useRef(0);
   // Keeps the field you're typing in visible above the keyboard (shared with
   // the barter page and feed deck; see hooks/useKeyboardLift).
@@ -317,10 +333,6 @@ export default function ProfileScreen() {
       .catch(err => console.warn('Failed to load incoming queries:', err));
   }, []);
 
-  useEffect(() => {
-    refreshIncomingQueries();
-  }, [refreshIncomingQueries]);
-
 	const queriesForTopPost = topPost?._id
 	? incomingQueries.filter(q => q.targetPostId === topPost._id)
 	: [];
@@ -328,33 +340,33 @@ export default function ProfileScreen() {
   // Pull to refresh, like the feed: reload everything on the profile. A new
   // post you haven't saved yet stays at the front of the deck.
   const [refreshing, setRefreshing] = useState(false);
+  const reloadProfile = useCallback(async () => {
+    try {
+      const page = await getProfilePage(profileVersion.current);
+      if (!page) return; // already up to date
+      profileVersion.current = page.version;
+      setSettingsCache(page.settings);
+      setPrimaryUser(page.user);
+      setPrimaryPosts(prev => [...prev.filter(p => !p._id), ...page.posts]);
+      setOffererProfiles(page.offererProfiles);
+      setIncomingOffers(page.incomingOffers);
+      setIncomingQueries(page.incomingQueries);
+      setMyLocations(page.locations);
+    } catch (err) {
+      console.warn('Failed to refresh profile:', err);
+    }
+  }, []);
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await Promise.all([
-        getCurrentUser()
-          .then(setPrimaryUser)
-          .catch(err => console.warn('Failed to refresh profile:', err)),
-        getUserPosts()
-          .then(fresh => setPrimaryPosts(prev => [...prev.filter(p => !p._id), ...fresh]))
-          .catch(err => console.warn('Failed to refresh posts:', err)),
-        getIncomingOffers()
-          .then(async offers => {
-            const ids = [...new Set(offers.map(o => o.fromUserId))];
-            const profiles = await getOffererProfiles(ids);
-            setOffererProfiles(profiles);
-            setIncomingOffers(offers);
-          })
-          .catch(err => console.warn('Failed to refresh incoming offers:', err)),
-        refreshIncomingQueries(),
-        getMyLocations()
-          .then(setMyLocations)
-          .catch(err => console.warn('Failed to refresh locations:', err)),
-      ]);
+      await reloadProfile();
     } finally {
       setRefreshing(false);
     }
-  }, [refreshIncomingQueries]);
+  }, [reloadProfile]);
+
+  // Blocking someone declines their offers and questions: reload.
+  useEffect(() => onBlockChange(() => { reloadProfile(); }), [reloadProfile]);
 
   useEffect(() => {
     if (deckReady || !primaryUser || !deckImagesLoaded || myLocations === null || !deckLaidOut) return;
@@ -431,6 +443,8 @@ export default function ProfileScreen() {
             onQueryAnswered={refreshIncomingQueries}
             onQueryAsked={refreshIncomingOffers}
             incomingOffers={offersForTopPost}
+            totalQueryCount={incomingQueries.length}
+            totalOfferCount={incomingOffers.length}
           />
         </View>
       </ScrollView>
@@ -445,6 +459,8 @@ export default function ProfileScreen() {
       <View style={styles.settingsButtonRow}>
         <TouchableOpacity
           style={styles.settingsButton}
+          accessibilityRole="button"
+          accessibilityLabel="Settings"
           onPress={() => {
             router.push('/settings');
         }}

@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
 from bson import ObjectId
 from backend import user_data_collection, posts_collection, trades_collection, games_collection
-from helpers import get_uid_from_request, serialize_post, serialize_trade
+from helpers import get_uid_from_request, serialize_post, serialize_trade, current_user, blocked_ids_for, text_too_long, game_histories
 from models.game import Game, NotYourTurnError
 
 trades_query_bp = Blueprint("trades_query", __name__)
@@ -13,7 +13,9 @@ def get_queries():
     if err:
         return err
 
-    user = user_data_collection.find_one({"firebase_uid": uid})
+    user = current_user()
+    if not user:
+        return jsonify({"error": "User not found"}), 404
     return jsonify(open_queries_for(user)), 200
 
 
@@ -41,12 +43,15 @@ def open_queries_for(user):
     # All the target posts in one query.
     posts = {p["_id"]: p for p in posts_collection.find(
         {"_id": {"$in": [ObjectId(q["target_post_id"]) for q in queries]}})}
+    # Each card shows its game's whole history.
+    histories = game_histories({q["game_id"] for q in queries}, user)
     out = []
     for q in queries:
         post = posts.get(ObjectId(q["target_post_id"]))
         item = serialize_trade(q)
         if post:
             item["post"] = serialize_post(post)
+        item.update(histories.get(q["game_id"], {}))
         out.append(item)
     return out
 
@@ -57,7 +62,7 @@ def create_query():
     if err:
         return err
 
-    user = user_data_collection.find_one({"firebase_uid": uid})
+    user = current_user()
 
     data = request.json or {}
 
@@ -70,12 +75,19 @@ def create_query():
 
     if not target_post_id or not message:
         return jsonify({"error": "Missing fields"}), 400
+    err = text_too_long({"message": message})
+    if err:
+        return err
 
     target_post_id = ObjectId(target_post_id)
     target_post = posts_collection.find_one({"_id": target_post_id})
 
     if not target_post:
         return jsonify({"error": "Post not found"}), 404
+    if target_post["user_id"] == user["_id"]:
+        return jsonify({"error": "You can't ask about your own post"}), 400
+    if target_post["user_id"] in blocked_ids_for(user):
+        return jsonify({"error": "You can't message this user"}), 403
 
     game = Game.get_or_create(
         initiator_id=user["_id"],
@@ -124,12 +136,17 @@ def _query_in_game(user, data):
     message = (data.get("message") or "").strip()
     if not message:
         return jsonify({"error": "Missing message"}), 400
+    err = text_too_long({"message": message})
+    if err:
+        return err
 
     game = Game.get(ObjectId(data["gameId"]))
     if not game:
         return jsonify({"error": "Game not found"}), 404
     if not game.is_participant(user["_id"]):
         return jsonify({"error": "Unauthorized"}), 403
+    if game.other_user(user["_id"]) in blocked_ids_for(user):
+        return jsonify({"error": "You can't message this user"}), 403
     if game.expire_if_overdue():
         return jsonify({"error": "Turn time ran out; the trade was declined"}), 409
 

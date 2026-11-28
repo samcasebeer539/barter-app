@@ -11,6 +11,9 @@ import { Post } from '@/types/index';
 import { OpenTradeItem } from '@/types'
 import { buildQueryTurns, buildOfferTurns, buildTradeTurns, sendOffer, sendQuery, rescindOffer } from '@/services/tradeService';
 import { useTradeAction } from '../hooks/useTradeAction';
+import { useStableCallback } from '../hooks/useStableCallback';
+import { showError } from '@/lib/errors';
+import { pad2 } from '@/lib/format';
 
 const { width } = Dimensions.get('window');
 
@@ -126,6 +129,16 @@ export default function OfferDeck({
     });
 }, [itemCount]);
 
+    // Stable callbacks for the (memoized) deck.
+    const handleQueryPostTap = useStableCallback((postIndex: number) => trade.setSubflowData(postIndex));
+    const handleSelectPost = useStableCallback((postIndex: number) => {
+        if (trade.activeAction !== 'offer') {
+            trade.selectAction('offer', postIndex);
+        } else {
+            trade.togglePost(postIndex);
+        }
+    });
+
     const handleActionSelected = (action: TradeAction) => {
         const { actionType, subAction } = action;
 
@@ -161,7 +174,7 @@ export default function OfferDeck({
                     await sendOffer(selectedItem.post._id);
                     onActionComplete?.('offer');
                 } catch (err) {
-                    console.error('Offer failed:', err);
+                    showError("Your offer didn't go through", err);
                 } finally {
                     setIsSubmittingOffer(false);
                 }
@@ -178,10 +191,11 @@ export default function OfferDeck({
                     await sendQuery(targetItem.post._id, queryText);
                     onActionComplete?.('query');
                 } catch (err) {
-                    console.error('Query failed:', err);
-                } finally {
+                    showError("Your question didn't go through", err);
                     setIsSubmittingQuery(false);
+                    return; // keep the box open with your text
                 }
+                setIsSubmittingQuery(false);
                 break;
             }
 
@@ -195,7 +209,7 @@ export default function OfferDeck({
                     await rescindOffer(selectedItem.post._id);
                     onActionComplete?.('rescind');
                 } catch (err) {
-                    console.error('Rescind failed:', err);
+                    showError("Couldn't take back your offer", err);
                 } finally {
                     setIsSubmittingRescind(false);
                 }
@@ -226,17 +240,19 @@ export default function OfferDeck({
         if (topPostIndex === null) return [];
         const topItem = itemsWithPost[topPostIndex];
         if (!topItem) return [];
-        if (isQueryDeck) return buildQueryTurns(topItem);
-        if (isOffersDeck) return buildOfferTurns(topItem);
-        // Declined offers: the whole game's history, read-only.
-        if (deckType === 'declined') {
+        // Every deck shows the card's whole game history: questions both
+        // ways with their answers, the offer, a decline.
+        if (topItem.rawTurns) {
             return buildTradeTurns(
-                topItem.rawTurns ?? [],
+                topItem.rawTurns,
                 topItem.myId ?? '',
                 topItem.partnerName ?? '',
-                topItem.post ? [topItem.post] : [],
+                [...(topItem.post ? [topItem.post] : []), ...(topItem.turnPosts ?? [])],
             );
         }
+        // A server from before histories were sent: just your side.
+        if (isQueryDeck) return buildQueryTurns(topItem);
+        if (isOffersDeck) return buildOfferTurns(topItem);
         return [];
     }, [isQueryDeck, isOffersDeck, deckType, topPostIndex, itemsWithPost]);
 
@@ -248,8 +264,10 @@ export default function OfferDeck({
                         <Text style={[deckStyles.actionButtonText, { marginRight: 'auto', color: label.color }]}>
                             {label.text}
                         </Text>
-                        <Text style={deckStyles.countText}>0{itemCount}</Text>
-                        <FontAwesome6 name='arrows-rotate' size={24} color={colors.ui.secondarydisabled} />
+                        <View style={deckStyles.cardLineup}>
+                            <Text style={deckStyles.countText}>{pad2(itemCount)}</Text>
+                            <FontAwesome6 name='arrows-rotate' size={24} color={colors.ui.secondarydisabled} />
+                        </View>
                     </View>
                 </View>
 
@@ -267,14 +285,8 @@ export default function OfferDeck({
                             selectColor={colors.actions.offer}
                             isQueryMode={isQueryActive}
                             querySelectedPostIndex={queryPostIndex}
-                            onQueryPostTap={(postIndex) => trade.setSubflowData(postIndex)}
-                            onSelectPost={(postIndex) => {
-                                if (trade.activeAction !== 'offer') {
-                                    trade.selectAction('offer', postIndex);
-                                } else {
-                                    trade.togglePost(postIndex);
-                                }
-                            }}
+                            onQueryPostTap={handleQueryPostTap}
+                            onSelectPost={handleSelectPost}
                             showUser={false}
                             showLocation={false}
                         />
@@ -312,7 +324,10 @@ export default function OfferDeck({
                 )}
 
                 <TouchableOpacity
+                    testID="deck-toggle"
                     style={styles.collapseBar}
+                    accessibilityRole="button"
+                    accessibilityLabel={isExpanded ? 'Collapse deck' : 'Expand deck'}
                     onPress={toggleExpanded}
                     disabled={itemCount === 0}
                 >

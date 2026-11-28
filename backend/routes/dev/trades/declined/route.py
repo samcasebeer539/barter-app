@@ -1,6 +1,7 @@
+from bson import ObjectId
 from flask import Blueprint, jsonify
 from backend import user_data_collection, posts_collection, trades_collection, games_collection
-from helpers import get_uid_from_request, serialize_post, serialize_trade
+from helpers import get_uid_from_request, serialize_post, serialize_trade, current_user, blocked_ids_for, game_histories
 from models.game import Game
 
 trades_declined_bp = Blueprint("trades_declined", __name__)
@@ -16,7 +17,7 @@ def get_declined_posts():
     if err:
         return err
 
-    user = user_data_collection.find_one({"firebase_uid": uid})
+    user = current_user()
     if not user:
         return jsonify({"error": "User not found"}), 404
 
@@ -31,6 +32,7 @@ def declined_offers_for(user):
     Turn logs, posts, owners and any re-offers are each fetched in one query
     for all the games."""
     my_id = user["_id"]
+    blocked = blocked_ids_for(user)
 
     games = [Game.from_doc(doc) for doc in games_collection.find({
         "initiator_user_id": my_id,
@@ -63,7 +65,7 @@ def declined_offers_for(user):
     seen_post_ids = set()
     for game in games:
         post_id = game.target_post_id
-        if post_id in seen_post_ids:
+        if post_id in seen_post_ids or game.receiver_user_id in blocked:
             continue
         turns = turns_by_game[game._id]
         types = {t["type"] for t in turns}
@@ -95,4 +97,8 @@ def declined_offers_for(user):
             "partner_name": (owner or {}).get("first_name", ""),
         })
 
+    # Names of the posts the history mentions (like the other open decks).
+    histories = game_histories({ObjectId(r["game_id"]) for r in results}, user)
+    for r in results:
+        r["turn_posts"] = histories.get(ObjectId(r["game_id"]), {}).get("turn_posts", [])
     return results

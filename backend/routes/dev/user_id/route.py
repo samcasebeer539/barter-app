@@ -2,7 +2,7 @@ from flask import jsonify, Blueprint, request
 import traceback
 from bson.objectid import ObjectId
 from backend import user_data_collection, posts_collection, trades_collection
-from helpers import get_uid_from_request, serialize_post, public_user
+from helpers import get_uid_from_request, serialize_post, public_user, blocked_ids_for, current_user, NOT_TRADED, pass_through_errors
 from models.game import iso_utc
 
 userId_bp = Blueprint('userId', __name__)
@@ -13,37 +13,36 @@ def get_user_profile(user_id):
         uid, err = get_uid_from_request()
         if err: return err
 
-        print(f"Looking up user_id: '{user_id}'")
-
         # Try as ObjectId
         try:
             owner = user_data_collection.find_one({"_id": ObjectId(user_id)})
-            print(f"ObjectId lookup result: {owner is not None}")
         except Exception:
             owner = None
-            print("ObjectId conversion failed")
 
         # Fallback: plain string
         if not owner:
             owner = user_data_collection.find_one({"_id": user_id})
-            print(f"String lookup result: {owner is not None}")
 
         # Fallback: uid field
         if not owner:
             owner = user_data_collection.find_one({"uid": user_id})
-            print(f"uid field lookup result: {owner is not None}")
 
-        if not owner:
+        # Blocked either way: as if they don't exist.
+        if not owner or owner["_id"] in blocked_ids_for(current_user()):
             return jsonify({"error": "User not found"}), 404
 
         # Get all of their posts
-        owner_posts = list(posts_collection.find({"user_id": ObjectId(user_id)}))
+        owner_posts = list(posts_collection.find({"user_id": owner["_id"], **NOT_TRADED}))
         owner_posts = [serialize_post(p) for p in owner_posts]
 
         return jsonify({
             "user": public_user(owner),
             "posts": owner_posts,
         }), 200
+
+    except pass_through_errors():
+
+        raise
 
     except Exception as e:
         traceback.print_exc()
@@ -73,25 +72,35 @@ def get_user_profiles():
                 ids.append(ObjectId(raw))
             except Exception:
                 return jsonify({"error": f"Invalid id: {raw}"}), 400
-        ids = list(dict.fromkeys(ids))[:MAX_PROFILE_BATCH]
+        blocked = blocked_ids_for(current_user())
+        ids = [i for i in dict.fromkeys(ids) if i not in blocked][:MAX_PROFILE_BATCH]
         if not ids:
             return jsonify({}), 200
 
-        users = list(user_data_collection.find({"_id": {"$in": ids}}))
-        posts_by_owner = {}
-        for post in posts_collection.find({"user_id": {"$in": ids}}):
-            posts_by_owner.setdefault(post["user_id"], []).append(serialize_post(post))
-
-        return jsonify({
-            str(u["_id"]): {
-                "user": public_user(u),
-                "posts": posts_by_owner.get(u["_id"], []),
-            }
-            for u in users
-        }), 200
+        return jsonify(profiles_for(ids)), 200
+    except pass_through_errors():
+        raise
     except Exception as e:
         traceback.print_exc()
         return jsonify({"error": str(e)}), 500
+
+def profiles_for(ids):
+    """{userId: {"user": ..., "posts": [...]}} for these user ids (ObjectIds),
+    as GET /dev/profiles sends it. All posts come from a single query."""
+    if not ids:
+        return {}
+    users = list(user_data_collection.find({"_id": {"$in": ids}}))
+    posts_by_owner = {}
+    for post in posts_collection.find({"user_id": {"$in": ids}, **NOT_TRADED}):
+        posts_by_owner.setdefault(post["user_id"], []).append(serialize_post(post))
+    return {
+        str(u["_id"]): {
+            "user": public_user(u),
+            "posts": posts_by_owner.get(u["_id"], []),
+        }
+        for u in users
+    }
+
 
 MAX_REVIEWS = 50
 
@@ -138,6 +147,8 @@ def get_user_reviews(user_id):
             }
             for r in reviews
         ]), 200
+    except pass_through_errors():
+        raise
     except Exception as e:
         traceback.print_exc()
         return jsonify({"error": str(e)}), 500

@@ -1,6 +1,8 @@
 import { useMemo, useRef, useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Animated, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Alert } from 'react-native';
 import { FontAwesome6 } from '@expo/vector-icons';
+import Reanimated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import Deck, { DeckGroup } from './Deck';
 import TradeTurns, { TradeTurn } from './TradeTurns';
@@ -10,12 +12,30 @@ import TradeUI, { TradeAction } from './TradeActions';
 import { TRADE_ACTIONS, TradeActionType } from '../config/tradeConfig';
 import { deckStyles, makeIconButton, barRadius, DECK_BAR_WIDTH } from '../styles/deckStyles';
 import { useTradeAction } from '../hooks/useTradeAction';
+import { useStableCallback } from '../hooks/useStableCallback';
 
 import { Post, User, Locations, OffererGroup } from '@/types/index';
 import { createPost, updatePost, deletePost } from '@/services/postService';
 import { IncomingQuery, IncomingOffer, resolvePostName, sendGameQuery } from '@/services/tradeService';
+import { showError } from '@/lib/errors';
+import { pad2 } from '@/lib/format';
+import { MAX_POSTS } from '@/config/limits';
 
 const SLIDE_MARGIN = 0;
+// "02/05": on the post on top / across all your posts. All of it is lit in
+// the action's color when the post on top has some; if only other posts do,
+// just the total is lit.
+function CountPair({ onPost, total, color }: { onPost: number; total: number; color: string }) {
+    const litOnPost = onPost > 0;
+    return (
+        <Text style={[deckStyles.countText, { marginLeft: 'auto' }, litOnPost && { color }]}>
+            {pad2(onPost)}/
+            <Text style={total > 0 ? { color } : undefined}>{pad2(total)}</Text>
+        </Text>
+    );
+}
+// The offerers' deck slide: 440ms, ease in-out (as before).
+const SLIDE_TIMING = { duration: 440, easing: Easing.inOut(Easing.ease) };
 const { width } = Dimensions.get('window');
 
 
@@ -41,6 +61,9 @@ interface ProfileDeckProps {
     onDeclineSubmit?: (gameId: string) => void;
     incomingQueries?: IncomingQuery[];
     incomingOffers?: IncomingOffer[];
+    /** Questions / offers across all your posts (the counts' right number). */
+    totalQueryCount?: number;
+    totalOfferCount?: number;
     onQueryAnswered?: (query: IncomingQuery) => void;
 
 }
@@ -65,8 +88,13 @@ export default function ProfileDeck({
     incomingQueries = [],
     incomingOffers = [],
     onQueryAnswered,
+    totalQueryCount = 0,
+    totalOfferCount = 0,
 }: ProfileDeckProps) {
-    const slideAnim = useRef(new Animated.Value(0)).current;
+    // 0 = offerers' deck hidden behind yours, 1 = fully slid out. Animated on
+    // the UI thread (Reanimated), so the slide stays smooth while the
+    // offerers' deck is still mounting on the JavaScript side.
+    const slide = useSharedValue(0);
     const hasIncomingQueries = incomingQueries.length > 0;
     const [showSecondary, setShowSecondary] = useState(false);
     const [secondaryHeight, setSecondaryHeight] = useState(0);
@@ -228,21 +256,25 @@ export default function ProfileDeck({
     );
 
     const animateOpen = useCallback(() => {
-        slideAnim.setValue(0);
-        Animated.timing(slideAnim, { toValue: 1, useNativeDriver: false, duration: 440 }).start();
-    }, [slideAnim]);
+        slide.value = 0;
+        slide.value = withTiming(1, SLIDE_TIMING);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [slide]);
+
+    const handleClosed = useCallback(() => {
+        setShowSecondary(false);
+        setSecondaryHeight(0);
+        trade.reset();
+        setScrolledActionType(tradeActions[0]?.actionType ?? null);
+        pendingOpenRef.current = false;
+    }, [trade, tradeActions]);
 
     const animateClose = useCallback(() => {
-        Animated.timing(slideAnim, { toValue: 0, useNativeDriver: false, duration: 440 }).start(({ finished }) => {
-            if (finished) {
-                setShowSecondary(false);
-                setSecondaryHeight(0);
-                trade.reset();
-                setScrolledActionType(tradeActions[0]?.actionType ?? null);
-                pendingOpenRef.current = false;
-            }
+        slide.value = withTiming(0, SLIDE_TIMING, finished => {
+            if (finished) scheduleOnRN(handleClosed);
         });
-    }, [slideAnim, trade, tradeActions]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [slide, handleClosed]);
 
     useEffect(() => {
         if (isDeckRevealed) { pendingOpenRef.current = true; setShowSecondary(true); }
@@ -254,6 +286,27 @@ export default function ProfileDeck({
         setSecondaryHeight(h);
         if (pendingOpenRef.current) { pendingOpenRef.current = false; animateOpen(); }
     };
+
+    // Stable callbacks for the (memoized) decks. The screen's own handlers
+    // are wrapped too, since they're recreated on every screen render.
+    const handleQueryPostTap = useStableCallback((postIndex: number) => trade.setSubflowData(postIndex));
+    const handleSelectSecondaryPost = useStableCallback((postIndex: number) => {
+        if (trade.activeAction !== 'barter') {
+            trade.selectAction('barter', postIndex);
+        } else if (isDifferentGroup(postIndex)) {
+            trade.reset();
+            trade.selectAction('barter', postIndex);
+        } else {
+            trade.togglePost(postIndex);
+        }
+    });
+    const exitEdit = useStableCallback(() => setIsEditMode(false));
+    const enterEdit = useStableCallback(() => setIsEditMode(true));
+    const exitPostEdit = useStableCallback(() => setIsPostEditMode(false));
+    const enterPostEdit = useStableCallback(() => setIsPostEditMode(true));
+    const stableOnSaveUser = useStableCallback(onSaveUser);
+    const stableOnConfirmLocations = useStableCallback(onConfirmLocations);
+    const stableOnSelectLocation = useStableCallback(onSelectLocation);
 
     const handleTradeActionSelected = (action: TradeAction) => {
         const { actionType, subAction } = action;
@@ -311,8 +364,7 @@ export default function ProfileDeck({
                     await sendGameQuery(gameId, question, postId);
                     onQueryAsked?.();
                 } catch (err) {
-                    console.error('Query failed:', err);
-                    Alert.alert("That question didn't go through", err instanceof Error ? err.message : String(err));
+                    showError("Your question didn't go through", err);
                     return; // keep the box open with your text
                 }
                 break;
@@ -349,7 +401,7 @@ export default function ProfileDeck({
                 newPosts = posts.map(p => (p._id === updated._id ? updated : p));
             }
             onPostsChange?.(newPosts);
-        } catch (err) { console.error('Failed to save post:', err); }
+        } catch (err) { showError("Couldn't save your post", err); }
     }, [posts, onPostsChange, topPrimaryPostIndex]);
 
     // A new post opens straight into edit mode, once the deck has jumped to
@@ -405,7 +457,7 @@ export default function ProfileDeck({
         onPostsChange?.(updated);
         if (postToDelete._id) {
             try { await deletePost(postToDelete._id); }
-            catch (err) { console.error('Failed to delete post:', err); onPostsChange?.(posts); }
+            catch (err) { showError("Couldn't delete your post", err); onPostsChange?.(posts); }
         }
     }, [topCardType, topPrimaryPostIndex, posts, onPostsChange]);
 
@@ -427,10 +479,18 @@ export default function ProfileDeck({
     }, [topCardType, topPrimaryPostIndex, posts, performDelete]);
 
     const cardWidth = Math.min(width - 36, 400);
-    const spacerHeight = slideAnim.interpolate({ inputRange: [0, 1], outputRange: [0, secondaryHeight + SLIDE_MARGIN] });
+    // The offerers' section height, readable on the UI thread (a dependency
+    // list on useAnimatedStyle is web-only and warns on native).
+    const slideDistance = useSharedValue(0);
+    useEffect(() => {
+        slideDistance.value = secondaryHeight + SLIDE_MARGIN;
+    }, [secondaryHeight, slideDistance]);
+    const spacerStyle = useAnimatedStyle(() => ({ height: slide.value * slideDistance.value }));
     // New posts need at least one saved location (the location card says so).
     const hasSavedLocation = (primaryGroups[0]?.locations?.length ?? 0) > 0;
-    const addPostDisabled = isPostEditMode || !hasSavedLocation;
+    // And at the post cap (MAX_POSTS, the server's limit too).
+    const atPostLimit = posts.length >= MAX_POSTS;
+    const addPostDisabled = isPostEditMode || !hasSavedLocation || atPostLimit;
 
     // Posts in an active trade can't be deleted (or edited).
     const deleteDisabled =
@@ -472,11 +532,11 @@ export default function ProfileDeck({
                     ]}>
                         QUERIES
                     </Text>
-                    <Text style={[deckStyles.countText, { marginLeft: 'auto' }]}>0{queryCount}</Text>
+                    <CountPair onPost={queryCount} total={totalQueryCount} color={colors.actions.query} />
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.offerButton} onPress={onToggleReveal} disabled={!toggleEnabled || !hasIncomingOffers}>
                     <Text style={[deckStyles.actionButtonText, { color: hasIncomingOffers ? colors.actions.offer : colors.ui.secondarydisabled }]}>OFFERS</Text>
-                    <Text style={[deckStyles.countText, { marginLeft: 'auto' }]}>0{offerCount}</Text>
+                    <CountPair onPost={offerCount} total={totalOfferCount} color={colors.actions.offer} />
 
                 </TouchableOpacity>
             </View>
@@ -500,20 +560,11 @@ export default function ProfileDeck({
                                 onTopCardGroupChange={setTopSecondaryGroupIndex}
                                 selectColor={colors.actions.trade}
                                 isUser={false}
-                                onSelectLocation={onSelectLocation}
+                                onSelectLocation={stableOnSelectLocation}
                                 isQueryMode={isQueryActive}
                                 querySelectedPostIndex={queryPostIndex}
-                                onQueryPostTap={(postIndex) => trade.setSubflowData(postIndex)}
-                                onSelectPost={(postIndex) => {
-                                    if (trade.activeAction !== 'barter') {
-                                        trade.selectAction('barter', postIndex);
-                                    } else if (isDifferentGroup(postIndex)) {
-                                        trade.reset();
-                                        trade.selectAction('barter', postIndex);
-                                    } else {
-                                        trade.togglePost(postIndex);
-                                    }
-                                }}
+                                onQueryPostTap={handleQueryPostTap}
+                                onSelectPost={handleSelectSecondaryPost}
                             />
                         </View>
                         <View style={styles.turnsAndButtonColumn}>
@@ -545,7 +596,7 @@ export default function ProfileDeck({
                     </View>
                 )}
 
-                <Animated.View style={{ height: spacerHeight }} pointerEvents="none" />
+                <Reanimated.View style={spacerStyle} pointerEvents="none" />
 
                 {/* Primary deck — logged-in user, editable */}
                 <View style={styles.primaryDeckWrapper}>
@@ -566,17 +617,17 @@ export default function ProfileDeck({
                                 onTopCardChange={handleTopPrimaryPostChange}
                                 isUser={true}
                                 isEditMode={isEditMode}
-                                onExitEdit={() => setIsEditMode(false)}
-                                onEnterEdit={() => setIsEditMode(true)}
+                                onExitEdit={exitEdit}
+                                onEnterEdit={enterEdit}
                                 isPostEditMode={isPostEditMode}
-                                onExitPostEdit={() => setIsPostEditMode(false)}
-                                onEnterPostEdit={() => setIsPostEditMode(true)}
-                                onSaveUser={onSaveUser}
+                                onExitPostEdit={exitPostEdit}
+                                onEnterPostEdit={enterPostEdit}
+                                onSaveUser={stableOnSaveUser}
                                 onSavePost={handleSavePost}
                                 onDiscardPost={handleDiscardPost}
                                 jumpToken={jumpToken}
                                 jumpToCardIndex={jumpToIndex}
-                                onConfirmLocations={onConfirmLocations}
+                                onConfirmLocations={stableOnConfirmLocations}
                             />
                         </View>
                         {isQueryDrawerOpen && (
@@ -593,17 +644,19 @@ export default function ProfileDeck({
                         )}
                         <View style={styles.buttonRow}>
                             {/* Disabled while a post is being edited. */}
-                            <TouchableOpacity style={styles.addButton} onPress={handleAddPost} disabled={addPostDisabled}>
+                            <TouchableOpacity testID="add-post" style={styles.addButton} onPress={handleAddPost} disabled={addPostDisabled} accessibilityRole="button" accessibilityLabel="Add post">
                                 <FontAwesome6 name="circle-plus" size={24} color={addPostDisabled ? colors.ui.secondarydisabled : '#fff'} />
                             </TouchableOpacity>
-                            <TouchableOpacity style={styles.deleteButton} onPress={handleDeleteTopPost} disabled={deleteDisabled}>
+                            <TouchableOpacity style={styles.deleteButton} onPress={handleDeleteTopPost} disabled={deleteDisabled} accessibilityRole="button" accessibilityLabel="Delete post">
                                 <FontAwesome6 name="circle-xmark" size={24} color={deleteDisabled ? colors.ui.secondarydisabled : '#fff'} />
                             </TouchableOpacity>
                             <View style={styles.myItemCountBar}>
-                                <FontAwesome6 name="circle-user" size={24} color={colors.ui.secondarydisabled} />
-                                <FontAwesome6 name="circle-dot" size={24} color={colors.ui.secondarydisabled} />
-                                <Text style={[deckStyles.countText, { color: colors.ui.secondarydisabled }]}>0{itemCount}</Text>
-                                <FontAwesome6 name="arrows-rotate" size={24} color={colors.ui.secondarydisabled} />
+                                <View style={deckStyles.cardLineup}>
+                                    <FontAwesome6 name="circle-user" size={24} color={colors.ui.secondarydisabled} />
+                                    <FontAwesome6 name="circle-dot" size={24} color={colors.ui.secondarydisabled} />
+                                    <Text style={[deckStyles.countText, { color: colors.ui.secondarydisabled }]}>{pad2(itemCount)}</Text>
+                                    <FontAwesome6 name="arrows-rotate" size={24} color={colors.ui.secondarydisabled} />
+                                </View>
                             </View>
                         </View>
                     </View>

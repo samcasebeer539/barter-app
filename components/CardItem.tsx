@@ -1,11 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, Image, TouchableOpacity, Dimensions, StyleSheet, Animated, TextInput, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, Dimensions, StyleSheet, Animated, TextInput, Alert } from 'react-native';
+import { Image } from 'expo-image';
+import { TEXT_LIMITS } from '@/config/textLimits';
 import { useKeyboardLiftField } from '@/hooks/useKeyboardLift';
+import { startReport } from '@/lib/safety';
 import * as ImagePicker from 'expo-image-picker';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import TextTicker from 'react-native-text-ticker';
 import { globalFonts, colors } from '../styles/globalStyles';
 import { Post } from '@/types/index';
+
+// Same cap as the server (MAX_POST_PHOTOS in backend/helpers.py).
+const MAX_POST_PHOTOS = 10;
 
 interface PostCardProps {
   post: Post;
@@ -14,6 +20,8 @@ interface PostCardProps {
   isSelectMode?: boolean;
   isSelected?: boolean;
   onSelect?: () => void;
+  /** The post owner's first name, for reporting (other people's posts). */
+  ownerName?: string;
   selectColor?: string;
   isUser?: boolean;
   isEditable?: boolean;
@@ -63,6 +71,7 @@ const PostCard: React.FC<PostCardProps> = ({
   isSelectMode = false,
   isSelected = false,
   onSelect,
+  ownerName,
   selectColor = colors.actions.offer,
   isUser = false,
   isEditable = false,
@@ -208,6 +217,7 @@ const PostCard: React.FC<PostCardProps> = ({
                     onFocus={kbField.onFocus}
                     onChangeText={v => { updateDraft('name', v); kbField.requestLift(); }}
                     placeholder="Item title"
+                    maxLength={TEXT_LIMITS.postTitle}
                     returnKeyType="done"
                     placeholderTextColor={colors.ui.cardsecondary}
                   />
@@ -233,6 +243,9 @@ const PostCard: React.FC<PostCardProps> = ({
                 <TouchableOpacity
                   activeOpacity={0.2}
                   onPress={onSelect}
+                  accessibilityRole="button"
+                  accessibilityLabel={isQueryMode ? 'Ask about this post' : 'Select this post'}
+                  accessibilityState={{ selected: isQueryMode ? isQuerySelected : isSelected }}
                   style={[
                     styles.selectIconContainer,
                     { backgroundColor: isActiveSelected ? '#fff' : 'transparent' },
@@ -250,23 +263,32 @@ const PostCard: React.FC<PostCardProps> = ({
 
               {isEditable ? (
                 <>
-                  <TouchableOpacity style={styles.iconContainer} onPress={handleSave} disabled={!canSave}>
-                    <FontAwesome6 name="circle-check" size={24} color={canSave ? colors.actions.trade : colors.ui.cardsecondary} />
+                  <TouchableOpacity testID="post-save" style={styles.iconContainer} onPress={handleSave} disabled={!canSave} accessibilityRole="button" accessibilityLabel="Save post">
+                    <FontAwesome6 name="circle-check" size={24} color={canSave ? colors.actions.trade : colors.ui.carddisabled} />
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.iconContainer} onPress={handleCancel}>
+                  <TouchableOpacity testID="post-cancel" style={styles.iconContainer} onPress={handleCancel} accessibilityRole="button" accessibilityLabel="Cancel editing">
                     <FontAwesome6 name="circle-xmark" size={24} color={colors.ui.cardsecondary} />
                   </TouchableOpacity>
                 </>
-              ) : isUser && onEnterEdit && !post.inTrade ? (
+              ) : isUser && onEnterEdit ? (
                 // No edit button in decks that can't edit (e.g. the trade
-                // deck) or for posts in an active trade.
-                <TouchableOpacity style={styles.iconContainer} onPress={onEnterEdit}>
-                  <FontAwesome6 name="square-pen" size={24} color={colors.ui.cardsecondary} />
+                // deck). Posts in an active trade show it disabled.
+                <TouchableOpacity testID="post-edit" style={styles.iconContainer} onPress={onEnterEdit} disabled={!!post.inTrade} accessibilityRole="button" accessibilityLabel="Edit post">
+                  <FontAwesome6
+                    name="square-pen"
+                    size={24}
+                    color={post.inTrade ? colors.ui.carddisabled : colors.ui.cardsecondary}
+                  />
+                </TouchableOpacity>
+              ) : !isUser && post._id ? (
+                // Someone else's post: report it.
+                <TouchableOpacity testID="post-report" style={styles.iconContainer} onPress={() => startReport({ postId: post._id, name: ownerName })} accessibilityRole="button" accessibilityLabel="Report post">
+                  <FontAwesome6 name="circle-exclamation" size={24} color={colors.ui.cardsecondary} />
                 </TouchableOpacity>
               ) : null}
 
               <View style={styles.iconContainer}>
-                <FontAwesome6 name="arrows-rotate" size={24} color={colors.actions.trade} />
+                <FontAwesome6 name="arrows-rotate" size={24} color={colors.ui.cardsecondary} />
               </View>
             </View>
           </View>
@@ -279,12 +301,18 @@ const PostCard: React.FC<PostCardProps> = ({
                   activeOpacity={displayPhotos.length > 1 ? 0.8 : 1}
                   onPress={handlePhotoTap}
                   style={styles.photoTouchable}
+                  accessibilityRole="button"
+                  accessibilityLabel={displayPhotos.length > 1 ? 'Next photo' : 'Photo'}
                 >
                   {displayPhotos.length > 0 ? (
                     <Image
                       source={{ uri: displayPhotos[currentPhotoIndex] }}
                       style={styles.photo}
-                      resizeMode="cover"
+                      contentFit="cover"
+                      cachePolicy="memory-disk"
+                      // The photo resizes as the description opens and closes;
+                      // re-scaling it to every frame's size made that choppy.
+                      allowDownscaling={false}
                     />
                   ) : (
                     <View style={styles.photoPlaceholder} />
@@ -328,8 +356,8 @@ const PostCard: React.FC<PostCardProps> = ({
             <View style={styles.editBody}>
               <View style={styles.editPhotoArea}>
                 {displayPhotos.length > 0 ? (
-                  <TouchableOpacity activeOpacity={0.9} onPress={handlePhotoTap} style={styles.editPhotoFrame}>
-                    <Image source={{ uri: displayPhotos[currentPhotoIndex] }} style={styles.photo} resizeMode="cover" />
+                  <TouchableOpacity activeOpacity={0.9} onPress={handlePhotoTap} style={styles.editPhotoFrame} accessibilityRole="button" accessibilityLabel="Next photo">
+                    <Image source={{ uri: displayPhotos[currentPhotoIndex] }} style={styles.photo} contentFit="cover" cachePolicy="memory-disk" />
                   </TouchableOpacity>
                 ) : (
                   <View style={styles.emptyPhotoPlaceholder}>
@@ -339,6 +367,9 @@ const PostCard: React.FC<PostCardProps> = ({
 
                 <View style={styles.editPhotoControls}>
                   <TouchableOpacity
+                    testID="photo-remove"
+                    accessibilityRole="button"
+                    accessibilityLabel="Remove photo"
                     style={styles.photoNavButton}
                     onPress={() => handleRemovePhoto(currentPhotoIndex)}
                     disabled={displayPhotos.length === 0}
@@ -346,7 +377,7 @@ const PostCard: React.FC<PostCardProps> = ({
                     <FontAwesome6
                       name="circle-minus"
                       size={24}
-                      color={displayPhotos.length === 0 ? 'transparent' : colors.ui.cardsecondary}
+                      color={displayPhotos.length === 0 ? colors.ui.carddisabled : colors.ui.cardsecondary}
                     />
                   </TouchableOpacity>
 
@@ -362,8 +393,19 @@ const PostCard: React.FC<PostCardProps> = ({
                     ))}
                   </View>
 
-                  <TouchableOpacity style={styles.photoNavButton} onPress={handleAddPhoto}>
-                    <FontAwesome6 name="circle-plus" size={24} color={colors.ui.cardsecondary} />
+                  <TouchableOpacity
+                    testID="photo-add"
+                    accessibilityRole="button"
+                    accessibilityLabel="Add photo"
+                    style={styles.photoNavButton}
+                    onPress={handleAddPhoto}
+                    disabled={displayPhotos.length >= MAX_POST_PHOTOS}
+                  >
+                    <FontAwesome6
+                      name="circle-plus"
+                      size={24}
+                      color={displayPhotos.length >= MAX_POST_PHOTOS ? colors.ui.carddisabled : colors.ui.cardsecondary}
+                    />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -376,6 +418,7 @@ const PostCard: React.FC<PostCardProps> = ({
                   onFocus={kbField.onFocus}
                   onChangeText={v => { updateDraft('description', v); kbField.requestLift(); }}
                   placeholder="Describe this item (optional)"
+                  maxLength={TEXT_LIMITS.postDescription}
                   returnKeyType="done"
                   submitBehavior="blurAndSubmit"
                   placeholderTextColor={colors.ui.cardsecondary}
@@ -419,7 +462,7 @@ const styles = StyleSheet.create({
     height: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 4,
   },
   title: {
     fontSize: 18,
@@ -434,6 +477,7 @@ const styles = StyleSheet.create({
   },
   titleEditWrapper: {
     flex: 1,
+    marginRight: 4,
     flexDirection: 'row',
     alignItems: 'baseline',
     gap: 4,

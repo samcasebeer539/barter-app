@@ -1,26 +1,23 @@
 from flask import jsonify, Blueprint
 import traceback
-from backend import user_data_collection, posts_collection
-from helpers import get_uid_from_request, with_distances
+from helpers import get_uid_from_request, current_user, pass_through_errors
+from routes.dev.feed.paging import visible_posts_query, respond_with_feed
 
 feed_bp = Blueprint('feed', __name__)
 
+
 @feed_bp.route('/dev/feed', methods=['GET'])
 def get_feed():
+    """Everyone else's posts: not your own, not blocked users', not traded
+    ones. A page at a time with ?sort=&limit=&offset= (see feed/paging.py)."""
     try:
         uid, err = get_uid_from_request()
         if err: return err
+        user = current_user()
+        return respond_with_feed(user, visible_posts_query(user))
 
-        # Return all posts from all users except the current user
-        user = user_data_collection.find_one({"firebase_uid": uid})
-        exclude_user_id = user["_id"] if user else None
-
-        # Everyone's posts but your own.
-        query = {"user_id": {"$ne": exclude_user_id}} if exclude_user_id else {}
-        posts = list(posts_collection.find(query).sort("date_posted", -1))
-        posts = with_distances(posts, user)
-        return jsonify(posts), 200
-
+    except pass_through_errors():
+        raise
     except Exception as e:
         traceback.print_exc()
         return jsonify({"error": str(e)}), 500

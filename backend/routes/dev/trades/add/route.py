@@ -3,7 +3,7 @@ from flask import Blueprint, request, jsonify
 from bson import ObjectId
 from bson.errors import InvalidId
 from backend import user_data_collection, posts_collection, trades_collection
-from helpers import get_uid_from_request
+from helpers import get_uid_from_request, current_user
 from models.game import Game, NotYourTurnError
 
 trades_add_bp = Blueprint("trades_add", __name__)
@@ -17,7 +17,7 @@ def add_post():
     if err:
         return err
 
-    user = user_data_collection.find_one({"firebase_uid": uid})
+    user = current_user()
     if not user:
         return jsonify({"error": "User not found"}), 404
 
@@ -43,6 +43,8 @@ def add_post():
         return jsonify({"error": "That post isn't one of the other player's"}), 400
     if post_id in game.post_ids():
         return jsonify({"error": "That post is already in the trade"}), 400
+    if Game.traded_post_ids([post_id]):
+        return jsonify({"error": "That item has already been traded"}), 409
 
     try:
         game.apply_transition("add", next_turn_user_id=partner_id, actor_id=user["_id"])

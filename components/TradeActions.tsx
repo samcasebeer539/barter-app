@@ -45,6 +45,8 @@ interface TradeUIProps {
 // ─── Button pattern helpers ───────────────────────────────────────────────────
 
 interface SelectButtonProps {
+    /** For tests. */
+    testID?: string;
     color: string;
     isActive: boolean;
     selectedCount: number;
@@ -52,10 +54,16 @@ interface SelectButtonProps {
     disabled: boolean;
     /** No circle or count (nothing on top to select). */
     hideIcon?: boolean;
+    /** What a screen reader says, e.g. "Barter". */
+    label?: string;
 }
 
-const SelectButton: React.FC<SelectButtonProps> = ({ color, isActive, selectedCount, onPress, disabled, hideIcon = false }) => (
+const SelectButton: React.FC<SelectButtonProps> = ({ color, isActive, selectedCount, onPress, disabled, hideIcon = false, testID, label }) => (
     <TouchableOpacity
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled, selected: isActive }}
         activeOpacity={1}
         style={[styles.actionButton, styles.selectButton, {
             borderColor: color,
@@ -76,6 +84,8 @@ const SelectButton: React.FC<SelectButtonProps> = ({ color, isActive, selectedCo
 );
 
 interface IconButtonProps {
+    /** For tests. */
+    testID?: string;
     color: string;
     isActive: boolean;
     icon: string;
@@ -85,10 +95,15 @@ interface IconButtonProps {
     fillOnActive?: boolean;
     /** No icon (nothing on top to select). */
     hideIcon?: boolean;
+    label?: string;
 }
 
-const IconButton: React.FC<IconButtonProps> = ({ color, isActive, icon, iconSize = 26, onPress, disabled, fillOnActive = false, hideIcon = false }) => (
+const IconButton: React.FC<IconButtonProps> = ({ color, isActive, icon, iconSize = 26, onPress, disabled, fillOnActive = false, hideIcon = false, testID, label }) => (
     <TouchableOpacity
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled, selected: isActive }}
         activeOpacity={1}
         style={[styles.actionButton, {
             borderColor: color,
@@ -102,6 +117,8 @@ const IconButton: React.FC<IconButtonProps> = ({ color, isActive, icon, iconSize
 );
 
 interface TimerButtonProps {
+    /** For tests. */
+    testID?: string;
     color: string;
     isActive: boolean;
     onPress?: () => void;
@@ -112,13 +129,14 @@ interface TimerButtonProps {
     flipped?: boolean;
     /** Show just the clock icon, no countdown. */
     hideLabel?: boolean;
+    label?: string;
 }
 
 const TIMER_DURATION_MS = 2 * 24 * 60 * 60 * 1000; // 2 days — matches Game.TURN_TIME_LIMIT
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
-const TimerButton: React.FC<TimerButtonProps> = ({ color, isActive, onPress, disabled, deadline, flipped = false, hideLabel = false }) => {
+const TimerButton: React.FC<TimerButtonProps> = ({ color, isActive, onPress, disabled, deadline, flipped = false, hideLabel = false, testID, label: a11yLabel }) => {
     // With a deadline, count down to it. Without one (decks with no live
     // game behind them), fall back to a 2-day countdown from mount.
     const [endsAt] = useState(() => Date.now() + TIMER_DURATION_MS);
@@ -148,8 +166,8 @@ const TimerButton: React.FC<TimerButtonProps> = ({ color, isActive, onPress, dis
         </>
     );
 
-    if (!onPress) return <View style={btnStyle}>{content}</View>;
-    return <TouchableOpacity activeOpacity={1} style={btnStyle} onPress={onPress} disabled={disabled}>{content}</TouchableOpacity>;
+    if (!onPress) return <View testID={testID} style={btnStyle} accessible accessibilityLabel={a11yLabel}>{content}</View>;
+    return <TouchableOpacity testID={testID} accessibilityRole="button" accessibilityLabel={a11yLabel} accessibilityState={{ disabled, selected: isActive }} activeOpacity={1} style={btnStyle} onPress={onPress} disabled={disabled}>{content}</TouchableOpacity>;
 };
 
 // Icons for the simple "arm on tap" actions. Once armed (activeActionType
@@ -190,7 +208,7 @@ const TradeUI: React.FC<TradeUIProps> = ({
     const ITEM_VISIBLE_HEIGHT = ITEM_HEIGHT - 8;
     const PLAY_FILL_HOLD_MS = 400;
 
-    const scrollViewRef = useRef<ScrollView>(null);
+    const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
     const isScrollingRef = useRef(false);
     const [currentActionIndex, setCurrentActionIndex] = useState(0);
     const currentOffsetRef = useRef(ITEM_HEIGHT * actions.length);
@@ -212,14 +230,21 @@ const TradeUI: React.FC<TradeUIProps> = ({
     const shimmerAnim = useRef(new Animated.Value(0)).current;
 
     useEffect(() => {
+        // Loops until the wheel unmounts (then stops, instead of running on
+        // in the background).
+        let stopped = false;
+        let current: Animated.CompositeAnimation | null = null;
         const runShimmer = (anim: Animated.Value, delay: number) => {
+            if (stopped) return;
             anim.setValue(0);
-            Animated.sequence([
+            current = Animated.sequence([
                 Animated.delay(delay),
                 Animated.timing(anim, { toValue: 1, duration: 4000, useNativeDriver: true }),
-            ]).start(() => { anim.setValue(0); runShimmer(anim, 1000); });
+            ]);
+            current.start(() => { anim.setValue(0); runShimmer(anim, 1000); });
         };
         runShimmer(shimmerAnim, 0);
+        return () => { stopped = true; current?.stop(); };
     }, []);
 
     const shimmerTranslate = shimmerAnim.interpolate({ inputRange: [0, 1], outputRange: [400, -400] });
@@ -302,6 +327,9 @@ const TradeUI: React.FC<TradeUIProps> = ({
         const disabled = !active;
         const opacity = active ? 1 : 0.3;
         const isArmed = action.actionType === activeActionType;
+        const testID = `action-${action.actionType}`;
+        // Screen-reader name: the action's own word, e.g. "Barter".
+        const label = action.text.charAt(0) + action.text.slice(1).toLowerCase();
 
         // Multi-select: offer / barter / rescind — icon tap toggles the
         // current top card; fills once that specific card is selected.
@@ -318,6 +346,8 @@ const TradeUI: React.FC<TradeUIProps> = ({
             const idleIcon = action.actionType === 'add' ? 'circle-plus' : 'circle-minus';
             return (
                 <IconButton
+                    testID={testID}
+                    label={label}
                     color={color}
                     isActive={selected}
                     icon={selected && filledActionType !== action.actionType ? 'circle-check' : idleIcon}
@@ -335,6 +365,8 @@ const TradeUI: React.FC<TradeUIProps> = ({
             const selected = active && isArmed && topCardIsSelected;
             return (
                 <IconButton
+                    testID={testID}
+                    label={label}
                     color={color}
                     isActive={selected}
                     icon={selected ? 'circle-check' : 'circle'}
@@ -349,6 +381,8 @@ const TradeUI: React.FC<TradeUIProps> = ({
         if (['barter', 'rescind'].includes(action.actionType)) {
             return (
                 <SelectButton
+                    testID={testID}
+                    label={label}
                     color={color}
                     isActive={active && isArmed && topCardIsSelected}
                     selectedCount={selectedCount}
@@ -365,6 +399,10 @@ const TradeUI: React.FC<TradeUIProps> = ({
             const blocked = queryBlocked && !armed;
             return (
                 <TouchableOpacity
+                    testID={testID}
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    accessibilityState={{ disabled: disabled || blocked, selected: armed }}
                     activeOpacity={1}
                     style={[
                         styles.actionButton,
@@ -390,7 +428,7 @@ const TradeUI: React.FC<TradeUIProps> = ({
 
         // Wait: display-only countdown of the other player's remaining time.
         if (action.actionType === 'wait') {
-            return <TimerButton color={color} isActive={false} disabled={true} deadline={turnDeadline} flipped hideLabel={noTurnClock} />;
+            return <TimerButton testID={testID} label={label} color={color} isActive={false} disabled={true} deadline={turnDeadline} flipped hideLabel={noTurnClock} />;
         }
 
         // Decline: shows your own remaining time (when it runs out the game
@@ -398,6 +436,8 @@ const TradeUI: React.FC<TradeUIProps> = ({
         if (action.actionType === 'decline') {
             return (
                 <TimerButton
+                    testID={testID}
+                    label={label}
                     color={color}
                     isActive={active && isArmed}
                     onPress={() => onActionSelected({ actionType: action.actionType, subAction: 'write' })}
@@ -412,6 +452,8 @@ const TradeUI: React.FC<TradeUIProps> = ({
         const mapped = SIMPLE_ICONS[action.actionType];
         return (
             <IconButton
+                testID={testID}
+                label={label}
                 color={color}
                 isActive={active && isArmed}
                 icon={(active && isArmed) ? 'circle-check' : (mapped?.icon ?? 'circle')}
@@ -507,6 +549,9 @@ const TradeUI: React.FC<TradeUIProps> = ({
                 </View>
 
                 <TouchableOpacity
+                    testID="confirm-arrow"
+                    accessibilityRole="button"
+                    accessibilityLabel={currentAction ? `Send ${currentAction.text.toLowerCase()}` : 'Send'}
                     activeOpacity={1}
                     style={[styles.playButton, isWaitShape && styles.playButtonFlipped, {
                         backgroundColor: arrowVisible && isFilled ? currentAction?.color : 'transparent',

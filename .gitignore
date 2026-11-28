@@ -57,3 +57,5 @@ bartervenv/
 __pycache__/
 *.pyc
 winwinvenv/
+.coverage
+coverage/

@@ -6,7 +6,7 @@ import { View, ActivityIndicator } from 'react-native';
 import { clearSessionCaches } from '@/lib/session';
 import { apiJson } from '@/lib/api';
 import { ApiError } from '@/lib/apiError';
-import { isSigningUp, onProfileChange } from '@/lib/profileStatus';
+import { isSigningUp, onProfileChange, setProfileMissing } from '@/lib/profileStatus';
 
 export default function RootLayout() {
   const [initializing, setInitializing] = useState(true);
@@ -14,6 +14,8 @@ export default function RootLayout() {
   // Whether the signed-in account has a profile on the server: null while
   // checking (or signed out). See lib/profileStatus.
   const [hasProfile, setHasProfile] = useState<boolean | null>(null);
+  // Tell the login screen (its finish step) what the check found.
+  useEffect(() => setProfileMissing(hasProfile === false), [hasProfile]);
   const [profileCheck, setProfileCheck] = useState(0);
 
   const router = useRouter();

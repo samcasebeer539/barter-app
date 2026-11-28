@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import {
   Text,
   View,
@@ -10,11 +10,11 @@ import {
   Platform,
 } from 'react-native';
 import { auth } from '@/lib/firebase';
-import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { colors, globalFonts } from '../../styles/globalStyles';
 import { apiJson } from '@/lib/api';
 import { TEXT_LIMITS } from '@/config/textLimits';
-import { beginSignUp, endSignUp, isSigningUp as signUpInProgress, profileCreated } from '@/lib/profileStatus';
+import { beginSignUp, endSignUp, isProfileMissing, onProfileMissingChange, profileCreated } from '@/lib/profileStatus';
 
 export default function HandleLogin() {
   const [email, setEmail] = useState('');
@@ -23,10 +23,10 @@ export default function HandleLogin() {
   const [lastName, setLastName] = useState('');
   const [loading, setLoading] = useState(false);
   const [isSigningUp, setIsSigningUp] = useState(false);
-  // Signed in, but no profile yet (the root layout sends you here): just
-  // your name, then FINISH makes the profile. See lib/profileStatus.
-  const [finishing, setFinishing] = useState(() => !!auth.currentUser && !signUpInProgress());
-  useEffect(() => onAuthStateChanged(auth, user => setFinishing(!!user && !signUpInProgress())), []);
+  // Signed in, but no profile yet: the root layout's check found none (it
+  // sends you here). Just your name, then FINISH makes the profile. See
+  // lib/profileStatus.
+  const finishing = useSyncExternalStore(onProfileMissingChange, isProfileMissing);
 
   // The server address comes from EXPO_PUBLIC_API_URL in .env (your IP
   // address); lib/api adds it and the sign-in token to every request.
@@ -49,8 +49,9 @@ export default function HandleLogin() {
       // says so, and FINISH (below) tries again with the same name.
       await apiJson('/dev/create_user', { method: 'POST', body: { firstName, lastName } });
     } catch (e: any) {
+      // If the account was made but its profile wasn't, the root layout's
+      // check (after endSignUp) finds no profile and the finish step shows.
       alert('Sign Up Failed: ' + e.message);
-      if (auth.currentUser) setFinishing(true);
     } finally {
       setLoading(false);
       endSignUp();

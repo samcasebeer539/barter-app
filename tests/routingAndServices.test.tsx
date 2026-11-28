@@ -241,10 +241,18 @@ describe('no profile yet', () => {
     expect(mockNav.replace).not.toHaveBeenCalledWith('/feed');
   });
 
-  test('already on the login screen: stays there (it shows the finish step)', async () => {
+  test('already on the login screen: stays there, and tells it to show the finish step', async () => {
     noProfile();
     await signedIn({ uid: 'a' }, ['(auth)', 'login']);
     expect(mockNav.replace).not.toHaveBeenCalled();
+    expect(status.isProfileMissing()).toBe(true);
+  });
+
+  test('with a profile, the login screen is never told to show the finish step', async () => {
+    status.setProfileMissing(false);
+    await signedIn({ uid: 'a' }, ['(auth)', 'login']);
+    expect(status.isProfileMissing()).toBe(false);
+    expect(mockNav.replace).toHaveBeenCalledWith('/feed');
   });
 
   test('once the profile is made, into the app', async () => {

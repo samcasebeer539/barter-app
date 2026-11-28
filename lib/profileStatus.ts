@@ -14,6 +14,29 @@ const listeners = new Set<() => void>();
 
 const notify = () => listeners.forEach(listener => listener());
 
+// The root layout's answer: the signed-in account has no profile. Only the
+// check decides this (not just being signed in), so signing in never
+// flashes the finish step while the check is still running.
+let missing = false;
+const missingListeners = new Set<() => void>();
+
+export function setProfileMissing(value: boolean) {
+  if (value === missing) return;
+  missing = value;
+  missingListeners.forEach(listener => listener());
+}
+
+export function isProfileMissing() {
+  return missing;
+}
+
+export function onProfileMissingChange(listener: () => void): () => void {
+  missingListeners.add(listener);
+  return () => {
+    missingListeners.delete(listener);
+  };
+}
+
 export function beginSignUp() {
   signingUp = true;
 }

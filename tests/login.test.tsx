@@ -22,7 +22,10 @@ beforeEach(() => {
   (globalThis as any).alert = alertMock;
   alertMock.mockClear();
   require('@/lib/firebase').auth.currentUser = null;
+  require('@/lib/profileStatus').setProfileMissing(false);
 });
+// What the root layout's check found: no profile (see lib/profileStatus).
+const layoutFindsNoProfile = () => act(async () => require('@/lib/profileStatus').setProfileMissing(true));
 
 const type = (placeholder: string, text: string) =>
   fireEvent.changeText(screen.getByPlaceholderText(placeholder), text);
@@ -145,6 +148,7 @@ test('signed in without a profile: asks for a name, FINISH makes the profile', a
   const stop = status.onProfileChange(onChange);
   require('@/lib/firebase').auth.currentUser = { uid: 'u1' };
   await render(<Login />);
+  await layoutFindsNoProfile();
   expect(screen.getByText('Almost there!')).toBeTruthy();
   expect(screen.queryByPlaceholderText('Email')).toBeNull();
   await type('First Name', 'Ana');
@@ -163,6 +167,7 @@ test('finishing needs both names; LOG OUT signs you out instead', async () => {
   const { signOut } = require('firebase/auth');
   require('@/lib/firebase').auth.currentUser = { uid: 'u1' };
   await render(<Login />);
+  await layoutFindsNoProfile();
   await tap('FINISH');
   expect(alertMock).toHaveBeenCalledWith('Please enter your first and last name.');
   await tap('LOG OUT');
@@ -184,7 +189,23 @@ test('a sign-up whose profile step fails lands on finish, names kept', async () 
   await tap('SIGN UP');
   await flush();
   expect(alertMock).toHaveBeenCalledWith('Sign Up Failed: Server down');
+  expect(require('@/lib/profileStatus').isSigningUp()).toBe(false); // so the layout checks
+  await layoutFindsNoProfile();
   expect(screen.getByText('Almost there!')).toBeTruthy();
   expect(screen.getByPlaceholderText('First Name').props.value).toBe('Ana');
   expect(require('@/lib/profileStatus').isSigningUp()).toBe(false);
+});
+
+test('signing in never flashes the finish step while the profile check runs', async () => {
+  (signInWithEmailAndPassword as jest.Mock).mockImplementationOnce(async () => {
+    require('@/lib/firebase').auth.currentUser = { uid: 'alice' }; // Firebase: signed in
+    return {};
+  });
+  await render(<Login />);
+  await type('Email', 'alice@example.com');
+  await type('Password', 'hunter22');
+  await tap('SIGN IN');
+  await flush();
+  expect(screen.queryByText('Almost there!')).toBeNull();
+  expect(screen.getByText('Welcome Back!')).toBeTruthy();
 });

@@ -7,6 +7,7 @@ import {
   KeyboardAvoidingView,
   ActivityIndicator,
   TouchableOpacity,
+  Platform,
 } from 'react-native';
 import { auth } from '@/lib/firebase';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
@@ -84,8 +85,12 @@ export default function HandleLogin() {
   };
 
   return (
-    <View style={styles.container}>
-      <KeyboardAvoidingView behavior="padding">
+    // The keyboard-avoiding view is the whole screen: when the keyboard
+    // opens, the screen it centers the form in shrinks to the space above
+    // it. (Sized to just the form, as before, it only bumped a little.)
+    // Android resizes the screen for the keyboard itself.
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={styles.form}>
         {!isSigningUp && (
           <View style={styles.headerBanner}>
             <Text style={styles.headerText}>Welcome Back!</Text>
@@ -175,8 +180,8 @@ export default function HandleLogin() {
             </TouchableOpacity>
           </View>
         )}
-      </KeyboardAvoidingView>
-    </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -186,6 +191,9 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     backgroundColor: colors.ui.background,
+  },
+  form: {
+    width: '100%',
   },
   // Like the feed's search field: dark box, white text.
   input: {

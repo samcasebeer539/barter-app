@@ -543,19 +543,16 @@ const styles = StyleSheet.create({
     fontFamily: globalFonts.bold,
     color: colors.actions.decline,
   },
-  // Inside the Account dropdown: outlined in red, red uppercase letters.
+  // Inside the Account dropdown: just red uppercase letters, the same size
+  // as LOG OUT, lined up with the text above.
   deleteAccountButton: {
     alignSelf: 'flex-start',
     marginTop: 12,
-    paddingHorizontal: 16,
-    height: 40,
+    height: 44,
     justifyContent: 'center',
-    borderRadius: 2,
-    borderWidth: 3,
-    borderColor: colors.actions.decline,
   },
   deleteAccountText: {
-    fontSize: 16,
+    fontSize: 20,
     fontFamily: globalFonts.bold,
     color: colors.actions.decline,
   },

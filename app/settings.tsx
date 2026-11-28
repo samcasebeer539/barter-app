@@ -418,7 +418,7 @@ export default function SettingsScreen() {
                 accessibilityRole="button"
               >
                 <Text style={[styles.deleteAccountText, deleting && styles.deleteAccountTextBusy]}>
-                  {deleting ? 'Deleting…' : 'Delete My Account'}
+                  {deleting ? 'DELETING…' : 'DELETE MY ACCOUNT'}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -427,7 +427,7 @@ export default function SettingsScreen() {
 
         {/* Logout Button */}
         <TouchableOpacity style={styles.logoutButton} onPress={handleSignOut}>
-          <Text style={styles.logoutText}>Log Out</Text>
+          <Text style={styles.logoutText}>LOG OUT</Text>
         </TouchableOpacity>
 
         <View style={styles.bottomSpacer} />
@@ -535,15 +535,15 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 2,
     borderBottomLeftRadius: 25,
     borderBottomRightRadius: 25,
-    borderWidth: 3,
-    borderColor: colors.actions.decline,
+    // Filled like the settings sections above it; the red is in the letters.
+    backgroundColor: colors.ui.secondary,
   },
   logoutText: {
-    fontSize: 18,
+    fontSize: 20,
     fontFamily: globalFonts.bold,
     color: colors.actions.decline,
   },
-  // Inside the Account dropdown: outlined in red like Log Out, but smaller.
+  // Inside the Account dropdown: outlined in red, red uppercase letters.
   deleteAccountButton: {
     alignSelf: 'flex-start',
     marginTop: 12,

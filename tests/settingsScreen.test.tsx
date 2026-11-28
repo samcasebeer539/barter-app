@@ -73,8 +73,8 @@ const flip = async (i: 0 | 1, value: boolean) => {
 
 // Delete Account is a dropdown in the Account section; its button is inside.
 async function openDelete() {
-  if (!screen.queryByText('Delete My Account')) await fireEvent.press(screen.getByText('Delete Account'));
-  await fireEvent.press(screen.getByText('Delete My Account'));
+  if (!screen.queryByText('DELETE MY ACCOUNT')) await fireEvent.press(screen.getByText('Delete Account'));
+  await fireEvent.press(screen.getByText('DELETE MY ACCOUNT'));
 }
 
 test('shows your saved settings', async () => {
@@ -184,11 +184,11 @@ test('with nobody blocked, says so', async () => {
 
 test('log out signs you out; a failure says so', async () => {
   await open();
-  await fireEvent.press(screen.getByText('Log Out'));
+  await fireEvent.press(screen.getByText('LOG OUT'));
   await flush();
   expect(signOut).toHaveBeenCalled();
   (signOut as jest.Mock).mockRejectedValueOnce(new Error('Network request failed'));
-  await fireEvent.press(screen.getByText('Log Out'));
+  await fireEvent.press(screen.getByText('LOG OUT'));
   await flush();
   expect(alert).toHaveBeenCalledWith("Couldn't log out", 'Check your connection and try again.');
 });
@@ -237,7 +237,7 @@ test("if it can't be deleted, says why and stays signed in", async () => {
     'Something went wrong on our end. Try again in a moment.',
   );
   expect(signOut).not.toHaveBeenCalled();
-  expect(screen.getByText('Delete My Account')).toBeTruthy(); // usable again
+  expect(screen.getByText('DELETE MY ACCOUNT')).toBeTruthy(); // usable again
 });
 
 // ── help, terms and privacy ──────────────────────────────────────────────────
@@ -263,7 +263,7 @@ test('Delete Account sits in the Account section and explains itself before anyt
   const alert = jest.spyOn(require('react-native').Alert, 'alert').mockImplementation(() => {});
   await open();
   expect(screen.getByText('Account')).toBeTruthy();
-  expect(screen.queryByText('Delete My Account')).toBeNull();
+  expect(screen.queryByText('DELETE MY ACCOUNT')).toBeNull();
   await fireEvent.press(screen.getByText('Delete Account'));
   expect(screen.getByText(/permanently deletes your account/)).toBeTruthy();
   expect(alert).not.toHaveBeenCalled();

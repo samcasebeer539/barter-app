@@ -24,20 +24,54 @@ Set these in the host's dashboard. Nothing secret goes in the image.
 | `LOG_LEVEL` | Optional: `INFO` (default) or `WARNING`. |
 | `PORT` | Set by most hosts automatically. Default `8000`. |
 
-## 2. Deploy
+## 2. Deploy on Render
 
-Point the host at this repository, with **`backend`** as the root
-directory. It finds the `Dockerfile` there. (Hosts that don't use
-Docker can use the `Procfile`: `gunicorn -c gunicorn.conf.py init:app`.)
+The repo has a Render Blueprint (`render.yaml`): one always-on web service
+($7/month), built from `backend/Dockerfile`, health-checked at `/health`,
+and redeployed whenever a commit's CI checks pass.
 
-- **Health check path:** `/health`. It answers 200 when the server is up and can reach MongoDB, and 503 when it can't.
-- **Atlas → Network Access:** allow the host's outgoing IP addresses. If the host doesn't have fixed ones, allow `0.0.0.0/0`, and keep the database password long and random.
-- **Atlas → Database access:** a database user for the server with read/write on the `prod` database only.
+1. **Atlas: a database user for the server.** In Database Access, add a user
+   (e.g. `win-win-server`) with a long random password and the role
+   *Read and write to any database* (or, under custom roles, readWrite on
+   `prod` only).
+2. **Atlas: let Render connect.** In Network Access, add `0.0.0.0/0`.
+   Render's cheaper plans don't have fixed outgoing addresses, so the
+   password is what keeps the database closed.
+3. **Atlas: note the region.** Your cluster's region is on its Overview page.
+   In `render.yaml`, set `region` to the closest of oregon, ohio, virginia,
+   frankfurt and singapore. This can't be changed after the service is created.
+4. **Render: create the service.** Sign in with GitHub, then
+   **New → Blueprint**. Pick this repo, and Render reads `render.yaml`.
+   It asks for the three secret settings:
+   - `MONGO_URI`: `mongodb+srv://win-win-server:PASSWORD@win-win.exml6ay.mongodb.net/?appName=Win-Win`.
+     Use the user from step 1. URL-encode the password if it has symbols.
+   - `FIREBASE_CREDENTIALS_JSON`: open `firebase-adminsdk.json` and paste its whole contents.
+   - `FIREBASE_STORAGE_BUCKET`: the bucket name from your photo URLs (the part after `/v0/b/`).
+5. **Render: wait for the first deploy.** It builds the image, starts it, and
+   waits for `/health` to answer 200. If it never goes live, open the
+   service's **Logs**:
+   - "Could not reach Mongo Atlas" means Atlas access (step 2) or the URI.
+   - A Firebase error means the pasted key.
+6. **Check it:** open `https://<your-service>.onrender.com/health` in a
+   browser. It should say `{"ok": true}`.
+
+From then on, every push to `main` that touches `backend/` and passes CI
+deploys by itself. **Manual Deploy** in the dashboard redeploys by hand.
+To change a setting, use the service's **Environment** tab. Saving there
+restarts the server.
 
 ## 3. Point the app at it
 
-Set `EXPO_PUBLIC_API_URL` to the host's `https://` address for release
-builds. (iOS blocks plain `http://` addresses in release builds anyway.)
+Set `EXPO_PUBLIC_API_URL` to the service's address (`https://<your-service>.onrender.com`,
+or your own domain if you add one in Render's **Settings → Custom Domains**):
+
+- **Trying it from your phone now:** put it in the app's `.env` and restart Expo.
+- **Release builds:** set it where the build runs. With EAS Build, that's
+  `eas env:create --name EXPO_PUBLIC_API_URL --value https://… --environment production`,
+  or under `env` in `eas.json`.
+
+iOS blocks plain `http://` addresses in release builds, so it must be the
+`https://` one.
 
 ## 4. Once, on the new database
 

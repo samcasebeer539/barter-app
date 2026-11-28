@@ -1,0 +1,42 @@
+# Render Blueprint: the Win-Win server as one always-on web service.
+# In Render: New > Blueprint, pick this repo. See docs/DEPLOY.md.
+services:
+  - type: web
+    name: win-win-server
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # $7/month: 512 MB, always on (the free plan sleeps after 15 minutes).
+    plan: 0.5c-512mb
+    # Can't be changed later. Pick the one closest to your Atlas cluster's
+    # region (Atlas > your cluster > Overview): oregon, ohio, virginia,
+    # frankfurt or singapore.
+    region: oregon
+    healthCheckPath: /health
+    # Only deploy commits whose CI checks passed.
+    autoDeployTrigger: checksPass
+    # Only server changes trigger a deploy.
+    buildFilter:
+      paths:
+        - backend/**
+      ignoredPaths:
+        - backend/tests/**
+        - backend/**/*.md
+    envVars:
+      # Asked for when you create the Blueprint (secrets aren't in the repo).
+      - key: MONGO_URI
+        sync: false
+      - key: FIREBASE_CREDENTIALS_JSON
+        sync: false
+      - key: FIREBASE_STORAGE_BUCKET
+        sync: false
+      # Fixed settings.
+      - key: MONGO_DB_NAME
+        value: prod
+      - key: TRUSTED_PROXIES
+        value: '1'
+      - key: WEB_CONCURRENCY
+        value: '2'
+      - key: LOG_LEVEL
+        value: INFO

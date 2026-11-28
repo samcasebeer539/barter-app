@@ -413,6 +413,7 @@ export default function SettingsScreen() {
               </Text>
               <TouchableOpacity
                 style={styles.deleteAccountButton}
+                hitSlop={12}
                 onPress={handleDeleteAccount}
                 disabled={deleting}
                 accessibilityRole="button"
@@ -545,11 +546,11 @@ const styles = StyleSheet.create({
   },
   // Inside the Account dropdown: just red uppercase letters, the same size
   // as LOG OUT, lined up with the text above.
+  // Sized to its text (hitSlop keeps it easy to tap), so the space under
+  // it matches the other dropdowns.
   deleteAccountButton: {
     alignSelf: 'flex-start',
     marginTop: 12,
-    height: 44,
-    justifyContent: 'center',
   },
   deleteAccountText: {
     fontSize: 20,

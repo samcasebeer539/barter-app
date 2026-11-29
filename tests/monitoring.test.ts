@@ -76,3 +76,12 @@ test('showError reports a bug, not an everyday refusal', () => {
   expect(report).toHaveBeenCalledWith(expect.any(Error), "Couldn't save");
   alert.mockRestore();
 });
+
+test('the test error (Settings, development builds) is sent only with a DSN', () => {
+  expect(load().sendTestError()).toBe(false);
+  expect(sentry.captureException).not.toHaveBeenCalled();
+  expect(load('https://public@sentry.example/1').sendTestError()).toBe(true);
+  expect(sentry.captureException).toHaveBeenCalledWith(
+    expect.objectContaining({ message: expect.stringMatching(/^Test error/) }),
+  );
+});

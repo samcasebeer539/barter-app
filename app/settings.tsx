@@ -15,6 +15,7 @@ import { setLocationAllowedCache } from '@/hooks/useUserRegion';
 import { getSettings, updateSettingsCache } from '@/lib/settingsCache';
 import { showError } from '@/lib/errors';
 import legal from '@/config/legal.json';
+import { monitoringOn, sendTestError } from '@/lib/monitoring';
 import { apiJson } from '@/lib/api';
 import { getBlockedUsers, onBlockChange } from '@/lib/safety';
 import Deck, { DeckGroup } from '@/components/Deck';
@@ -389,6 +390,23 @@ export default function SettingsScreen() {
                 </React.Fragment>
               ))}
             </View>
+          )}
+          {/* Development builds only, when Sentry is on: check reports arrive. */}
+          {__DEV__ && monitoringOn && (
+            <TouchableOpacity
+              style={styles.settingItem}
+              onPress={() => {
+                sendTestError();
+                Alert.alert(
+                  'Test error sent',
+                  'It should show under Issues in your Sentry app project in a few seconds.',
+                );
+              }}
+            >
+              <View style={styles.settingLeft}>
+                <Text style={styles.settingText}>Send test error (dev only)</Text>
+              </View>
+            </TouchableOpacity>
           )}
         </View>
 

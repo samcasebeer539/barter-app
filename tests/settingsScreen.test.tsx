@@ -269,3 +269,8 @@ test('Delete Account sits in the Account section and explains itself before anyt
   expect(alert).not.toHaveBeenCalled();
   alert.mockRestore();
 });
+
+test('no "Send test error" button without Sentry (and never in release builds)', async () => {
+  await open();
+  expect(screen.queryByText('Send test error (dev only)')).toBeNull();
+});

@@ -65,6 +65,13 @@ export function reportError(err: unknown, what?: string) {
   Sentry.captureException(err, what ? { tags: { action: what } } : undefined);
 }
 
+/** Development builds only: send a test error, to check reports arrive. */
+export function sendTestError() {
+  if (!DSN) return false;
+  Sentry.captureException(new Error('Test error from the Win-Win app (Settings, development build)'));
+  return true;
+}
+
 /** The root component, wrapped so crashes anywhere in the app are reported. */
 export const withMonitoring = <P extends object>(Component: React.ComponentType<P>): React.ComponentType<P> =>
   DSN ? (Sentry.wrap(Component as any) as React.ComponentType<P>) : Component;

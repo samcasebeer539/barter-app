@@ -37,7 +37,7 @@ Things in the code that are deliberately unfinished until release.
 - [ ] **Deploy the server** (docs/DEPLOY.md): a `prod` database
       (`MONGO_DB_NAME`), the Firebase key and storage bucket as settings,
       `TRUSTED_PROXIES=1`, the `/health` check, and Atlas network access.
-- [ ] **EAS set up** (docs/APP_BUILDS.md): `eas init`, and the app's
+- [x] **EAS set up** (docs/APP_BUILDS.md): `eas init`, and the app's
       `EXPO_PUBLIC_` settings (server address, Firebase, Sentry) added on
       expo.dev for the production environment.
 - [ ] **App icon:** `assets/images/icon.png` is a placeholder. Replace it with

@@ -37,8 +37,12 @@ Things in the code that are deliberately unfinished until release.
 - [ ] **Deploy the server** (docs/DEPLOY.md): a `prod` database
       (`MONGO_DB_NAME`), the Firebase key and storage bucket as settings,
       `TRUSTED_PROXIES=1`, the `/health` check, and Atlas network access.
-- [ ] **Point release builds at it:** `EXPO_PUBLIC_API_URL` = the server's
-      `https://` address.
+- [ ] **EAS set up** (docs/APP_BUILDS.md): `eas init`, and the app's
+      `EXPO_PUBLIC_` settings (server address, Firebase, Sentry) added on
+      expo.dev for the production environment.
+- [ ] **App icon:** `assets/images/icon.png` is a placeholder. Replace it with
+      the real one: 1024×1024 PNG, square corners (iOS rounds them), no
+      transparency.
 - [ ] **Sentry** (docs/DEPLOY.md step 4): the server's DSN in Render, the
       app's in EAS. For readable crash reports, add the Sentry Expo plugin
       and an auth token to EAS builds.

@@ -1,33 +1,27 @@
 {
   "expo": {
-    "name": "Barter App",
+    "name": "Win-Win",
     "slug": "barter-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.barterapp",
-      "googleServicesFile": "./GoogleService-Info.plist"
+      "supportsTablet": false,
+      "bundleIdentifier": "digital.samart.winwin",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#000000"
       },
-      "package": "com.barterapp",
-      "googleServicesFile": "./google-services.json"
+      "package": "digital.samart.winwin"
     },
     "web": {},
     "scheme": "barterapp",
     "plugins": [
-      [
-        "expo-build-properties",
-        {
-          "ios": {
-            "useFrameworks": "static"
-          }
-        }
-      ],
       "expo-font",
       "expo-router",
       "expo-status-bar",
@@ -45,6 +39,7 @@
           "locationWhenInUsePermission": "Win-Win uses your location to center maps on your area."
         }
       ]
-    ]
+    ],
+    "icon": "./assets/images/icon.png"
   }
 }

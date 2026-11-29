@@ -132,3 +132,11 @@ test("an offer's run-out time comes through from the open tab", async () => {
   const tab = await getOpenTab();
   expect(tab.offers[0].expiresAt).toBe('2027-02-25T12:00:00+00:00');
 });
+
+test('a trade whose partner is missing gets a stand-in, not a crash', () => {
+  const { withPartners, DELETED_PARTNER } = jest.requireActual('@/services/tradeService');
+  const [fixed] = withPartners([{ gameId: 'g', partner: { user: null, posts: null } }] as any);
+  expect(fixed.partner).toEqual({ user: DELETED_PARTNER, posts: [] });
+  const [kept] = withPartners([{ gameId: 'g', partner: { user: { first_name: 'Bob' }, posts: [] } }] as any);
+  expect(kept.partner.user.first_name).toBe('Bob');
+});

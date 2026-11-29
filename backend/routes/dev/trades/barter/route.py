@@ -92,6 +92,13 @@ def _serialize_user(user_doc, is_self=False):
         "reviewCount": user_doc.get("reviewCount", 0),
     }
 
+def _partner_or_placeholder(user_doc, user_id):
+    """The other player, or, if they deleted their account, a stand-in so
+    the trade still shows in your history (their posts went with them)."""
+    if user_doc:
+        return _serialize_user(user_doc)
+    return {**_serialize_user({"_id": user_id, "first_name": "Deleted account"}), "deleted": True}
+
 def _serialize_post(post_doc):
     if not post_doc:
         return None
@@ -194,7 +201,7 @@ def games_in_phase_for_user(user, phase):
                 "posts": _resolve_posts(game["cards"].get(my_role, []), posts_by_id),
             },
             "partner": {
-                "user": _serialize_user(partners.get(partner_user_id)),
+                "user": _partner_or_placeholder(partners.get(partner_user_id), partner_user_id),
                 "posts": _resolve_posts(game["cards"].get(partner_role, []), posts_by_id),
             },
             "turns": [serialize_trade(t) for t in turns_by_game[game["_id"]]],

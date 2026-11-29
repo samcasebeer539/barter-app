@@ -61,3 +61,19 @@ def test_signing_up_again_after_deleting_starts_fresh(api, user, post, db):
     assert status == 201
     assert db.user_data_collection.find_one({"firebase_uid": "alice"})["_id"] != alice["_id"]
     assert api.get("/dev/posts", as_="alice")[1] == []
+
+
+def test_your_trades_with_someone_who_deleted_their_account_still_show(api, user, post, game, turn):
+    alice, bob = user("alice"), user("bob")
+    lamp, chair = post(alice, "Lamp"), post(bob, "Chair")
+    done = game(bob, alice, lamp, phase="completed", initiator_cards=[chair])
+    live = game(bob, alice, post(alice), phase="barter", initiator_cards=[chair], turn=alice)
+    turn(live, "barter", alice)
+    assert api.delete("/dev/account", as_="bob")[0] == 200
+    tab = api.get("/dev/trades/close_tab?history=1", as_="alice")[1]
+    for g in tab["completed"] + tab["declined"]:
+        assert g["partner"]["user"]["first_name"] == "Deleted account"
+        assert g["partner"]["user"]["deleted"] is True
+        assert g["partner"]["posts"] == []           # their posts went with them
+    assert [g["gameId"] for g in tab["completed"]] == [str(done)]
+    assert [g["gameId"] for g in tab["declined"]] == [str(live)]   # declined when Bob left

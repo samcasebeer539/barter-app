@@ -109,20 +109,45 @@ export interface CloseTabData {
 export async function getCloseTab(withHistory: boolean): Promise<CloseTabData> {
   const data = await apiJson(`/dev/trades/close_tab${withHistory ? '?history=1' : ''}`);
   return {
-    close: data.close ?? [],
+    close: withPartners(data.close ?? []),
     closeVersion: data.closeVersion ?? '',
     counts: data.counts ?? { completed: 0, declined: 0 },
-    completed: data.completed,
-    declined: data.declined,
+    completed: data.completed && withPartners(data.completed),
+    declined: data.declined && withPartners(data.declined),
   };
+}
+
+/** Stands in for a player who deleted their account (the server sends one
+ *  too; this covers anything that arrives without a partner). */
+export const DELETED_PARTNER: User = {
+  first_name: 'Deleted account',
+  last_name: '',
+  email: '',
+  bio: '',
+  profileImageUrl: '',
+  email_visible: false,
+  phone_visible: false,
+  locations: [],
+};
+
+/** A trade whose partner (or their posts) is missing still shows, with a stand-in. */
+export function withPartners(games: BarterGame[]): BarterGame[] {
+  return games.map(game => ({
+    ...game,
+    partner: {
+      user: game.partner?.user ?? DELETED_PARTNER,
+      posts: game.partner?.posts ?? [],
+    },
+  }));
 }
 
 // Background checks: send the version of the list you already have. If it
 // hasn't changed the server answers 204 with no body.
 export type { IfChanged };
 
-function getGamesIfChanged(path: string, knownVersion: string): Promise<IfChanged<BarterGame[]>> {
-  return apiJsonIfChanged<BarterGame[]>(path, knownVersion);
+async function getGamesIfChanged(path: string, knownVersion: string): Promise<IfChanged<BarterGame[]>> {
+  const result = await apiJsonIfChanged<BarterGame[]>(path, knownVersion);
+  return result.changed ? { ...result, data: withPartners(result.data) } : result;
 }
 
 /** BARTER tab games, or { changed: false } if you already have this version. */

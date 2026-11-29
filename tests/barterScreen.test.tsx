@@ -320,3 +320,21 @@ test('blocking someone reloads every tab', async () => {
     svc.getCloseTab.mock.calls.length,
   ]).toEqual([2, 1, 1]);
 });
+
+test("history with a player who deleted their account shows them as 'Deleted account' (no crash)", async () => {
+  const { apiJson } = require('@/lib/api');
+  // The real getCloseTab, fed what a server sends for a gone partner: no user, no posts.
+  svc.getCloseTab.mockImplementation(jest.requireActual('@/services/tradeService').getCloseTab);
+  (apiJson as jest.Mock).mockResolvedValue({
+    close: [],
+    closeVersion: 'v0',
+    counts: { completed: 0, declined: 1 },
+    declined: [game('gone', { phase: 'declined', partner: { user: null, posts: [] } })],
+    completed: [],
+  });
+  await open();
+  await goTo('close');
+  await fireEvent.press(screen.getByText('DECLINED TRADES'));
+  await flush();
+  expect(mockSeen.trade.gone.partnerUser.first_name).toBe('Deleted account');
+});

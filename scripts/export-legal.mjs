@@ -44,10 +44,17 @@ const linkify = html =>
     .replace(/\b[\w.+-]+@[\w-]+(\.[\w-]+)+\b/g, m => `<a href="mailto:${m}">${m}</a>`)
     .replace(/\bhttps?:\/\/[^\s<]+[^\s<.,;:)]/g, m => `<a href="${m}">${m}</a>`);
 
+// Blank lines separate paragraphs. A block of "- " lines is a list.
 const paragraphs = body =>
   body
     .split(/\n\s*\n/)
-    .map(p => `<p>${linkify(escape(p.trim())).replace(/\n/g, '<br>')}</p>`)
+    .map(block => {
+      const lines = block.trim().split('\n');
+      if (lines.every(line => line.startsWith('- '))) {
+        return `<ul>\n${lines.map(line => `<li>${linkify(escape(line.slice(2)))}</li>`).join('\n')}\n</ul>`;
+      }
+      return `<p>${linkify(escape(block.trim())).replace(/\n/g, '<br>')}</p>`;
+    })
     .join('\n');
 
 function page(title, content) {
@@ -63,6 +70,7 @@ function page(title, content) {
   h1 { font-size: 1.8rem; line-height: 1.2; margin: 0 0 .25rem; }
   h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
   .meta { color: #6e6e73; margin: 0 0 2rem; }
+  ul { padding-left: 1.25rem; }
   a { color: #0a66c2; }
   nav { margin-bottom: 2rem; font-size: .95rem; }
   @media (prefers-color-scheme: dark) {

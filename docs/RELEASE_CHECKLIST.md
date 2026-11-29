@@ -24,3 +24,6 @@ Things in the code that are deliberately unfinished until release.
       `TRUSTED_PROXIES=1`, the `/health` check, and Atlas network access.
 - [ ] **Point release builds at it:** `EXPO_PUBLIC_API_URL` = the server's
       `https://` address.
+- [ ] **Sentry** (docs/DEPLOY.md step 4): the server's DSN in Render, the
+      app's in EAS. For readable crash reports, add the Sentry Expo plugin
+      and an auth token to EAS builds.

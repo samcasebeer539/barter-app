@@ -38,3 +38,12 @@ jest.mock('react-native-reanimated', () => {
     reset: () => {},
   });
 }
+
+// Sentry's native side isn't there in tests; reporting is off anyway (no
+// EXPO_PUBLIC_SENTRY_DSN). tests/monitoring.test.ts checks it with a DSN.
+jest.mock('@sentry/react-native', () => ({
+  init: jest.fn(),
+  setUser: jest.fn(),
+  captureException: jest.fn(),
+  wrap: (component: unknown) => component,
+}));

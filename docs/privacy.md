@@ -4,7 +4,7 @@ Effective November 27, 2026
 
 ## What we collect
 
-Account details: your first and last name, email address and password (your password is handled by our sign-in provider; we never see it). Profile details you choose to add: phone number, pronouns, bio and profile photo. What you post: item titles, descriptions and photos. Your saved safe exchange locations (a name, optional description, and map coordinates). Activity in the app: offers, questions and answers, trade moves, proposed meeting times and places, reviews and ratings, people you've blocked, and reports you make.
+Account details: your first and last name, email address and password (your password is handled by our sign-in provider; we never see it). Profile details you choose to add: phone number, pronouns, bio and profile photo. What you post: item titles, descriptions and photos. Your saved safe exchange locations (a name, optional description, and map coordinates). Activity in the app: offers, questions and answers, trade moves, proposed meeting times and places, reviews and ratings, people you've blocked, and reports you make. Crash and error reports: when something goes wrong, what went wrong, your phone's model and system version, the app's version, and your account's id (never what you wrote, your location or your IP address).
 
 ## Your device's location
 
@@ -20,7 +20,7 @@ To run the app: show your posts and profile, carry out trades, work out distance
 
 ## Who we share it with
 
-Only the services that run the app for us: Google Firebase (sign-in and photo storage) and MongoDB Atlas (our database). They store it on our behalf. We may also share information if the law requires it, or to protect someone's safety.
+Only the services that run the app for us: Google Firebase (sign-in and photo storage), MongoDB Atlas (our database), Render (runs our server) and Sentry (crash and error reports). They handle it on our behalf. We may also share information if the law requires it, or to protect someone's safety.
 
 ## How long we keep it
 

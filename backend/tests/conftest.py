@@ -22,6 +22,8 @@ from bson import ObjectId
 
 # Photo URLs must come from this bucket (helpers.storage_path).
 os.environ["FIREBASE_STORAGE_BUCKET"] = "test-bucket"
+# Quiet Sentry's setup hints in test output.
+os.environ["SENTRY_AGENT_HINTS"] = "0"
 
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BACKEND_DIR)

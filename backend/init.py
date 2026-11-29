@@ -41,12 +41,15 @@ from routes.dev.feed.search.route import feed_search_bp
 
 from models.game import GameConflictError
 from rate_limits import limiter
+from monitoring import init_monitoring, report_error, set_account
 from bson.errors import InvalidId
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO"),
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
 log = logging.getLogger("win-win")
+# Before the app is built, so Sentry's Flask integration hooks in.
+init_monitoring()
 
 app = Flask(__name__)
 # Requests are small JSON (photos go straight to Firebase Storage), so a
@@ -67,6 +70,7 @@ def unhandled_error(e):
     if isinstance(e, HTTPException):
         return e
     log.exception("Unhandled error in %s %s", request.method, request.path)
+    report_error(e)
     return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
 
 
@@ -76,8 +80,9 @@ def health():
     """For the host's health checks: up and able to reach the database."""
     try:
         backend.db.command("ping")
-    except Exception:
+    except Exception as e:
         log.exception("Health check: database unreachable")
+        report_error(e)
         return jsonify({"ok": False}), 503
     return jsonify({"ok": True}), 200
 
@@ -126,6 +131,7 @@ def require_firebase_token():
     # current_token) instead of verifying the token again.
     g.uid = decoded["uid"]
     g.firebase_token = decoded
+    set_account(g.uid)
     return None
 
 

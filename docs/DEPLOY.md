@@ -22,6 +22,7 @@ Set these in the host's dashboard. Nothing secret goes in the image.
 | `CLIENT_IP_HEADER` | Behind Cloudflare (Render is): `CF-Connecting-IP`, the header with each visitor's real address, for rate limits. Otherwise leave it unset. |
 | `WEB_CONCURRENCY` | Worker processes. `2` is a good start on a small instance. |
 | `RATELIMIT_STORAGE_URI` | Optional: `redis://…`. Rate-limit counts are kept per process otherwise, so with several workers or servers the limits are looser than written. |
+| `SENTRY_DSN` | Optional: the server's Sentry project DSN (step 4). Off without it. |
 | `LOG_LEVEL` | Optional: `INFO` (default) or `WARNING`. |
 | `PORT` | Set by most hosts automatically. Default `8000`. |
 
@@ -74,7 +75,39 @@ or your own domain if you add one in Render's **Settings → Custom Domains**):
 iOS blocks plain `http://` addresses in release builds, so it must be the
 `https://` one.
 
-## 4. Once, on the new database
+## 4. Crash and error reporting (Sentry)
+
+Sentry tells you when the app crashes or the server hits an unexpected
+error, with what went wrong and where. Both are wired up and stay off
+until they're given a DSN (the address reports are sent to).
+
+1. Sign up at [sentry.io](https://sentry.io) (the free plan is plenty to start).
+2. Create two projects: **Flask** (the server) and **React Native** (the app).
+   Each shows its **DSN** (`https://…@….ingest.sentry.io/…`). It isn't a
+   secret: it can only send reports.
+3. **Server:** in Render, add `SENTRY_DSN` = the Flask project's DSN to the
+   service's Environment. It restarts and reports from then on, tagged
+   with the commit.
+4. **App:** add `EXPO_PUBLIC_SENTRY_DSN` = the React Native project's DSN to
+   the app's `.env` (restart Expo with `-c`), and to the EAS build settings
+   for release builds.
+
+What's sent is kept private:
+
+- **Sent:** the error and where it happened, the device and app version,
+  and the account's id (a random Firebase id).
+- **Never sent:** what people wrote (request bodies), sign-in tokens,
+  cookies, IP addresses, search text, or the server's access-log lines.
+
+Ordinary refusals aren't reported either: a "not your turn", being offline,
+or the server saying no.
+
+**Later, for release builds:** add the `@sentry/react-native/expo` plugin to
+`app.json` (with your Sentry organization and project) and an
+`SENTRY_AUTH_TOKEN` to EAS, so crash reports show your real code instead of
+minified lines.
+
+## 5. Once, on the new database
 
 The server creates its indexes when it starts. The `migrate_*.py` scripts
 are for data from before features existed; a fresh `prod` database

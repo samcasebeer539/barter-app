@@ -31,6 +31,9 @@ services:
         sync: false
       - key: FIREBASE_STORAGE_BUCKET
         sync: false
+      # Sentry error reporting (optional): the server project's DSN.
+      - key: SENTRY_DSN
+        sync: false
       # Fixed settings.
       - key: MONGO_DB_NAME
         value: prod

@@ -4,11 +4,15 @@ import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { View, ActivityIndicator } from 'react-native';
 import { clearSessionCaches } from '@/lib/session';
+import { initMonitoring, setMonitoredAccount, withMonitoring } from '@/lib/monitoring';
 import { apiJson } from '@/lib/api';
 import { ApiError } from '@/lib/apiError';
 import { isSigningUp, onProfileChange, setProfileMissing } from '@/lib/profileStatus';
 
-export default function RootLayout() {
+// Before anything renders, so a crash on the first screen is reported too.
+initMonitoring();
+
+function RootLayout() {
   const [initializing, setInitializing] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   // Whether the signed-in account has a profile on the server: null while
@@ -28,6 +32,7 @@ export default function RootLayout() {
       const uid = user?.uid ?? null;
       if (currentUid !== undefined && uid !== currentUid) clearSessionCaches();
       currentUid = uid;
+      setMonitoredAccount(uid);
       setUser(user);
       setInitializing(false);
     });
@@ -94,3 +99,5 @@ export default function RootLayout() {
 
   return <Stack screenOptions={{ headerShown: false }} />;
 }
+
+export default withMonitoring(RootLayout);

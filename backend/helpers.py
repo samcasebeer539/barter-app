@@ -263,6 +263,8 @@ def server_error():
     server (it's in an except block), and only a plain message for the app,
     so internals (paths, database errors) never reach users."""
     log.exception("Unhandled error in %s %s", request.method, request.path)
+    from monitoring import report_error  # here: helpers is imported before monitoring is set up
+    report_error()
     return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
 
 

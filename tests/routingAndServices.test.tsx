@@ -215,10 +215,11 @@ test('a small photo keeps its size (just recompressed as JPEG)', async () => {
   expect(mockManip.resized).toEqual([]);
 });
 
-test('if shrinking fails, the original is used (an upload never breaks because of it)', async () => {
+test('if shrinking fails, the original (with its GPS data) is never uploaded', async () => {
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   mockManip.fail = true;
-  await expect(realShrink('file:///in.jpg')).resolves.toBe('file:///in.jpg');
+  const { PHOTO_PROCESS_ERROR } = jest.requireActual('@/lib/shrinkPhoto');
+  await expect(realShrink('file:///in.jpg')).rejects.toThrow(PHOTO_PROCESS_ERROR);
   expect(mockManip.released).toBeGreaterThan(0); // still cleaned up
 });
 

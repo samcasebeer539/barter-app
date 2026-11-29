@@ -57,7 +57,7 @@ def test_signing_up_again_after_deleting_starts_fresh(api, user, post, db):
     alice = user("alice")
     post(alice)
     api.delete("/dev/account", as_="alice")
-    status, _ = api.post("/dev/create_user", as_="alice", json={"firstName": "Alice", "lastName": "New"})
+    status, _ = api.post("/dev/create_user", as_="alice", json={"firstName": "Alice", "lastName": "New", "acceptedTermsVersion": 2})
     assert status == 201
     assert db.user_data_collection.find_one({"firebase_uid": "alice"})["_id"] != alice["_id"]
     assert api.get("/dev/posts", as_="alice")[1] == []

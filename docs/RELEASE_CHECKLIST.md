@@ -5,16 +5,28 @@ Things in the code that are deliberately unfinished until release.
 - [x] **Support email:** winwin.app.support@gmail.com (forwards to Sam), in
       `config/legal.json`. To change it, edit it there and run
       `npm run legal:export`.
-- [ ] **Review the Terms and Privacy Policy** in `config/legal.json` (they're a
-      plain-language draft written from what the app does; have a lawyer look
-      if you can). Update `effectiveDate` when you publish them, then run
-      `npm run legal:export`.
+- [x] **Terms and Privacy Policy reviewed and rewritten** (version 2,
+      `config/legal.json`): line-by-line audit against what the app does,
+      Apple's rules for apps with user content, and California law. Not a
+      lawyer's review; get one if the app grows or takes money. When you
+      change them in a way people should agree to again, bump `version` (the
+      server refuses sign-ups that agreed to an older one) and
+      `effectiveDate`, then run `npm run legal:export`. Accounts made before
+      version 2 never ticked the box; they're all test accounts, so delete
+      them before launch rather than asking them to re-accept.
 - [ ] **Host the Privacy Policy** (`docs/privacy.md`, and `docs/terms.md`) at a
       public web address and enter that URL in App Store Connect.
 - [ ] **App Store privacy answers** ("nutrition label") should match the
-      Privacy Policy: name, email, phone (optional), photos, user content,
-      coarse location is not collected (device location stays on the phone).
+      Privacy Policy: name, email, phone (optional), photos, user content
+      (posts, messages, reviews, saved meeting spots), crash data (Sentry).
+      Device location stays on the phone, so it isn't "collected".
 - [ ] **Age rating:** the Terms say 18+; set the App Store age rating to match.
+- [ ] **Report emails:** `SMTP_USERNAME` and `SMTP_PASSWORD` (a Gmail app
+      password for the support account) set in Render, then send a test
+      report and check it arrives. The Terms promise to act within 24 hours.
+- [ ] **App Review notes:** say the app has user content with an agreement
+      to the Terms at sign-up, a filter for objectionable text, reporting of
+      users and posts, blocking, and reports emailed to support.
 - [ ] **`FIREBASE_STORAGE_BUCKET` is set on the server**, exactly as it appears
       in photo URLs (the part after `/v0/b/`, e.g. `your-app.firebasestorage.app`).
       The server only accepts photos from that bucket, so without it every

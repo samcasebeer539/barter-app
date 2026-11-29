@@ -9,12 +9,12 @@ from conftest import LOCATION
 # ── sign up ──────────────────────────────────────────────────────────────────
 
 def test_sign_up(api, db):
-    status, body = api.post("/dev/create_user", as_="newbie", json={"firstName": " Ana ", "lastName": "Ruiz"})
+    status, body = api.post("/dev/create_user", as_="newbie", json={"firstName": " Ana ", "lastName": "Ruiz", "acceptedTermsVersion": 2})
     assert status == 201
     doc = db.user_data_collection.find_one({"firebase_uid": "newbie"})
     assert (doc["first_name"], doc["email"], doc["email_visible"]) == ("Ana", "newbie@example.com", False)
     # Signing up again (e.g. a retry) doesn't make a second account.
-    assert api.post("/dev/create_user", as_="newbie", json={"firstName": "Ana", "lastName": "Ruiz"})[0] == 200
+    assert api.post("/dev/create_user", as_="newbie", json={"firstName": "Ana", "lastName": "Ruiz", "acceptedTermsVersion": 2})[0] == 200
     assert db.user_data_collection.count_documents({"firebase_uid": "newbie"}) == 1
 
 
@@ -184,5 +184,31 @@ def test_signed_in_without_a_profile_says_so_clearly(api, user):
     # The app uses this to ask for a name and finish sign-up.
     for path in ("/dev/user_data", "/dev/profile_page"):
         assert api.get(path, as_="newbie") == (404, {"error": "No profile yet", "noProfile": True})
-    assert api.post("/dev/create_user", as_="newbie", json={"firstName": "N", "lastName": "B"})[0] == 201
+    assert api.post("/dev/create_user", as_="newbie", json={"firstName": "N", "lastName": "B", "acceptedTermsVersion": 2})[0] == 201
     assert api.get("/dev/user_data", as_="newbie")[0] == 200
+
+
+@pytest.mark.parametrize("accepted", [None, 1, "2", True, 0])
+def test_sign_up_needs_agreement_to_the_current_terms(api, db, accepted):
+    body = {"firstName": "Ana", "lastName": "Ruiz"}
+    if accepted is not None:
+        body["acceptedTermsVersion"] = accepted
+    status, resp = api.post("/dev/create_user", as_="newbie", json=body)
+    assert status == 400 and "18 or older" in resp["error"]
+    assert db.user_data_collection.count_documents({"firebase_uid": "newbie"}) == 0
+
+
+def test_agreeing_is_recorded_with_the_account(api, db):
+    from helpers import TERMS_VERSION
+    assert api.post("/dev/create_user", as_="newbie",
+                    json={"firstName": "Ana", "lastName": "Ruiz", "acceptedTermsVersion": TERMS_VERSION})[0] == 201
+    me = db.user_data_collection.find_one({"firebase_uid": "newbie"})
+    assert me["terms_version"] == TERMS_VERSION and me["terms_accepted_at"] is not None
+
+
+def test_the_server_and_the_app_agree_on_the_terms_version():
+    import json
+    import os
+    from helpers import TERMS_VERSION
+    legal = os.path.join(os.path.dirname(__file__), "..", "..", "config", "legal.json")
+    assert json.load(open(legal))["version"] == TERMS_VERSION

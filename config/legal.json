@@ -1,85 +1,129 @@
 {
-  "_comment": "The app's Terms and Privacy Policy, shown in Settings. Also exported to docs/ for hosting (npm run legal:export). DRAFT: review before release, ideally with a lawyer. Set supportEmail before release (see docs/RELEASE_CHECKLIST.md).",
   "supportEmail": "winwin.app.support@gmail.com",
-  "effectiveDate": "November 27, 2026",
+  "effectiveDate": "November 29, 2026",
+  "version": 2,
   "terms": [
     {
       "heading": "1. Agreeing to these terms",
-      "body": "By creating an account or using Win-Win, you agree to these Terms. If you don't agree, please don't use the app. You must be at least 18 years old to use Win-Win, because trades involve meeting other people in person."
+      "body": "These Terms are an agreement between you and Samuel Casebeer, who runs Win-Win (\"we\", \"us\"). You agree to them when you create an account, by checking the box at sign-up, and by using Win-Win. If you don't agree, don't use the app. You must be at least 18 years old, because trades involve meeting other people in person."
     },
     {
       "heading": "2. What Win-Win is",
-      "body": "Win-Win helps people trade items with each other instead of buying and selling. We provide the app that lets you post items, make offers, agree on a trade, and pick a time and place to meet. We are not a party to any trade, we don't hold or ship items, and no money changes hands through the app."
+      "body": "Win-Win helps people trade items with each other instead of buying and selling. We provide the app that lets you post items, make offers, agree on a trade, and pick a time and place to meet. We are not a party to any trade: we don't own, inspect, hold or ship items, no money changes hands through the app, and any trade is solely between you and the other person."
     },
     {
       "heading": "3. Your account",
-      "body": "Keep your sign-in details private and tell us if you think someone else is using your account. You're responsible for what happens under your account. You can delete your account at any time in Settings."
+      "body": "Give accurate information, keep your sign-in details private, and tell us if you think someone else is using your account. You're responsible for what happens under your account. You can delete your account at any time in Settings > Account."
     },
     {
-      "heading": "4. Your posts and messages",
-      "body": "You're responsible for what you post: item titles, descriptions, photos, questions, answers and reviews. Describe items honestly, and only post items you own and are allowed to trade. By posting, you let us show that content to other people using Win-Win so the app can work. You keep ownership of it."
+      "heading": "4. Your content",
+      "body": "You're responsible for what you post and send: item titles, descriptions, photos, questions, answers, reviews, your profile and your saved exchange locations. Describe items honestly, and only post items you own and are allowed to trade. You keep ownership of your content. You give us a worldwide, non-exclusive, royalty-free license to store, copy, resize, display and share it as needed to run, improve and protect Win-Win, including through the services listed in our Privacy Policy. This license continues for content that stays after you delete your account, such as reviews you left and the trade history other people keep."
     },
     {
       "heading": "5. What's not allowed",
-      "body": "Don't post or trade anything illegal, stolen, dangerous, counterfeit, or that you don't have the right to trade, including weapons, drugs, alcohol, tobacco, prescription medicine, animals, or recalled products. Don't harass, threaten, scam, or impersonate anyone, don't post sexual or hateful content, and don't use Win-Win to spam or advertise. We may remove content or close accounts that break these rules."
+      "body": "We have zero tolerance for objectionable content and abusive users. Don't post or trade anything illegal, stolen, dangerous, counterfeit, or that you don't have the right to trade, including weapons, drugs, alcohol, tobacco, vaping products, prescription medicine, animals, or recalled products. Don't harass, threaten, bully, scam or impersonate anyone; don't post sexual, violent or hateful content; don't share other people's private information; and don't use Win-Win to spam, advertise or sell for money. Win-Win filters some language automatically, but you are responsible for what you post."
     },
     {
       "heading": "6. Meeting to trade",
-      "body": "Trades happen in person, at your own risk. Meet in a public place (the app's \"safe exchange locations\" are meant for this), consider bringing a friend, check items before you trade, and leave if anything feels wrong. If someone makes you feel unsafe, block and report them in the app, and contact local authorities if you're in danger."
+      "body": "Trades happen in person, and you meet other people at your own risk. Your saved safe exchange locations are visible to everyone using Win-Win, so choose public places like libraries, cafes or police station lobbies, never your home. Consider bringing a friend, check items before you trade, and leave if anything feels wrong. If someone makes you feel unsafe, block and report them in the app, and contact local authorities if you're in danger. You are responsible for your own safety and for following the law where you meet."
     },
     {
-      "heading": "7. Reports and blocking",
-      "body": "You can block anyone, which hides you from each other and ends your trades with them, and report users or posts. Reports are reviewed by a person. We may act on a report, for example by removing content or closing an account, but we can't promise a particular outcome."
+      "heading": "7. Reports, blocking and enforcement",
+      "body": "You can report users and posts in the app, and block anyone. Blocking hides each of you from the other's posts, profile and saved locations, stops offers and questions between you, and ends your ongoing trades; trades you've already finished, and reviews, stay. Reports are reviewed by a person, and we aim to act on reports of objectionable content within 24 hours. We may remove content, end trades, and suspend or close accounts that break these Terms or put others at risk, at our discretion and without notice. We can't promise a particular outcome."
     },
     {
-      "heading": "8. No guarantees",
-      "body": "Win-Win is provided as is. We don't check items or people, and we aren't responsible for the condition, quality, safety, legality or outcome of any trade, or for anything that happens when you meet someone. To the extent the law allows, we aren't liable for losses arising from trades or from using the app."
+      "heading": "8. No warranties",
+      "body": "Win-Win is provided \"as is\" and \"as available\". To the fullest extent the law allows, we make no warranties of any kind, express or implied, including that the app will be uninterrupted, error-free or secure, or any warranty of merchantability, fitness for a particular purpose or non-infringement. We don't check items or people, and we make no promises about any item, user or trade."
     },
     {
-      "heading": "9. Changes",
-      "body": "We may update these Terms. If the changes are significant, we'll let you know in the app. Continuing to use Win-Win after an update means you accept the new Terms."
+      "heading": "9. Limits on our liability",
+      "body": "To the fullest extent the law allows, we aren't liable for any indirect, incidental, special, consequential or punitive damages, or for loss of property, data or profits, arising from your use of Win-Win, from trades, or from meeting or dealing with other users, including any injury, theft, fraud or dispute. Our total liability for any claim relating to Win-Win is limited to $50. Some places don't allow these limits, so they may not all apply to you."
     },
     {
-      "heading": "10. Contact",
-      "body": "Questions about these Terms? Email us at the address in Settings > Help Center."
+      "heading": "10. Your responsibility to us",
+      "body": "If someone makes a claim against us because of content you posted, a trade you made, or your breaking these Terms or the law, you agree to cover our reasonable costs and losses from that claim, including reasonable legal fees."
+    },
+    {
+      "heading": "11. Disputes and governing law",
+      "body": "These Terms are governed by the laws of the State of California, without regard to its conflict-of-law rules. If you have a problem with Win-Win, please email us first so we can try to fix it. Any dispute that we can't resolve informally will be decided in the state or federal courts located in California, except that either of us may bring a claim in small claims court. Disputes between users are between those users; we may help, but we're not responsible for resolving them."
+    },
+    {
+      "heading": "12. Copyright complaints",
+      "body": "If you believe something on Win-Win infringes your copyright, email us with: a description of your work, where the material is in the app, your contact details, a statement that you believe in good faith the use isn't authorized, a statement under penalty of perjury that your notice is accurate and that you're the owner or authorized to act for the owner, and your physical or electronic signature. We'll remove infringing material and close the accounts of repeat infringers."
+    },
+    {
+      "heading": "13. Ending your use",
+      "body": "You can stop using Win-Win and delete your account at any time. We may suspend or end your access at any time, including if you break these Terms. Sections 4 (for content that stays), 8, 9, 10, 11 and 16 continue after your account ends."
+    },
+    {
+      "heading": "14. Apple",
+      "body": "If you downloaded Win-Win from Apple's App Store: these Terms are between you and us, not Apple, and we, not Apple, are responsible for Win-Win and its content. Apple has no obligation to provide maintenance or support for the app. Apple isn't responsible for any product warranty (if any applies and isn't disclaimed above, and the app fails to conform to it, you may notify Apple, and Apple's only obligation is to refund any price you paid, which is nothing for a free app), or for handling claims about the app, including product liability claims, claims that it fails to meet legal or regulatory requirements, consumer protection or privacy claims, or claims that it infringes someone's intellectual property. You confirm that you're not located in a country subject to a U.S. government embargo or designated as supporting terrorism, and that you're not on a U.S. government list of prohibited or restricted parties. You must also follow the App Store's terms of use. Apple and its subsidiaries are third-party beneficiaries of these Terms and may enforce them against you."
+    },
+    {
+      "heading": "15. Changes",
+      "body": "We may update these Terms. If the changes are significant, we'll tell you in the app before they take effect, and may ask you to agree again. Continuing to use Win-Win after an update takes effect means you accept the new Terms."
+    },
+    {
+      "heading": "16. General",
+      "body": "These Terms and our Privacy Policy are the whole agreement between you and us about Win-Win. If any part of these Terms can't be enforced, the rest still applies. If we don't enforce a part right away, we haven't given up the right to later. You can't transfer these Terms to anyone else; we may transfer them, for example if Win-Win is sold. Nothing in these Terms limits rights you have under the law that can't be waived."
+    },
+    {
+      "heading": "17. Contact",
+      "body": "Questions about these Terms, a report that can't wait, or a copyright complaint? Email winwin.app.support@gmail.com. You can also find this address in Settings > Help Center."
     }
   ],
   "privacy": [
     {
+      "heading": "Who we are",
+      "body": "Win-Win is run by Samuel Casebeer (\"we\", \"us\"), in California, USA. This policy explains what information Win-Win collects, how it's used and shared, and the choices you have. Contact: winwin.app.support@gmail.com."
+    },
+    {
       "heading": "What we collect",
-      "body": "Account details: your first and last name, email address and password (your password is handled by our sign-in provider; we never see it). Profile details you choose to add: phone number, pronouns, bio and profile photo. What you post: item titles, descriptions and photos. Your saved safe exchange locations (a name, optional description, and map coordinates). Activity in the app: offers, questions and answers, trade moves, proposed meeting times and places, reviews and ratings, people you've blocked, and reports you make. Crash and error reports: when something goes wrong, what went wrong, your phone's model and system version, the app's version, and your account's id (never what you wrote, your location or your IP address)."
+      "body": "Account details: your first and last name, email address and password (your password is handled by our sign-in provider; we never see it), and when you agreed to our Terms. Profile details you choose to add: phone number, pronouns, bio and profile photo. What you post: item titles, descriptions and photos (photos are re-saved before upload, which removes hidden data such as where they were taken). Your saved safe exchange locations: a name, optional description, and map coordinates. Activity in the app: offers, the questions and answers you send, trade moves, proposed meeting times and places, reviews you give and receive, your rating, people you've blocked, reports you make, and your settings (such as whether Location Services and notifications are on). Technical data: when you use the app, our servers receive your IP address and basic request details (such as the time and which feature was used), which are kept in server logs and used to keep the service working and to limit abuse. Crash and error reports: when something goes wrong, what went wrong, your phone's model and system version, the app's version, and your account's id (not what you wrote, your location or your IP address)."
     },
     {
       "heading": "Your device's location",
-      "body": "Only if you turn on Location Services in Settings and allow it on your phone. It's used on your phone to center maps near you. It isn't sent to us or stored. Distances shown in the feed are worked out from saved exchange locations, not your live location."
+      "body": "Win-Win asks your phone for its location only when it would help, and only if Location Services is on in Win-Win's Settings (it is unless you turn it off) and you allow it when your phone asks. It's used on your phone to center maps near you. It isn't sent to our servers or stored. Distances in the feed are worked out from saved exchange locations, not your live location. Maps are provided by Apple Maps on iPhone and Google Maps on Android, which receive the map areas your phone shows under their own privacy policies."
     },
     {
       "heading": "What other people can see",
-      "body": "Other people using Win-Win can see your name, pronouns, bio, profile photo, rating and reviews, your posts, and your saved exchange locations (so you can agree where to meet). Your email and phone number are hidden unless you choose to show them on your profile. People you trade with see the questions, answers and moves in that trade. People you've blocked, and who've blocked you, can't see each other."
+      "body": "Other people using Win-Win can see your first and last name, pronouns, bio, profile photo, rating and reviews (including your name on reviews you leave), your posts, and your saved exchange locations, as exact points on a map, so you can agree where to meet. Never save your home as an exchange location. Your email and phone number are hidden unless you choose to show them on your profile. People you trade with see the questions, answers and moves in that trade. People you've blocked, and who've blocked you, can't see each other's posts, profiles or saved locations, or send each other offers or questions; finished trades and reviews stay visible."
     },
     {
       "heading": "How we use it",
-      "body": "To run the app: show your posts and profile, carry out trades, work out distances, keep you signed in, prevent abuse, and review reports. We don't sell your information, and we don't use it for advertising."
+      "body": "To run Win-Win: show your posts and profile, carry out trades, work out distances, keep you signed in, send you notices about your account and trades, keep the service secure, filter objectionable content, prevent and investigate abuse, review reports, fix problems, and meet legal obligations. We don't sell your information or share it for advertising, and we don't use it for advertising."
     },
     {
       "heading": "Who we share it with",
-      "body": "Only the services that run the app for us: Google Firebase (sign-in and photo storage), MongoDB Atlas (our database), Render (runs our server) and Sentry (crash and error reports). They handle it on our behalf. We may also share information if the law requires it, or to protect someone's safety."
+      "body": "Only the services that run Win-Win for us, which handle it on our behalf: Google Firebase (sign-in and photo storage), MongoDB Atlas (our database), Render (runs our server) and Cloudflare (which sits in front of Render and passes requests through), Sentry (crash and error reports), and Apple Maps and Google Maps (maps, as above). We may also share information if the law requires it, to respond to valid legal requests, to protect someone's safety or rights, to enforce our Terms, or as part of a sale or transfer of Win-Win (and the new owner would have to follow this policy)."
+    },
+    {
+      "heading": "Where it's stored",
+      "body": "Our database and server are in the United States, and the services above may process information in other countries. By using Win-Win, you understand that your information is stored and processed in the United States."
     },
     {
       "heading": "How long we keep it",
-      "body": "For as long as you have an account. When you delete your account (Settings > Delete Account), we delete your sign-in, profile, posts and photos, and end your ongoing trades (a deal you've already reviewed counts as finished). Finished trades stay in the other person's trade history, and reviews you left stay, shown as from a \"Former member\". Reports may be kept to keep the community safe."
+      "body": "For as long as you have an account, unless you delete something sooner. When you delete your account (Settings > Account > Delete Account), we delete your sign-in, profile, posts and photos, and end your ongoing trades (a deal you've already reviewed counts as finished). Some information stays because it's also part of other people's records: trades, including the messages you sent in them, stay in the other person's trade history, and reviews you left stay, shown as from a \"Former member\". Reports, and information we need to prevent abuse or meet legal obligations, may be kept. Server logs, backups and crash reports keep information for a limited time and are deleted on those services' normal schedules."
+    },
+    {
+      "heading": "Security",
+      "body": "Information is sent over encrypted connections (HTTPS), access to our systems is restricted, and passwords are handled by our sign-in provider. No system is perfectly secure, so we can't guarantee the security of your information."
     },
     {
       "heading": "Your choices",
-      "body": "You can edit your profile and posts, hide your email and phone, turn Location Services off, block people, and delete your account at any time. To ask about or get a copy of your information, email us at the address in Settings > Help Center."
+      "body": "You can edit your profile and posts, hide your email and phone, turn Location Services off, block people, and delete your account at any time. You can also email us to ask for a copy of your information, to correct it, or to delete it, and we'll respond within a reasonable time."
     },
     {
       "heading": "Children",
-      "body": "Win-Win is for people 18 and over. We don't knowingly collect information from anyone under 18; if you believe a child has an account, tell us and we'll delete it."
+      "body": "Win-Win is only for people 18 and over, and you must confirm you're 18 or older to sign up. We don't knowingly collect information from anyone under 18. If you believe someone under 18 has an account, tell us and we'll delete it."
     },
     {
       "heading": "Changes",
-      "body": "If we change this policy in a significant way, we'll let you know in the app."
+      "body": "If we change this policy in a significant way, we'll tell you in the app before the change takes effect. The date at the top shows when it last changed."
+    },
+    {
+      "heading": "Contact",
+      "body": "Questions or requests about your information? Email winwin.app.support@gmail.com."
     }
   ]
 }

@@ -30,7 +30,7 @@ def test_racing_sign_ups_make_one_account(api, db, monkeypatch):
     check; the unique index makes the second insert fail cleanly."""
     import routes.dev.create_user.route as route
     monkeypatch.setattr(route, "current_user", lambda: None)  # both think they're first
-    first = api.post("/dev/create_user", as_="newbie", json={"firstName": "A", "lastName": "B"})
-    second = api.post("/dev/create_user", as_="newbie", json={"firstName": "A", "lastName": "B"})
+    first = api.post("/dev/create_user", as_="newbie", json={"firstName": "A", "lastName": "B", "acceptedTermsVersion": 2})
+    second = api.post("/dev/create_user", as_="newbie", json={"firstName": "A", "lastName": "B", "acceptedTermsVersion": 2})
     assert (first[0], second[0]) == (201, 200)
     assert db.user_data_collection.count_documents({"firebase_uid": "newbie"}) == 1

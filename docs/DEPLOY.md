@@ -23,6 +23,8 @@ Set these in the host's dashboard. Nothing secret goes in the image.
 | `WEB_CONCURRENCY` | Worker processes. `2` is a good start on a small instance. |
 | `RATELIMIT_STORAGE_URI` | Optional: `redis://…`. Rate-limit counts are kept per process otherwise, so with several workers or servers the limits are looser than written. |
 | `SENTRY_DSN` | Optional: the server's Sentry project DSN (step 4). Off without it. |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | The support Gmail address and an app password for it (Google account → Security → 2-Step Verification → App passwords). Every report is emailed to support so it's seen within the 24 hours the Terms promise. Reports are still saved without these, just not emailed. |
+| `REPORTS_TO` | Optional: where report emails go. Default `winwin.app.support@gmail.com`. |
 | `LOG_LEVEL` | Optional: `INFO` (default) or `WARNING`. |
 | `PORT` | Set by most hosts automatically. Default `8000`. |
 

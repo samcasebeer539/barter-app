@@ -34,6 +34,12 @@ services:
       # Sentry error reporting (optional): the server project's DSN.
       - key: SENTRY_DSN
         sync: false
+      # Report emails (docs/DEPLOY.md): the support Gmail address and its
+      # app password. Reports are still saved without them, just not emailed.
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
       # Fixed settings.
       - key: MONGO_DB_NAME
         value: prod

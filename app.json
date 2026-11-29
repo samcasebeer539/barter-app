@@ -32,6 +32,14 @@
       "expo-router",
       "expo-status-bar",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Win-Win uses your photos so you can add pictures to your profile and the items you list. Only the photos you choose are uploaded, without their location data.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Win-Win uses your location to center maps on your area."

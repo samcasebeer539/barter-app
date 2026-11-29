@@ -6,6 +6,7 @@ from backend import user_data_collection, posts_collection, games_collection, re
 from helpers import get_uid_from_request, current_user, public_user
 from models.game import Game
 from rate_limits import limiter, REPORTS
+from report_email import email_report
 
 safety_bp = Blueprint("safety", __name__)
 
@@ -103,25 +104,29 @@ def report():
     if reason not in REPORT_REASONS:
         return jsonify({"error": f"reason must be one of {sorted(REPORT_REASONS)}"}), 400
 
+    post = None
     post_id = _object_id(data.get("postId")) if data.get("postId") else None
     reported_id = _object_id(data.get("userId")) if data.get("userId") else None
     if post_id:
-        post = posts_collection.find_one({"_id": post_id}, {"user_id": 1})
+        post = posts_collection.find_one({"_id": post_id}, {"user_id": 1, "post_title": 1})
         if not post:
             return jsonify({"error": "Post not found"}), 404
         reported_id = reported_id or post["user_id"]
-    if not reported_id or not user_data_collection.find_one({"_id": reported_id}, {"_id": 1}):
+    reported = user_data_collection.find_one({"_id": reported_id}, {"first_name": 1, "last_name": 1, "email": 1}) if reported_id else None
+    if not reported:
         return jsonify({"error": "User not found"}), 404
     if reported_id == user["_id"]:
         return jsonify({"error": "You can't report yourself"}), 400
 
-    reports_collection.insert_one({
+    note = (data.get("note") or "").strip()[:MAX_NOTE]
+    result = reports_collection.insert_one({
         "reporter_id": user["_id"],
         "reported_user_id": reported_id,
         "post_id": post_id,
         "reason": reason,
-        "note": (data.get("note") or "").strip()[:MAX_NOTE],
+        "note": note,
         "status": "open",
         "created_at": datetime.now(timezone.utc),
     })
+    email_report(result.inserted_id, reason, note, user, reported, post)
     return jsonify({"success": True, "reportedUserId": str(reported_id)}), 201

@@ -84,6 +84,8 @@ test('adding one: drop a pin, name it (description optional), save the whole lis
   const name = screen.getByPlaceholderText('Name');
   expect(name.props.maxLength).toBe(TEXT_LIMITS.locationName);
   expect(screen.getByPlaceholderText('Description (optional)').props.maxLength).toBe(TEXT_LIMITS.locationDescription);
+  // Saved locations are public: warn people off saving their home.
+  expect(screen.getByTestId('location-public-warning')).toHaveTextContent(/never your home/);
 
   await fireEvent.changeText(name, '   ');
   await fireEvent.press(icons('circle-check')[0]);

@@ -14,6 +14,9 @@ import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } f
 import { colors, globalFonts } from '../../styles/globalStyles';
 import { apiJson } from '@/lib/api';
 import { TEXT_LIMITS } from '@/config/textLimits';
+import legal from '@/config/legal.json';
+import { useRouter } from 'expo-router';
+import { FontAwesome6 } from '@expo/vector-icons';
 import { beginSignUp, endSignUp, isProfileMissing, onProfileMissingChange, profileCreated } from '@/lib/profileStatus';
 
 export default function HandleLogin() {
@@ -23,6 +26,10 @@ export default function HandleLogin() {
   const [lastName, setLastName] = useState('');
   const [loading, setLoading] = useState(false);
   const [isSigningUp, setIsSigningUp] = useState(false);
+  // "I'm 18 or older and agree to the Terms and Privacy Policy": required
+  // to sign up (or finish setting up). The server records the version.
+  const [agreed, setAgreed] = useState(false);
+  const router = useRouter();
   // Signed in, but no profile yet: the root layout's check found none (it
   // sends you here). Just your name, then FINISH makes the profile. See
   // lib/profileStatus.
@@ -40,6 +47,10 @@ export default function HandleLogin() {
       alert('Please enter your first and last name.');
       return;
     }
+    if (!agreed) {
+      alert("Please confirm you're 18 or older and agree to the Terms and Privacy Policy.");
+      return;
+    }
     setLoading(true);
     beginSignUp();
     try {
@@ -47,7 +58,10 @@ export default function HandleLogin() {
       // Creates the account's record on the server, with first and last
       // name. If this fails you're signed in with no profile: the alert
       // says so, and FINISH (below) tries again with the same name.
-      await apiJson('/dev/create_user', { method: 'POST', body: { firstName, lastName } });
+      await apiJson('/dev/create_user', {
+        method: 'POST',
+        body: { firstName, lastName, acceptedTermsVersion: legal.version },
+      });
     } catch (e: any) {
       // If the account was made but its profile wasn't, the root layout's
       // check (after endSignUp) finds no profile and the finish step shows.
@@ -64,9 +78,16 @@ export default function HandleLogin() {
       alert('Please enter your first and last name.');
       return;
     }
+    if (!agreed) {
+      alert("Please confirm you're 18 or older and agree to the Terms and Privacy Policy.");
+      return;
+    }
     setLoading(true);
     try {
-      await apiJson('/dev/create_user', { method: 'POST', body: { firstName, lastName } });
+      await apiJson('/dev/create_user', {
+        method: 'POST',
+        body: { firstName, lastName, acceptedTermsVersion: legal.version },
+      });
       profileCreated(); // the root layout checks again and opens the app
     } catch (e: any) {
       alert("Couldn't finish setting up: " + e.message);
@@ -118,6 +139,35 @@ export default function HandleLogin() {
     }
   };
 
+  const agreement = (
+    <View style={styles.agreeRow}>
+      <TouchableOpacity
+        testID="agree"
+        onPress={() => setAgreed(v => !v)}
+        hitSlop={8}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: agreed }}
+        accessibilityLabel="I'm 18 or older and agree to the Terms and Privacy Policy"
+      >
+        <FontAwesome6
+          name={agreed ? 'square-check' : 'square'}
+          size={22}
+          color={agreed ? '#fff' : colors.ui.secondarydisabled}
+        />
+      </TouchableOpacity>
+      <Text style={styles.agreeText}>
+        I'm 18 or older and agree to the{' '}
+        <Text style={styles.agreeLink} accessibilityRole="link" onPress={() => router.push('/legal?doc=terms')}>
+          Terms
+        </Text>{' '}
+        and{' '}
+        <Text style={styles.agreeLink} accessibilityRole="link" onPress={() => router.push('/legal?doc=privacy')}>
+          Privacy Policy
+        </Text>
+      </Text>
+    </View>
+  );
+
   return (
     // The keyboard-avoiding view is the whole screen: when the keyboard
     // opens, the screen it centers the form in shrinks to the space above
@@ -151,6 +201,7 @@ export default function HandleLogin() {
               maxLength={TEXT_LIMITS.lastName}
               placeholderTextColor={colors.ui.secondarydisabled}
             />
+            {agreement}
             {loading ? (
               <ActivityIndicator size={'small'} color="#fff" style={{ margin: 28 }} />
             ) : (
@@ -236,6 +287,7 @@ export default function HandleLogin() {
               maxLength={TEXT_LIMITS.password}
               placeholderTextColor={colors.ui.secondarydisabled}
             />
+            {isSigningUp && agreement}
 
             {loading ? (
               <ActivityIndicator size={'small'} color="#fff" style={{ margin: 28 }} />
@@ -334,6 +386,24 @@ const styles = StyleSheet.create({
   },
   buttonTextActive: {
     color: '#fff',
+  },
+  agreeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginHorizontal: 16,
+    marginVertical: 8,
+  },
+  agreeText: {
+    flex: 1,
+    color: colors.ui.secondarydisabled,
+    fontFamily: globalFonts.regular,
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  agreeLink: {
+    color: '#fff',
+    fontFamily: globalFonts.bold,
   },
   finishText: {
     color: colors.ui.secondarydisabled,

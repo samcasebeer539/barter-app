@@ -4,6 +4,8 @@ import logging
 import os
 import re
 from urllib.parse import urlparse, unquote
+
+from content_filter import is_objectionable
 from flask import jsonify, request, Response, g
 from werkzeug.exceptions import HTTPException
 from bson.errors import InvalidId
@@ -155,9 +157,18 @@ _LABELS = {
 }
 
 
+# Text others see that goes through the objectionable-language filter
+# (content_filter.py). Phone numbers aren't words.
+_NOT_FILTERED = {"phone"}
+
+OBJECTIONABLE_MESSAGE = "contains language that isn't allowed on Win-Win"
+
+
 def text_too_long(fields):
     """An error response if any {limit_key: value} is a string longer than
-    its limit (or isn't text at all), else None."""
+    its limit, isn't text at all, or contains objectionable language
+    (content_filter.py), else None. Every route that takes text people
+    write checks it through here."""
     for key, value in fields.items():
         if value is None:
             continue
@@ -166,6 +177,8 @@ def text_too_long(fields):
             return jsonify({"error": f"{label} must be text"}), 400
         if len(value) > TEXT_LIMITS[key]:
             return jsonify({"error": f"{label} is too long (max {TEXT_LIMITS[key]} characters)"}), 400
+        if key not in _NOT_FILTERED and is_objectionable(value):
+            return jsonify({"error": f"{label} {OBJECTIONABLE_MESSAGE}"}), 400
     return None
 
 
@@ -203,6 +216,9 @@ def serialize_trade(trade):
 
 
 MAX_POST_PHOTOS = 10
+# The Terms and Privacy Policy version people must agree to at sign-up. The
+# same number as "version" in config/legal.json (a test checks they match).
+TERMS_VERSION = 2
 # Add to a posts query for lists of other people's posts (feed, search,
 # profiles): posts in an agreed or completed deal are spoken for.
 NOT_TRADED = {"traded": {"$ne": True}}

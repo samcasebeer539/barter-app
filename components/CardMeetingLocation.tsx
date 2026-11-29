@@ -427,6 +427,10 @@ const CardLocation: React.FC<CardLocationProps> = ({
                 returnKeyType="done"
                 onSubmitEditing={handleSave}
               />
+              {/* Terms §6: saved locations are public. */}
+              <Text testID="location-public-warning" style={styles.publicWarning}>
+                Everyone can see your saved locations. Pick a public place, like a café or library, never your home.
+              </Text>
             </View>
           )}
 
@@ -538,6 +542,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingVertical: 4,
+  },
+  publicWarning: {
+    fontSize: 14,
+    fontFamily: globalFonts.regular,
+    color: colors.ui.cardsecondary,
+    letterSpacing: -0.2,
+    paddingTop: 6,
   },
   requiredText: {
     fontSize: 16,

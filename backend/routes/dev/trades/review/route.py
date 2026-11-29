@@ -4,7 +4,8 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from pymongo import ReturnDocument
 from backend import user_data_collection, trades_collection, games_collection
-from helpers import get_uid_from_request, current_user
+from content_filter import is_objectionable
+from helpers import get_uid_from_request, current_user, OBJECTIONABLE_MESSAGE
 from models.game import Game
 
 trades_review_bp = Blueprint("trades_review", __name__)
@@ -34,6 +35,8 @@ def review_trade():
         return jsonify({"error": "Rating must be a whole number from 1 to 5"}), 400
     if len(text) > MAX_REVIEW_LENGTH:
         return jsonify({"error": f"Reviews are limited to {MAX_REVIEW_LENGTH} characters"}), 400
+    if is_objectionable(text):
+        return jsonify({"error": f"Your review {OBJECTIONABLE_MESSAGE}"}), 400
 
     try:
         game = Game.get(ObjectId(data["gameId"]))

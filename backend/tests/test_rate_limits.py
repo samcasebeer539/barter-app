@@ -41,7 +41,7 @@ def test_everyday_reads_have_lots_of_room(api, user):
 
 
 def test_sign_ups_are_counted_by_ip(api):
-    codes = [api.post("/dev/create_user", as_=f"new{i}", json={"firstName": "A", "lastName": "B"})[0] for i in range(11)]
+    codes = [api.post("/dev/create_user", as_=f"new{i}", json={"firstName": "A", "lastName": "B", "acceptedTermsVersion": 2})[0] for i in range(11)]
     assert codes[:10].count(429) == 0 and codes[10] == 429   # 10 an hour from one address
 
 
@@ -56,7 +56,7 @@ def test_behind_cloudflare_sign_ups_are_counted_by_the_visitors_address(api, mon
     def sign_up(i, ip):
         return api.client.post(
             "/dev/create_user",
-            json={"firstName": "A", "lastName": "B"},
+            json={"firstName": "A", "lastName": "B", "acceptedTermsVersion": 2},
             headers={"Authorization": f"Bearer new{ip}-{i}", "CF-Connecting-IP": ip},
         ).status_code
 

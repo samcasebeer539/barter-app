@@ -11,6 +11,8 @@ jest.mock('firebase/auth', () => ({
   onAuthStateChanged: jest.fn(() => () => {}),
 }));
 jest.mock('@/lib/api', () => ({ apiJson: jest.fn(async () => ({})) }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 
 import Login from '@/app/(auth)/login';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
@@ -30,6 +32,8 @@ const layoutFindsNoProfile = () => act(async () => require('@/lib/profileStatus'
 const type = (placeholder: string, text: string) =>
   fireEvent.changeText(screen.getByPlaceholderText(placeholder), text);
 const tap = (label: string) => fireEvent.press(screen.getByText(label));
+// The "I'm 18 or older and agree to the Terms and Privacy Policy" box.
+const agree = () => fireEvent.press(screen.getByTestId('agree'));
 const flush = () =>
   act(async () => {
     for (let i = 0; i < 4; i++) await Promise.resolve();
@@ -70,6 +74,7 @@ test('sign up: the first tap switches to sign-up (with name fields), the second 
   await type('Last Name', 'Ruiz');
   await type('Email', 'ana@example.com');
   await type('Password', 'hunter22');
+  await agree();
   await tap('SIGN UP');
   await flush();
   expect(createUserWithEmailAndPassword).toHaveBeenCalledWith(
@@ -79,7 +84,7 @@ test('sign up: the first tap switches to sign-up (with name fields), the second 
   );
   expect(apiJson).toHaveBeenCalledWith('/dev/create_user', {
     method: 'POST',
-    body: { firstName: 'Ana', lastName: 'Ruiz' },
+    body: { firstName: 'Ana', lastName: 'Ruiz', acceptedTermsVersion: require('@/config/legal.json').version },
   });
 });
 
@@ -87,6 +92,7 @@ test("sign up needs both names; the form isn't left stuck loading", async () => 
   await render(<Login />);
   await tap('SIGN UP');
   await type('First Name', 'Ana');
+  await agree();
   await tap('SIGN UP');
   await flush();
   expect(alertMock).toHaveBeenCalledWith('Please enter your first and last name.');
@@ -103,6 +109,7 @@ test("if the account record can't be created on the server, says so", async () =
   await tap('SIGN UP');
   await type('First Name', 'Ana');
   await type('Last Name', 'Ruiz');
+  await agree();
   await tap('SIGN UP');
   await flush();
   expect(alertMock).toHaveBeenCalledWith('Sign Up Failed: Missing name fields');
@@ -153,11 +160,12 @@ test('signed in without a profile: asks for a name, FINISH makes the profile', a
   expect(screen.queryByPlaceholderText('Email')).toBeNull();
   await type('First Name', 'Ana');
   await type('Last Name', 'Ruiz');
+  await agree();
   await tap('FINISH');
   await flush();
   expect(apiJson).toHaveBeenLastCalledWith('/dev/create_user', {
     method: 'POST',
-    body: { firstName: 'Ana', lastName: 'Ruiz' },
+    body: { firstName: 'Ana', lastName: 'Ruiz', acceptedTermsVersion: require('@/config/legal.json').version },
   });
   expect(onChange).toHaveBeenCalled(); // the root layout checks again
   stop();
@@ -186,6 +194,7 @@ test('a sign-up whose profile step fails lands on finish, names kept', async () 
   await type('Last Name', 'Ruiz');
   await type('Email', 'ana@example.com');
   await type('Password', 'secret1');
+  await agree();
   await tap('SIGN UP');
   await flush();
   expect(alertMock).toHaveBeenCalledWith('Sign Up Failed: Server down');
@@ -208,4 +217,44 @@ test('signing in never flashes the finish step while the profile check runs', as
   await flush();
   expect(screen.queryByText('Almost there!')).toBeNull();
   expect(screen.getByText('Welcome Back!')).toBeTruthy();
+});
+
+// ── agreeing to the Terms ────────────────────────────────────────────────────
+
+const AGREE_MSG = "Please confirm you're 18 or older and agree to the Terms and Privacy Policy.";
+
+test("sign up won't go ahead until you confirm you're 18+ and agree", async () => {
+  await render(<Login />);
+  await tap('SIGN UP');
+  await type('First Name', 'Ana');
+  await type('Last Name', 'Ruiz');
+  await type('Email', 'ana@example.com');
+  await type('Password', 'hunter22');
+  await tap('SIGN UP');
+  await flush();
+  expect(alertMock).toHaveBeenCalledWith(AGREE_MSG);
+  expect(createUserWithEmailAndPassword).not.toHaveBeenCalled(); // no Firebase account either
+  expect(screen.getByTestId('agree').props.accessibilityState).toEqual({ checked: false });
+  await agree();
+  expect(screen.getByTestId('agree').props.accessibilityState).toEqual({ checked: true });
+});
+
+test('finishing setting up needs the agreement too', async () => {
+  require('@/lib/firebase').auth.currentUser = { uid: 'u1' };
+  await render(<Login />);
+  await layoutFindsNoProfile();
+  await type('First Name', 'Ana');
+  await type('Last Name', 'Ruiz');
+  await tap('FINISH');
+  expect(alertMock).toHaveBeenCalledWith(AGREE_MSG);
+  expect(apiJson).not.toHaveBeenCalledWith('/dev/create_user', expect.anything());
+});
+
+test('the Terms and Privacy Policy links open them; signing in needs no agreement', async () => {
+  await render(<Login />);
+  expect(screen.queryByTestId('agree')).toBeNull(); // sign-in mode
+  await tap('SIGN UP');
+  await fireEvent.press(screen.getByText('Terms'));
+  await fireEvent.press(screen.getByText('Privacy Policy'));
+  expect(mockPush.mock.calls).toEqual([['/legal?doc=terms'], ['/legal?doc=privacy']]);
 });

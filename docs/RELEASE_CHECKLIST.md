@@ -21,9 +21,9 @@ Things in the code that are deliberately unfinished until release.
       (posts, messages, reviews, saved meeting spots), crash data (Sentry).
       Device location stays on the phone, so it isn't "collected".
 - [ ] **Age rating:** the Terms say 18+; set the App Store age rating to match.
-- [ ] **Report emails:** `SMTP_USERNAME` and `SMTP_PASSWORD` (a Gmail app
-      password for the support account) set in Render, then send a test
-      report and check it arrives. The Terms promise to act within 24 hours.
+- [x] **Report emails:** `SMTP_USERNAME` and `SMTP_PASSWORD` (a Gmail app
+      password for the support account) set in Render; a test report
+      arrived. The Terms promise to act within 24 hours.
 - [ ] **App Review notes:** say the app has user content with an agreement
       to the Terms at sign-up, a filter for objectionable text, reporting of
       users and posts, blocking, and reports emailed to support.

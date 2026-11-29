@@ -14,8 +14,11 @@ Things in the code that are deliberately unfinished until release.
       `effectiveDate`, then run `npm run legal:export`. Accounts made before
       version 2 never ticked the box; they're all test accounts, so delete
       them before launch rather than asking them to re-accept.
-- [ ] **Host the Privacy Policy** (`docs/privacy.md`, and `docs/terms.md`) at a
-      public web address and enter that URL in App Store Connect.
+- [ ] **Privacy Policy URL:** published by GitHub Pages
+      (`.github/workflows/legal-pages.yml`) at
+      https://samcasebeer539.github.io/barter-app/privacy/ (Terms at
+      `/terms/`). It republishes whenever `config/legal.json` changes. Enter
+      the privacy URL in App Store Connect.
 - [ ] **App Store privacy answers** ("nutrition label") should match the
       Privacy Policy: name, email, phone (optional), photos, user content
       (posts, messages, reviews, saved meeting spots), crash data (Sentry).

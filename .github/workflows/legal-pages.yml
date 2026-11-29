@@ -1,0 +1,41 @@
+# Publishes the Privacy Policy and Terms (from config/legal.json) to GitHub
+# Pages, for the Privacy Policy URL App Store Connect asks for:
+#   https://samcasebeer539.github.io/barter-app/privacy/
+# One-time setup: repo Settings > Pages > Source: GitHub Actions.
+name: Legal pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - config/legal.json
+      - scripts/export-legal.mjs
+      - .github/workflows/legal-pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/export-legal.mjs --site _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

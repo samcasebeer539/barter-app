@@ -13,6 +13,16 @@ export interface AppSettings {
 
 let cached: AppSettings | null = null;
 let pending: Promise<AppSettings> | null = null;
+const listeners = new Set<() => void>();
+
+/** Called whenever the settings change (e.g. Location Services toggled), so
+ *  screens already open can catch up. Returns an unsubscribe function. */
+export function onSettingsChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
 
 /** Server settings ({ is_location_allowed, notifications_enabled }) -> AppSettings. */
 export function toAppSettings(data: any): AppSettings {
@@ -34,6 +44,7 @@ export function setSettingsCache(settings: AppSettings) {
 
 export function updateSettingsCache(changes: Partial<AppSettings>) {
   if (cached) cached = { ...cached, ...changes };
+  listeners.forEach(listener => listener());
 }
 
 /** The cached settings, fetching them once if nothing has cached them yet. */

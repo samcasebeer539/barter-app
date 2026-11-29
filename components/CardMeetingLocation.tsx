@@ -213,25 +213,28 @@ const CardLocation: React.FC<CardLocationProps> = ({
   // and the phone allows it; otherwise the default. Saved locations can
   // arrive after the map appears, so the map moves to them once, unless
   // you've already moved it yourself (adding a location later doesn't move it).
+  // Moves wait until the map is ready: Apple Maps ignores one sent before,
+  // and the phone's last known position usually arrives first.
   const mapRef = useRef<MapView>(null);
+  const [mapReady, setMapReady] = useState(false);
   const userMovedMap = useRef(false);
   const centeredOnLocations = useRef(false);
   const hasLocations = displayLocations.length > 0;
   const userRegion = useUserRegion(!hasLocations);
   const startRegion = hasLocations ? regionForLocations(displayLocations) : initialRegion;
   useEffect(() => {
-    if (!hasLocations || centeredOnLocations.current) return;
+    if (!mapReady || !hasLocations || centeredOnLocations.current) return;
     centeredOnLocations.current = true;
     if (!userMovedMap.current) mapRef.current?.animateToRegion(regionForLocations(displayLocations), 300);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasLocations]);
+  }, [hasLocations, mapReady]);
   useEffect(() => {
     // Not after deleting your last location: the map stays where it is.
-    if (userRegion && !hasLocations && !userMovedMap.current && !centeredOnLocations.current) {
+    if (mapReady && userRegion && !hasLocations && !userMovedMap.current && !centeredOnLocations.current) {
       mapRef.current?.animateToRegion(userRegion, 300);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userRegion]);
+  }, [userRegion, mapReady]);
 
   return (
     <View style={[styles.container, { transform: [{ scale }] }]} onStartShouldSetResponder={() => true}>
@@ -255,6 +258,7 @@ const CardLocation: React.FC<CardLocationProps> = ({
             }}
             style={StyleSheet.absoluteFill}
             initialRegion={startRegion}
+            onMapReady={() => setMapReady(true)}
             onPress={handleMapPress}
             scrollEnabled={true}
             zoomEnabled={true}

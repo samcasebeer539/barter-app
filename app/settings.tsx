@@ -29,6 +29,8 @@ import { signOut } from 'firebase/auth';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const HEADER_HEIGHT = 44;
+// Black gap under the header, so content scrolling up doesn't touch it.
+const HEADER_GAP = 8;
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -199,14 +201,17 @@ export default function SettingsScreen() {
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={[styles.topBarContainer, { paddingTop: insets.top }]}>
+      <View style={[styles.topBarContainer, { paddingTop: insets.top, paddingBottom: HEADER_GAP }]}>
         <TouchableOpacity style={styles.settingsButton} onPress={handleBackPress}>
           <Text style={styles.headerTitle}>SETTINGS</Text>
           <FontAwesome6 name="circle-chevron-left" size={22} color="#fff" />
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={[styles.scrollView, { marginTop: insets.top + HEADER_HEIGHT }]} scrollEnabled={scrollEnabled}>
+      <ScrollView
+        style={[styles.scrollView, { marginTop: insets.top + HEADER_HEIGHT + HEADER_GAP }]}
+        scrollEnabled={scrollEnabled}
+      >
         {/* Preferences Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Preferences</Text>

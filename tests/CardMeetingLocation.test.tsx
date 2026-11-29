@@ -4,13 +4,18 @@
 import React from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react-native';
 
-const mockMap: { props?: any; animateToRegion: jest.Mock } = { animateToRegion: jest.fn() };
+const mockMap: { props?: any; animateToRegion: jest.Mock; readyLater?: boolean } = { animateToRegion: jest.fn() };
 jest.mock('react-native-maps', () => {
   const React = require('react');
   const { View } = require('react-native');
   const MapView = React.forwardRef((props: any, ref: any) => {
     mockMap.props = props;
     React.useImperativeHandle(ref, () => ({ animateToRegion: mockMap.animateToRegion }));
+    // The real map reports ready once it has loaded.
+    React.useEffect(() => {
+      if (!mockMap.readyLater) props.onMapReady?.();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     return <View testID="map">{props.children}</View>;
   });
   const Marker = (p: any) => <View testID={`pin-${p.title ?? 'new'}`} />;
@@ -25,9 +30,14 @@ const mockDevice = {
   permission: 'granted',
   position: { coords: { latitude: 40.7, longitude: -74 } } as any,
 };
+const mockSettingsListeners = new Set<() => void>();
 jest.mock('@/lib/settingsCache', () => ({
   getSettings: async () => ({ locationAllowed: mockDevice.allowed, notificationsEnabled: true }),
   updateSettingsCache: jest.fn(),
+  onSettingsChange: (l: () => void) => {
+    mockSettingsListeners.add(l);
+    return () => mockSettingsListeners.delete(l);
+  },
 }));
 jest.mock('expo-location', () => ({
   getForegroundPermissionsAsync: jest.fn(async () => ({ status: mockDevice.permission })),
@@ -58,6 +68,7 @@ const icons = (name: string) => screen.queryAllByText(`icon:${name}`);
 
 beforeEach(() => {
   mockMap.animateToRegion.mockClear();
+  mockMap.readyLater = false;
   Object.assign(mockDevice, {
     allowed: true,
     permission: 'granted',
@@ -202,6 +213,32 @@ test('starts around your saved locations (without asking the phone where it is)'
 
 test('with none saved: your area, if Location Services is on and allowed', async () => {
   await render(<CardMeetingLocation initialLocations={[]} />);
+  await flush();
+  expect(mockMap.animateToRegion).toHaveBeenCalledWith(
+    expect.objectContaining({ latitude: 40.7, longitude: -74 }),
+    300,
+  );
+});
+
+test('your area arriving before the map has loaded still moves it, once the map is ready', async () => {
+  mockMap.readyLater = true;
+  await render(<CardMeetingLocation initialLocations={[]} />);
+  await flush(); // the position is in, but the map isn't ready
+  expect(mockMap.animateToRegion).not.toHaveBeenCalled();
+  await act(async () => mockMap.props.onMapReady());
+  expect(mockMap.animateToRegion).toHaveBeenCalledWith(
+    expect.objectContaining({ latitude: 40.7, longitude: -74 }),
+    300,
+  );
+});
+
+test('turning Location Services on reaches a map that is already open', async () => {
+  mockDevice.allowed = false;
+  await render(<CardMeetingLocation initialLocations={[]} />);
+  await flush();
+  expect(mockMap.animateToRegion).not.toHaveBeenCalled();
+  mockDevice.allowed = true;
+  await act(async () => mockSettingsListeners.forEach(l => l()));
   await flush();
   expect(mockMap.animateToRegion).toHaveBeenCalledWith(
     expect.objectContaining({ latitude: 40.7, longitude: -74 }),

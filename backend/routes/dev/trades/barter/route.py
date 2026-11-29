@@ -97,7 +97,7 @@ def _partner_or_placeholder(user_doc, user_id):
     the trade still shows in your history (their posts went with them)."""
     if user_doc:
         return _serialize_user(user_doc)
-    return {**_serialize_user({"_id": user_id, "first_name": "Deleted account"}), "deleted": True}
+    return {**_serialize_user({"_id": user_id, "first_name": "Former member"}), "deleted": True}
 
 def _serialize_post(post_doc):
     if not post_doc:

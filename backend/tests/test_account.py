@@ -72,8 +72,28 @@ def test_your_trades_with_someone_who_deleted_their_account_still_show(api, user
     assert api.delete("/dev/account", as_="bob")[0] == 200
     tab = api.get("/dev/trades/close_tab?history=1", as_="alice")[1]
     for g in tab["completed"] + tab["declined"]:
-        assert g["partner"]["user"]["first_name"] == "Deleted account"
+        assert g["partner"]["user"]["first_name"] == "Former member"
         assert g["partner"]["user"]["deleted"] is True
         assert g["partner"]["posts"] == []           # their posts went with them
     assert [g["gameId"] for g in tab["completed"]] == [str(done)]
     assert [g["gameId"] for g in tab["declined"]] == [str(live)]   # declined when Bob left
+
+
+def test_an_agreed_deal_you_reviewed_completes_when_you_leave(api, user, post, game, phase_of, db):
+    # Bob reviewed Alice (they met and traded), then left: the trade is
+    # done, so Alice's item stays traded instead of going back in the feed.
+    from models.game import Game
+    alice, bob = user("alice"), user("bob")
+    lamp, chair = post(alice, "Lamp"), post(bob, "Chair")
+    met = game(bob, alice, lamp, phase="agreed", initiator_cards=[chair])
+    Game.get(met).claim_cards()
+    vase = post(alice, "Vase")
+    not_yet = game(bob, alice, vase, phase="agreed")   # no review from Bob: may never meet
+    Game.get(not_yet).claim_cards()
+    assert api.post("/dev/trades/review", as_="bob", json={"gameId": str(met), "rating": 5})[0] == 201
+    assert api.delete("/dev/account", as_="bob")[0] == 200
+    assert phase_of(met) == "completed" and phase_of(not_yet) == "declined"
+    mine = {p["post_title"]: p["traded"] for p in api.get("/dev/posts", as_="alice")[1]}
+    assert mine == {"Lamp": True, "Vase": False}
+    reviews = api.get(f"/dev/users/{alice['_id']}/reviews", as_="alice")[1]
+    assert [r["reviewerName"] for r in reviews] == ["Former member"]

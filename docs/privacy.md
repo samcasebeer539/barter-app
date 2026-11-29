@@ -24,7 +24,7 @@ Only the services that run the app for us: Google Firebase (sign-in and photo st
 
 ## How long we keep it
 
-For as long as you have an account. When you delete your account (Settings > Delete Account), we delete your sign-in, profile, posts and photos, and end your ongoing trades. Finished trades stay in the other person's trade history, and reviews you left stay, shown as from a "Former member". Reports may be kept to keep the community safe.
+For as long as you have an account. When you delete your account (Settings > Delete Account), we delete your sign-in, profile, posts and photos, and end your ongoing trades (a deal you've already reviewed counts as finished). Finished trades stay in the other person's trade history, and reviews you left stay, shown as from a "Former member". Reports may be kept to keep the community safe.
 
 ## Your choices
 

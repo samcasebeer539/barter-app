@@ -120,7 +120,7 @@ export async function getCloseTab(withHistory: boolean): Promise<CloseTabData> {
 /** Stands in for a player who deleted their account (the server sends one
  *  too; this covers anything that arrives without a partner). */
 export const DELETED_PARTNER: User = {
-  first_name: 'Deleted account',
+  first_name: 'Former member',
   last_name: '',
   email: '',
   bio: '',

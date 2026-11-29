@@ -18,10 +18,7 @@
         "backgroundColor": "#000000"
       },
       "package": "digital.samart.winwin",
-      "permissions": [
-        "android.permission.ACCESS_COARSE_LOCATION",
-        "android.permission.ACCESS_FINE_LOCATION"
-      ]
+      "permissions": ["android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"]
     },
     "web": {},
     "scheme": "barterapp",

@@ -548,7 +548,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   publicWarning: {
-    fontSize: 14,
+    fontSize: 16,
     fontFamily: globalFonts.regular,
     color: colors.ui.cardsecondary,
     letterSpacing: -0.2,

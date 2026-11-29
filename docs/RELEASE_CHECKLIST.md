@@ -2,9 +2,9 @@
 
 Things in the code that are deliberately unfinished until release.
 
-- [ ] **Support email.** Set `supportEmail` in `config/legal.json`. Until then
-      Settings > Help Center says "Support email coming soon." Then run
-      `npm run legal:export` so the hosted copies include it.
+- [x] **Support email:** winwin.app.support@gmail.com (forwards to Sam), in
+      `config/legal.json`. To change it, edit it there and run
+      `npm run legal:export`.
 - [ ] **Review the Terms and Privacy Policy** in `config/legal.json` (they're a
       plain-language draft written from what the app does; have a lawyer look
       if you can). Update `effectiveDate` when you publish them, then run

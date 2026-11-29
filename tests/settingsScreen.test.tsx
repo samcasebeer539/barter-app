@@ -242,11 +242,16 @@ test("if it can't be deleted, says why and stays signed in", async () => {
 
 // ── help, terms and privacy ──────────────────────────────────────────────────
 
-test('Help Center: no fake address while the support email is unset', async () => {
+test('Help Center: the support address, tappable to write an email', async () => {
+  const { supportEmail } = require('@/config/legal.json');
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
   await open();
   await fireEvent.press(screen.getByText('Help Center'));
-  expect(screen.getByText('Support email coming soon.')).toBeTruthy();
-  expect(screen.queryByText(/example@gmail\.com/)).toBeNull();
+  expect(supportEmail).toBe('winwin.app.support@gmail.com');
+  expect(screen.queryByText('Support email coming soon.')).toBeNull();
+  await fireEvent.press(screen.getByText(supportEmail));
+  expect(openURL).toHaveBeenCalledWith(`mailto:${supportEmail}`);
+  openURL.mockRestore();
 });
 
 test('Terms and Privacy Policy open to their full text', async () => {

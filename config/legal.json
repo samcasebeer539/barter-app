@@ -1,6 +1,6 @@
 {
   "_comment": "The app's Terms and Privacy Policy, shown in Settings. Also exported to docs/ for hosting (npm run legal:export). DRAFT: review before release, ideally with a lawyer. Set supportEmail before release (see docs/RELEASE_CHECKLIST.md).",
-  "supportEmail": null,
+  "supportEmail": "winwin.app.support@gmail.com",
   "effectiveDate": "November 27, 2026",
   "terms": [
     {

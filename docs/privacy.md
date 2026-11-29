@@ -37,3 +37,5 @@ Win-Win is for people 18 and over. We don't knowingly collect information from a
 ## Changes
 
 If we change this policy in a significant way, we'll let you know in the app.
+
+Contact: winwin.app.support@gmail.com

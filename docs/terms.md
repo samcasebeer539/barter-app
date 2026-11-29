@@ -41,3 +41,5 @@ We may update these Terms. If the changes are significant, we'll let you know in
 ## 10. Contact
 
 Questions about these Terms? Email us at the address in Settings > Help Center.
+
+Contact: winwin.app.support@gmail.com

@@ -244,7 +244,7 @@ test("if it can't be deleted, says why and stays signed in", async () => {
 
 test('Help Center: the support address, tappable to write an email', async () => {
   const { supportEmail } = require('@/config/legal.json');
-  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   await open();
   await fireEvent.press(screen.getByText('Help Center'));
   expect(supportEmail).toBe('winwin.app.support@gmail.com');

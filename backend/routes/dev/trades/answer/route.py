@@ -5,6 +5,7 @@ from bson.errors import InvalidId
 from backend import trades_collection
 from helpers import get_uid_from_request, current_user, text_too_long
 from models.game import Game
+from push import notify_answer
 
 trades_answer_bp = Blueprint("trades_answer", __name__)
 
@@ -60,5 +61,6 @@ def answer_query():
     )
     if result.modified_count == 0:
         return jsonify({"error": "Already answered"}), 409
+    notify_answer(game, query, user["_id"], message)
 
     return jsonify({"success": True, "gameId": str(game._id), "tradeId": str(query_id)}), 200

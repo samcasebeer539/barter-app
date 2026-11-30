@@ -10,7 +10,7 @@ import { apiJson } from '@/lib/api';
 import { ApiError } from '@/lib/apiError';
 import { isSigningUp, onProfileChange, setProfileMissing } from '@/lib/profileStatus';
 import * as Notifications from 'expo-notifications';
-import { registerForPush } from '@/lib/push';
+import { registerForPush, notificationRoute } from '@/lib/push';
 
 // Before anything renders, so a crash on the first screen is reported too.
 initMonitoring();
@@ -81,7 +81,8 @@ function RootLayout() {
     const id = lastTap.notification.request.identifier;
     if (handledTap.current === id) return;
     handledTap.current = id;
-    if ((lastTap.notification.request.content.data as any)?.screen === 'barter') router.push('/barter');
+    const route = notificationRoute(lastTap.notification.request.content.data);
+    if (route) router.push(route as any);
   }, [lastTap, user, hasProfile, router]);
 
   useEffect(() => {

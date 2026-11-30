@@ -66,7 +66,7 @@ def test_an_offer_tells_the_owner_its_their_turn(api, user, post, outbox):
     [message] = outbox
     assert message["to"] == TOKEN and message["title"] == "Your turn"
     assert "made an offer on" in message["body"] and "Lamp" in message["body"]
-    assert message["data"] == {"screen": "barter", "gameId": body["gameId"]}
+    assert message["data"] == {"screen": "profile", "gameId": body["gameId"]}  # offers arrive on your profile
 
 
 def test_each_move_that_passes_the_turn_notifies_the_other_player(api, user, post, outbox):
@@ -78,6 +78,7 @@ def test_each_move_that_passes_the_turn_notifies_the_other_player(api, user, pos
     outbox.clear()
     api.post("/dev/trades/barter", as_="alice", json={"gameId": gid, "selectedPostIds": [str(chair)]})
     assert [m["to"] for m in outbox] == [OTHER]  # Bob's turn now
+    assert outbox[0]["data"] == {"screen": "barter", "tab": "barter", "gameId": gid}
     outbox.clear()
     api.post("/dev/trades/stall", as_="bob", json={"gameId": gid})
     assert [m["to"] for m in outbox] == [TOKEN]
@@ -93,17 +94,37 @@ def test_no_notice_when_notifications_are_off(api, user, post, outbox):
     assert outbox == []
 
 
-def test_questions_and_declines_dont_say_its_your_turn(api, user, post, outbox):
+def test_a_question_on_your_post_and_its_answer(api, user, post, outbox):
     alice, _bob = user("alice"), user("bob")
     lamp = post(alice, "Lamp")
     api.post("/dev/push_token", as_="alice", json={"token": TOKEN})
     api.post("/dev/push_token", as_="bob", json={"token": OTHER})
-    api.post("/dev/trades/query", as_="bob", json={"targetPostId": str(lamp), "message": "Size?"})
-    assert outbox == []  # a question before any offer isn't a turn
+    _, body = api.post("/dev/trades/query", as_="bob", json={"targetPostId": str(lamp), "message": "Is it  still\nworking?"})
+    [asked] = outbox
+    assert asked["to"] == TOKEN and asked["title"] == "New question"
+    assert asked["body"] == "Bob asked about \u201cLamp\u201d: Is it still working?"
+    assert asked["data"] == {"screen": "profile", "gameId": body["gameId"]}
+    outbox.clear()
+    api.post("/dev/trades/answer", as_="alice", json={"queryId": body["tradeId"], "message": "Yes"})
+    [answered] = outbox
+    assert answered["to"] == OTHER and answered["title"] == "Question answered"
+    assert "Alice answered your question about \u201cLamp\u201d: Yes" == answered["body"]
+    assert answered["data"] == {"screen": "barter", "tab": "open", "gameId": body["gameId"]}
+
+
+def test_declines_dont_notify(api, user, post, outbox):
+    alice, _bob = user("alice"), user("bob")
+    lamp = post(alice, "Lamp")
+    api.post("/dev/push_token", as_="bob", json={"token": OTHER})
     gid = api.post("/dev/trades/offer", as_="bob", json={"targetPostId": str(lamp)})[1]["gameId"]
     outbox.clear()
     api.post("/dev/trades/trade_details/decline", as_="alice", json={"gameId": gid})
     assert outbox == []
+
+
+def test_long_questions_are_shortened():
+    assert push.short("word " * 100).endswith("\u2026") and len(push.short("word " * 100)) <= 120
+    assert push.short("short one") == "short one"
 
 
 def test_phones_expo_says_are_gone_are_dropped(api, user, post, outbox, db):

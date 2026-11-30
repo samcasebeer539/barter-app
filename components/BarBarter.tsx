@@ -22,6 +22,8 @@ interface OffersTradesDealsBarProps {
   onTradesPress?: () => void;
   onDealsPress?: () => void;
   counts?: TabCounts;
+  /** Which tab is selected (the screen owns it, so it can change it). */
+  active?: 'open' | 'barter' | 'close';
 }
 
 export default function OffersTradesDealsBar({
@@ -30,8 +32,10 @@ export default function OffersTradesDealsBar({
   onTradesPress,
   onDealsPress,
   counts,
+  active: activeProp,
 }: OffersTradesDealsBarProps) {
-  const [active, setActive] = useState<'open' | 'barter' | 'close'>('open');
+  const [ownActive, setActive] = useState<'open' | 'barter' | 'close'>('open');
+  const active = activeProp ?? ownActive;
   // OPEN and CLOSE get exactly the same width, so BARTER is centered no
   // matter how long each label and count is.
   const { width } = useWindowDimensions();

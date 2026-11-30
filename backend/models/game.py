@@ -654,13 +654,10 @@ def turn_notice(game, move):
         actor_id = (move or {}).get("actor_id")
         if actor_id is None or actor_id == turn_user:
             return
-        from backend import posts_collection, user_data_collection
-        from push import notify_user
+        from push import destination_for, first_name_of, notify_user, post_title_of
 
-        actor = user_data_collection.find_one({"_id": actor_id}, {"first_name": 1}) or {}
-        post = posts_collection.find_one({"_id": game.target_post_id}, {"post_title": 1}) or {}
-        name = actor.get("first_name") or "Someone"
-        item = post.get("post_title") or "your trade"
+        name = first_name_of(actor_id)
+        item = post_title_of(game.target_post_id)
         kind = (move or {}).get("type")
         if phase == "offer_pending":
             body = f"{name} made an offer on \u201c{item}\u201d."
@@ -668,6 +665,6 @@ def turn_notice(game, move):
             body = f"{name} asked a question in your trade for \u201c{item}\u201d."
         else:
             body = f"{name} made a move in your trade for \u201c{item}\u201d."
-        notify_user(turn_user, "Your turn", body, {"screen": "barter", "gameId": str(game._id)})
+        notify_user(turn_user, "Your turn", body, destination_for(game, turn_user))
     except Exception:
         logging.getLogger(__name__).exception("Couldn't send turn notification")

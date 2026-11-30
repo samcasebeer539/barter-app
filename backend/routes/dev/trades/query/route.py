@@ -5,6 +5,7 @@ from backend import posts_collection, trades_collection, games_collection
 from helpers import get_uid_from_request, serialize_post, serialize_trade, current_user, blocked_ids_for, text_too_long, game_histories
 from models.game import Game, NotYourTurnError
 from rate_limits import limiter, MESSAGES
+from push import notify_question
 
 trades_query_bp = Blueprint("trades_query", __name__)
 
@@ -115,6 +116,7 @@ def create_query():
     }
 
     result = trades_collection.insert_one(trade)
+    notify_question(game, user["_id"], target_post_id, message)
 
     return jsonify({
         "success": True,
@@ -208,6 +210,7 @@ def _query_before_barter(user, game, message, target_post_id):
         "created_at": now,
         "messages": [{"sender_id": user["_id"], "message": message, "created_at": now}],
     })
+    notify_question(game, user["_id"], target_post_id, message)
     return jsonify({
         "success": True,
         "tradeId": str(result.inserted_id),

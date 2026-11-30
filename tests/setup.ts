@@ -47,3 +47,15 @@ jest.mock('@sentry/react-native', () => ({
   captureException: jest.fn(),
   wrap: (component: unknown) => component,
 }));
+
+// Push notifications (lib/push.ts) need the native module. Tests that care
+// override these (see tests/push.test.ts).
+jest.mock('expo-notifications', () => ({
+  setNotificationHandler: jest.fn(),
+  getPermissionsAsync: jest.fn(async () => ({ status: 'undetermined', canAskAgain: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ status: 'denied', canAskAgain: false })),
+  getExpoPushTokenAsync: jest.fn(async () => ({ data: 'ExponentPushToken[test]' })),
+  setNotificationChannelAsync: jest.fn(async () => null),
+  useLastNotificationResponse: jest.fn(() => null),
+  AndroidImportance: { DEFAULT: 3 },
+}));

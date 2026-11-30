@@ -14,6 +14,7 @@ import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } f
 import { colors, globalFonts } from '../../styles/globalStyles';
 import { apiJson } from '@/lib/api';
 import { TEXT_LIMITS } from '@/config/textLimits';
+import { unregisterPush } from '@/lib/push';
 import legal from '@/config/legal.json';
 import { useRouter } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -98,6 +99,7 @@ export default function HandleLogin() {
 
   const logOut = async () => {
     try {
+      await unregisterPush();
       await signOut(auth);
     } catch (e: any) {
       alert("Couldn't log out: " + e.message);

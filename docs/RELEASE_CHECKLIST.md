@@ -19,9 +19,13 @@ Things in the code that are deliberately unfinished until release.
       https://samcasebeer539.github.io/barter-app/privacy/ (Terms at
       `/terms/`). It republishes whenever `config/legal.json` changes. Enter
       the privacy URL in App Store Connect.
+- [ ] **Push notifications key:** before the next iOS build, run
+      `eas credentials --platform ios`, choose the production build profile,
+      then Push Notifications: set up a key (let EAS make it). Or say yes
+      when `eas build` offers to set up push notifications.
 - [ ] **App Store privacy answers** ("nutrition label") should match the
       Privacy Policy: name, email, phone (optional), photos, user content
-      (posts, messages, reviews, saved meeting spots), crash data (Sentry).
+      (posts, messages, reviews, saved meeting spots), crash data (Sentry), and a device ID for notifications (the push token).
       Device location stays on the phone, so it isn't "collected".
 - [ ] **Age rating:** the Terms say 18+; set the App Store age rating to match.
 - [x] **Report emails:** `SMTP_USERNAME` and `SMTP_PASSWORD` (a Gmail app

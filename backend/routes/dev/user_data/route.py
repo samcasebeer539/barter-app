@@ -28,6 +28,7 @@ def get_user_data():
 def own_user_json(user):
     """Your own user record as GET /dev/user_data sends it."""
     out = dict(user)
+    out.pop("push_tokens", None)  # the server's business, not the app's
     out["_id"] = str(out["_id"])
     out["posts"] = [str(p) for p in out.get("posts", [])]
     # Ids of people you've blocked (ObjectIds can't be sent as JSON as is).

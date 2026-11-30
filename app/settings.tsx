@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import * as Location from 'expo-location';
 import { setLocationAllowedCache } from '@/hooks/useUserRegion';
+import { registerForPush, notificationsBlockedByPhone, unregisterPush } from '@/lib/push';
 import { getSettings, updateSettingsCache } from '@/lib/settingsCache';
 import { showError } from '@/lib/errors';
 import legal from '@/config/legal.json';
@@ -109,6 +110,7 @@ export default function SettingsScreen() {
 
   const handleSignOut = async () => {
     try {
+      await unregisterPush(); // this phone stops getting this account's notifications
       await signOut(auth);
     } catch (error) {
       showError("Couldn't log out", error);
@@ -192,6 +194,18 @@ export default function SettingsScreen() {
     try {
       if (!auth.currentUser) return;
       await apiJson('/dev/update_user', { method: 'PATCH', body: { is_notifications_allowed: value } });
+      // Turning it on asks the phone for permission if it hasn't yet, and
+      // registers this phone. If the phone blocks them, say where to fix it.
+      if (value && !(await registerForPush({ ask: true })) && (await notificationsBlockedByPhone())) {
+        Alert.alert(
+          'Notifications are off for Win-Win',
+          "To get notified when it's your turn, allow notifications for this app in your phone's Settings.",
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Open Settings', onPress: () => Linking.openSettings() },
+          ],
+        );
+      }
     } catch (err) {
       showError("Couldn't save the setting", err);
       setNotificationsEnabled(!value);

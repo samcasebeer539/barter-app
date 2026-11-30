@@ -1,5 +1,5 @@
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { View, ActivityIndicator } from 'react-native';
@@ -9,6 +9,8 @@ import { StatusBar } from 'expo-status-bar';
 import { apiJson } from '@/lib/api';
 import { ApiError } from '@/lib/apiError';
 import { isSigningUp, onProfileChange, setProfileMissing } from '@/lib/profileStatus';
+import * as Notifications from 'expo-notifications';
+import { registerForPush } from '@/lib/push';
 
 // Before anything renders, so a crash on the first screen is reported too.
 initMonitoring();
@@ -63,6 +65,24 @@ function RootLayout() {
       live = false;
     };
   }, [user, profileCheck]);
+
+  // Signed in with a profile: register this phone for "your turn"
+  // notifications (asks for permission the first time).
+  useEffect(() => {
+    if (user && hasProfile) registerForPush();
+  }, [user, hasProfile]);
+
+  // Tapping a notification opens the barter screen, once you're signed in
+  // (also when the tap launched the app). Each tap is handled once.
+  const lastTap = Notifications.useLastNotificationResponse();
+  const handledTap = useRef<string | null>(null);
+  useEffect(() => {
+    if (!lastTap || !user || !hasProfile) return;
+    const id = lastTap.notification.request.identifier;
+    if (handledTap.current === id) return;
+    handledTap.current = id;
+    if ((lastTap.notification.request.content.data as any)?.screen === 'barter') router.push('/barter');
+  }, [lastTap, user, hasProfile, router]);
 
   useEffect(() => {
     if (initializing) return;

@@ -18,6 +18,8 @@ Your saved exchange locations. A name, an optional description and the spot on t
 
 What you do in the app. Offers, the questions and answers you send, trade moves, proposed meeting times and places, reviews you give and get, your rating, people you've blocked, reports you make, and your settings, like whether Location Services and notifications are on.
 
+Notifications. If you allow notifications, a token that lets us send notifications to your phone. We remove it when you sign out.
+
 Technical data. When you use the app, our servers receive your IP address and basic details about each request, like the time and which feature was used. These are kept in server logs. We use them to keep the service working and to limit abuse.
 
 Crash and error reports. When something goes wrong, we get what went wrong, your phone's model and system version, the app's version, and your account's ID. These reports don't include what you wrote, your location or your IP address.
@@ -42,7 +44,7 @@ If you block someone, or they block you, neither of you can see the other's post
 
 ## How we use it
 
-We use your information to run Win-Win. That means showing your posts and profile, carrying out trades, working out distances, keeping you signed in, and sending you notices about your account and trades. We also use it to keep the service secure, filter objectionable content, prevent and look into abuse, review reports, fix problems, and meet our legal obligations.
+We use your information to run Win-Win. That means showing your posts and profile, carrying out trades, working out distances, keeping you signed in, and sending you notices about your account and trades, like a notification when it's your turn. We also use it to keep the service secure, filter objectionable content, prevent and look into abuse, review reports, fix problems, and meet our legal obligations.
 
 We don't sell your information. We don't share it for advertising or use it for advertising.
 
@@ -54,6 +56,7 @@ We only share it with the services that run Win-Win for us. They handle it on ou
 - MongoDB Atlas, our database
 - Render, which runs our server, and Cloudflare, which sits in front of Render and passes requests through
 - Sentry, for crash and error reports
+- Expo, which delivers notifications through Apple and Google
 - Apple Maps and Google Maps, for maps, as described above
 
 We may also share information when the law requires it, to respond to valid legal requests, to protect someone's safety or rights, or to enforce our Terms. If Win-Win is ever sold or transferred, your information may go with it, and the new owner would have to follow this policy.
@@ -78,7 +81,7 @@ Information is sent over encrypted connections (HTTPS), access to our systems is
 
 ## Your choices
 
-You can edit your profile and posts, hide your email and phone number, turn Location Services off, block people, and delete your account at any time.
+You can edit your profile and posts, hide your email and phone number, turn Location Services or notifications off, block people, and delete your account at any time.
 
 You can also email us to ask for a copy of your information, to correct it, or to delete it. We'll get back to you within a reasonable time.
 

@@ -177,8 +177,8 @@ class Api:
     def put(self, path, as_=None, json=None):
         return self._call("put", path, as_, {} if json is None else json)
 
-    def delete(self, path, as_=None):
-        return self._call("delete", path, as_)
+    def delete(self, path, as_=None, json=None):
+        return self._call("delete", path, as_, json)
 
 
 @pytest.fixture

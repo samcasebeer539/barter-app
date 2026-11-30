@@ -98,9 +98,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 34,
   },
   queriesButton: {
-    // Grow from its own width: every button gets the same extra space, so
-    // the gap between label and count is the same on all three.
-    flexGrow: 1,
+    flex: 1,
     height: 36,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 2,
@@ -125,7 +123,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tradesButton: {
-    flexGrow: 1,
+    width: 126,
     height: 36,
     borderTopLeftRadius: 2,
     borderTopRightRadius: 2,
@@ -139,7 +137,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dealsButton: {
-    flexGrow: 1,
+    flex: 1,
     height: 36,
     borderTopLeftRadius: 2,
     borderTopRightRadius: 22,

@@ -51,3 +51,18 @@ export function showError(title: string, err: unknown) {
   reportError(err, title);
   Alert.alert(title, errorMessage(err));
 }
+
+/** Whether a request got no answer at all: offline, a dropped connection,
+ *  the app paused mid-request, or a timeout. */
+export function isConnectionError(err: unknown): boolean {
+  const e = err as { name?: unknown; status?: unknown } | null;
+  return (err instanceof ApiError || e?.name === 'ApiError') && e?.status === 0;
+}
+
+/** For loads and checks that run on their own (polling, tab refreshes):
+ *  connection blips are expected and the next check retries, so they're
+ *  not logged as errors. Anything else is. */
+export function logBackgroundError(what: string, err: unknown) {
+  if (isConnectionError(err)) return;
+  console.error(`${what}:`, err);
+}

@@ -77,3 +77,18 @@ test('showError shows a title and the friendly message', () => {
   showError("Your offer didn't go through", api('x', 0));
   expect(alert).toHaveBeenCalledWith("Your offer didn't go through", OFFLINE_MESSAGE);
 });
+
+test('background checks stay quiet about connection blips, but log real errors', () => {
+  const { logBackgroundError } = require('@/lib/errors');
+  const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+  logBackgroundError(
+    'Failed to check close games',
+    new ApiError('GET /dev/trades/close failed: Network request failed', 0),
+  );
+  logBackgroundError('Failed to check close games', new ApiError('GET /dev/trades/close timed out', 0));
+  expect(error).not.toHaveBeenCalled();
+  const crash = new ApiError('Something broke', 500);
+  logBackgroundError('Failed to check close games', crash);
+  expect(error).toHaveBeenCalledWith('Failed to check close games:', crash);
+  error.mockRestore();
+});

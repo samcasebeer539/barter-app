@@ -20,7 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from 'expo-router';
 import { onBlockChange } from '@/lib/safety';
 import { useKeyboardLift, KeyboardLiftContext } from '@/hooks/useKeyboardLift';
-import { showError } from '@/lib/errors';
+import { showError, logBackgroundError } from '@/lib/errors';
 
 const TOP_PADDING = 0;
 const BOTTOM_PADDING = 110;
@@ -90,7 +90,7 @@ export default function BarterScreen() {
         setTrades(keepIfSame(data.offers));
         setDeclined(keepIfSame(data.declined));
       })
-      .catch(err => console.error('Failed to load open tab:', err));
+      .catch(err => logBackgroundError('Failed to load open tab', err));
   }, []);
 
   // Fired by OfferDeck after a successful offer, query or rescind.
@@ -122,7 +122,7 @@ export default function BarterScreen() {
         return true;
       })
       .catch(err => {
-        console.error('Failed to load barter games:', err);
+        logBackgroundError('Failed to load barter games', err);
         return false;
       });
   }, []);
@@ -156,7 +156,7 @@ export default function BarterScreen() {
         return changed;
       })
       .catch(err => {
-        console.error('Failed to load close tab:', err);
+        logBackgroundError('Failed to load close tab', err);
         return false;
       });
   }, []);
@@ -191,7 +191,7 @@ export default function BarterScreen() {
       setCloseGames(keepIfSame(result.data));
       return true;
     } catch (err) {
-      console.error('Failed to check close games:', err);
+      logBackgroundError('Failed to check close games', err);
       return false;
     }
   }, [refreshCloseTab]);

@@ -1,0 +1,25 @@
+# The partner answers; the open tab counts both posts (the question and
+# the offer) and shows the answer under the question.
+appId: digital.samart.winwin
+---
+- runScript:
+    file: ../scripts/answer.js
+    env:
+      API: ${API}
+      TOKEN: ${TOKEN}
+- tapOn:
+    id: tab-barter
+- tapOn:
+    id: barter-tab-open
+# The OPEN tab's count: both posts (asked about, and offered on).
+- extendedWaitUntil:
+    visible:
+      id: barter-tab-open
+      text: OPEN.*02
+    timeout: 20000
+- tapOn:
+    id: deck-toggle
+    index: 0 # QUERIES
+- extendedWaitUntil:
+    visible: '${output.partnerName} answered: Yes, it works great.'
+    timeout: 20000

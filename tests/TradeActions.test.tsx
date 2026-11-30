@@ -182,3 +182,19 @@ test('rescind with nothing on top, or no deadline: just the clock, no tap', asyn
   expect(within(button('rescind')).queryByText(/DAYS|\d\d:\d\d/)).toBeNull();
   expect(button('rescind')).toBeDisabled();
 });
+
+// ── ids for the end-to-end tests (.maestro/) ─────────────────────────────────
+
+test('exactly one wheel-button and wheel-next: the row in view, named for its action', async () => {
+  await setup({ actions: config('query', 'offer') });
+  expect(screen.getAllByTestId('wheel-button')).toHaveLength(1);
+  expect(screen.getByTestId('wheel-next')).toHaveProp('accessibilityLabel', 'QUERY');
+  // Scrolled one row down: OFFER is in view.
+  let wheel: any = screen.getByTestId('wheel-next');
+  while (wheel && !wheel.props.onScroll) wheel = wheel.parent;
+  await act(async () => {
+    fireEvent.scroll(wheel, { nativeEvent: { contentOffset: { y: 54 * 3 } } });
+  });
+  expect(screen.getAllByTestId('wheel-next')).toHaveLength(1);
+  expect(screen.getByTestId('wheel-next')).toHaveProp('accessibilityLabel', 'OFFER');
+});

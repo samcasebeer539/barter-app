@@ -138,6 +138,7 @@ const TradeTurns: React.FC<TradeTurnsProps> = ({
           <TextInput
             ref={activeQueryInputRef}
             style={[styles.answerInput, { color: queryColor }]}
+            testID="query-input"
             placeholder={queryPlaceholder}
             maxLength={TEXT_LIMITS.message}
             placeholderTextColor={queryColor}

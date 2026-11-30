@@ -30,6 +30,7 @@ from routes.dev.profile_page.route import profile_page_bp
 from routes.dev.safety.route import safety_bp
 from routes.dev.account.route import account_bp
 from routes.dev.push_token.route import push_token_bp
+from routes.e2e.route import e2e_bp, enabled as e2e_enabled
 from routes.dev.trades.trade_details.accept.route import trades_detail_accept_bp
 from routes.dev.trades.trade_details.decline.route import trades_detail_decline_bp
 from routes.dev.update_user.route import update_user_bp
@@ -178,6 +179,10 @@ app.register_blueprint(profile_page_bp)
 app.register_blueprint(safety_bp)
 app.register_blueprint(account_bp)
 app.register_blueprint(push_token_bp)
+# Test-only routes for the end-to-end tests: only on a test server
+# (E2E_TOKEN set, not the prod database). See routes/e2e/route.py.
+if e2e_enabled():
+    app.register_blueprint(e2e_bp)
 
 
 

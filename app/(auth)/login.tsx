@@ -189,6 +189,7 @@ export default function HandleLogin() {
               style={styles.input}
               value={firstName}
               onChangeText={setFirstName}
+              testID="first-name"
               placeholder="First Name"
               maxLength={TEXT_LIMITS.firstName}
               placeholderTextColor={colors.ui.secondarydisabled}
@@ -199,6 +200,7 @@ export default function HandleLogin() {
               style={styles.input}
               value={lastName}
               onChangeText={setLastName}
+              testID="last-name"
               placeholder="Last Name"
               maxLength={TEXT_LIMITS.lastName}
               placeholderTextColor={colors.ui.secondarydisabled}
@@ -212,6 +214,7 @@ export default function HandleLogin() {
                   activeOpacity={0.7}
                   style={styles.signInButton}
                   onPress={finishProfile}
+                  testID="finish-profile"
                   accessibilityRole="button"
                   accessibilityLabel="Finish"
                 >
@@ -249,6 +252,7 @@ export default function HandleLogin() {
                 style={styles.input}
                 value={firstName}
                 onChangeText={setFirstName}
+                testID="first-name"
                 placeholder="First Name"
                 maxLength={TEXT_LIMITS.firstName}
                 placeholderTextColor={colors.ui.secondarydisabled}
@@ -261,6 +265,7 @@ export default function HandleLogin() {
                 style={styles.input}
                 value={lastName}
                 onChangeText={setLastName}
+                testID="last-name"
                 placeholder="Last Name"
                 maxLength={TEXT_LIMITS.lastName}
                 placeholderTextColor={colors.ui.secondarydisabled}
@@ -274,6 +279,7 @@ export default function HandleLogin() {
               onChangeText={setEmail}
               autoCapitalize="none"
               keyboardType="email-address"
+              testID="email"
               placeholder="Email"
               maxLength={TEXT_LIMITS.email}
               placeholderTextColor={colors.ui.secondarydisabled}
@@ -285,6 +291,7 @@ export default function HandleLogin() {
               value={password}
               onChangeText={setPassword}
               secureTextEntry
+              testID="password"
               placeholder="Password"
               maxLength={TEXT_LIMITS.password}
               placeholderTextColor={colors.ui.secondarydisabled}
@@ -302,6 +309,7 @@ export default function HandleLogin() {
                   activeOpacity={0.7}
                   style={styles.signInButton}
                   onPress={handleSignInPress}
+                  testID="sign-in"
                   accessibilityRole="button"
                   accessibilityLabel="Sign in"
                   accessibilityState={{ selected: !isSigningUp }}
@@ -313,6 +321,7 @@ export default function HandleLogin() {
                   activeOpacity={0.7}
                   style={styles.signUpButton}
                   onPress={handleSignUpPress}
+                  testID="sign-up"
                   accessibilityRole="button"
                   accessibilityLabel="Sign up"
                   accessibilityState={{ selected: isSigningUp }}

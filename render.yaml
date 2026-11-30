@@ -53,3 +53,44 @@ services:
         value: '2'
       - key: LOG_LEVEL
         value: INFO
+
+  # The test server for the automated end-to-end tests (docs/E2E_TESTS.md):
+  # same code, its own database (e2e), and the test-only /e2e routes
+  # (E2E_TOKEN). Free: it sleeps when idle and takes a minute to wake, which
+  # is fine for tests. No report emails or Sentry.
+  - type: web
+    name: win-win-e2e
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    region: virginia
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - backend/**
+      ignoredPaths:
+        - backend/tests/**
+        - backend/**/*.md
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: FIREBASE_CREDENTIALS_JSON
+        sync: false
+      - key: FIREBASE_STORAGE_BUCKET
+        sync: false
+      # Any long random string; the same one goes in EAS as E2E_TOKEN.
+      - key: E2E_TOKEN
+        sync: false
+      - key: MONGO_DB_NAME
+        value: e2e
+      - key: TRUSTED_PROXIES
+        value: '1'
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      - key: WEB_CONCURRENCY
+        value: '1'
+      - key: LOG_LEVEL
+        value: INFO

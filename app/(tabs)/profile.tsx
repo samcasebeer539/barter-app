@@ -467,6 +467,7 @@ export default function ProfileScreen() {
         <View style={styles.settingsButtonRow}>
           <TouchableOpacity
             style={styles.settingsButton}
+            testID="open-settings"
             accessibilityRole="button"
             accessibilityLabel="Settings"
             onPress={() => {

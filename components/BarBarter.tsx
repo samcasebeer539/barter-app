@@ -68,21 +68,29 @@ export default function OffersTradesDealsBar({
 
   return (
     <View style={styles.topBarContainer}>
-      <TouchableOpacity style={[styles.queriesButton, { width: sideWidth }]} onPress={handleOffers}>
+      <TouchableOpacity
+        testID="barter-tab-open"
+        style={[styles.queriesButton, { width: sideWidth }]}
+        onPress={handleOffers}
+      >
         <Text style={[styles.buttonText, { color: active === 'open' ? '#fff' : colors.ui.secondarydisabled }]}>
           OPEN
         </Text>
         {count('open')}
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.tradesButton} onPress={handleTrades}>
+      <TouchableOpacity testID="barter-tab-barter" style={styles.tradesButton} onPress={handleTrades}>
         <Text style={[styles.buttonText, { color: active === 'barter' ? '#fff' : colors.ui.secondarydisabled }]}>
           BARTER
         </Text>
         {count('barter')}
       </TouchableOpacity>
 
-      <TouchableOpacity style={[styles.dealsButton, { width: sideWidth }]} onPress={handleDeals}>
+      <TouchableOpacity
+        testID="barter-tab-close"
+        style={[styles.dealsButton, { width: sideWidth }]}
+        onPress={handleDeals}
+      >
         <Text style={[styles.buttonText, { color: active === 'close' ? '#fff' : colors.ui.secondarydisabled }]}>
           CLOSE
         </Text>

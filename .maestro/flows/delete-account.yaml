@@ -1,0 +1,26 @@
+# Delete the account from Settings; back to the sign-in screen.
+appId: digital.samart.winwin
+---
+- tapOn:
+    id: tab-profile
+- tapOn:
+    id: open-settings
+- scrollUntilVisible:
+    element:
+      id: delete-account-row
+- tapOn:
+    id: delete-account-row
+- scrollUntilVisible:
+    element:
+      id: delete-account
+- tapOn:
+    id: delete-account
+# The confirmation's button (the row above it says the same).
+- tapOn:
+    text: Delete Account
+    below:
+      text: Delete your account\?
+- extendedWaitUntil:
+    visible:
+      id: sign-in
+    timeout: 30000

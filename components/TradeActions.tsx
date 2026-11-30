@@ -285,6 +285,8 @@ const TradeUI: React.FC<TradeUIProps> = ({
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const isScrollingRef = useRef(false);
   const [currentActionIndex, setCurrentActionIndex] = useState(0);
+  // The row in view (the wheel holds every action ten times over).
+  const [shownRow, setShownRow] = useState(actions.length);
   const currentOffsetRef = useRef(ITEM_HEIGHT * actions.length);
 
   // Brief tactile fill on tap (held for PLAY_FILL_HOLD_MS) — purely a
@@ -364,6 +366,7 @@ const TradeUI: React.FC<TradeUIProps> = ({
 
   useEffect(() => {
     setCurrentActionIndex(0);
+    setShownRow(actions.length);
     const t = setTimeout(
       () => scrollViewRef.current?.scrollTo({ y: ITEM_HEIGHT * actions.length, animated: false }),
       INITIAL_SCROLL_DELAY,
@@ -381,6 +384,8 @@ const TradeUI: React.FC<TradeUIProps> = ({
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const offsetY = event.nativeEvent.contentOffset.y;
     currentOffsetRef.current = offsetY;
+    const row = Math.round(offsetY / ITEM_HEIGHT);
+    if (row !== shownRow) setShownRow(row);
     const itemIndex = calculateItemIndex(offsetY);
     if (itemIndex !== currentActionIndex) {
       setCurrentActionIndex(itemIndex);
@@ -396,20 +401,24 @@ const TradeUI: React.FC<TradeUIProps> = ({
       const newOffset = offsetY + contentHeight * 5;
       scrollViewRef.current?.scrollTo({ y: newOffset, animated: false });
       setCurrentActionIndex(calculateItemIndex(newOffset));
+      setShownRow(Math.round(newOffset / ITEM_HEIGHT));
     } else if (offsetY >= contentHeight * 8) {
       const newOffset = offsetY - contentHeight * 5;
       scrollViewRef.current?.scrollTo({ y: newOffset, animated: false });
       setCurrentActionIndex(calculateItemIndex(newOffset));
+      setShownRow(Math.round(newOffset / ITEM_HEIGHT));
     }
     isScrollingRef.current = false;
   };
 
-  const renderActionButton = (action: TradeActionConfig, active: boolean) => {
+  const renderActionButton = (action: TradeActionConfig, active: boolean, isShownRow = false) => {
     if (!action.hasButtons) return null;
     const color = currentAction?.color;
     const disabled = !active;
     const isArmed = action.actionType === activeActionType;
-    const testID = `action-${action.actionType}`;
+    // The wheel repeats every action; only the row actually showing gets
+    // the end-to-end tests' id (.maestro/), so there's exactly one.
+    const testID = isShownRow ? 'wheel-button' : `action-${action.actionType}`;
     // Screen-reader name: the action's own word, e.g. "Barter".
     const label = action.text.charAt(0) + action.text.slice(1).toLowerCase();
 
@@ -638,10 +647,15 @@ const TradeUI: React.FC<TradeUIProps> = ({
           >
             {infiniteActions.map((action, index) => {
               const active = isInTopSpot(index);
+              const isShownRow = index === shownRow;
               return (
                 <View key={index} style={styles.tradeLine}>
-                  {renderActionButton(action, active)}
-                  <TouchableOpacity onPress={handleActionTextPress}>
+                  {renderActionButton(action, active, isShownRow)}
+                  <TouchableOpacity
+                    onPress={handleActionTextPress}
+                    testID={isShownRow ? 'wheel-next' : undefined}
+                    accessibilityLabel={isShownRow ? action.text : undefined}
+                  >
                     <Text style={[styles.tradeLineText, { color: action.color }]}>{action.text}</Text>
                   </TouchableOpacity>
                 </View>

@@ -1,0 +1,25 @@
+# Make an offer on the partner's lamp from the feed: OFFER picks the post
+# on top, then send.
+appId: digital.samart.winwin
+---
+- runFlow:
+    file: find-post.yaml
+    env:
+      TITLE: ${output.lamp}
+- repeat:
+    while:
+      notVisible:
+        id: wheel-next
+        text: OFFER
+    times: 6
+    commands:
+      - tapOn:
+          id: wheel-next
+- tapOn:
+    id: wheel-button
+- tapOn:
+    id: confirm-arrow
+- extendedWaitUntil:
+    visible: You sent offer on ${output.lamp}
+    timeout: 20000
+- tapOn: Close

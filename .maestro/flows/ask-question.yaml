@@ -1,0 +1,28 @@
+# Ask about the partner's guitar from the feed: QUERY on the wheel, type,
+# send; the line names the item.
+appId: digital.samart.winwin
+---
+- runFlow:
+    file: find-post.yaml
+    env:
+      TITLE: ${output.guitar}
+- repeat:
+    while:
+      notVisible:
+        id: wheel-next
+        text: QUERY
+    times: 6
+    commands:
+      - tapOn:
+          id: wheel-next
+- tapOn:
+    id: wheel-button
+- tapOn:
+    id: query-input
+- inputText: Does it stay in tune?
+- tapOn:
+    id: confirm-arrow
+- extendedWaitUntil:
+    visible: You asked about ${output.guitar}.*
+    timeout: 20000
+- tapOn: Close

@@ -96,6 +96,18 @@ test('saving sends the edited post and leaves edit mode', async () => {
   expect(onExitEdit).toHaveBeenCalled();
 });
 
+test('a post the server refuses (e.g. its language) stays in edit mode with what you typed', async () => {
+  const onSave = jest.fn(async () => false),
+    onExitEdit = jest.fn();
+  await edit({ ...newPost, photos: photos(1) }, { onSave, onExitEdit });
+  await fireEvent.changeText(screen.getByPlaceholderText('Item title'), 'Rude title');
+  await fireEvent.press(screen.getByTestId('post-save'));
+  expect(onSave).toHaveBeenCalled();
+  expect(onExitEdit).not.toHaveBeenCalled();
+  expect(screen.getByPlaceholderText('Item title').props.value).toBe('Rude title');
+  expect(screen.getByTestId('post-save')).toBeEnabled(); // can fix it and try again
+});
+
 test('cancelling a brand-new post throws it away', async () => {
   const onDiscard = jest.fn(),
     onSave = jest.fn();

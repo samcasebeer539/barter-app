@@ -244,10 +244,12 @@ test('a post that fails to save says why', async () => {
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await open();
+  let saved: boolean | undefined;
   await act(async () => {
-    await deck('mine').onSavePost({ ...myPosts[0], name: 'Desk lamp' });
+    saved = await deck('mine').onSavePost({ ...myPosts[0], name: 'Desk lamp' });
   });
   expect(alert).toHaveBeenCalledWith("Couldn't save your post", "This item is in an active trade and can't be edited");
+  expect(saved).toBe(false); // so the card stays in edit mode
 });
 
 // ── no swiping while editing ─────────────────────────────────────────────────

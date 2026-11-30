@@ -407,8 +407,10 @@ export default function ProfileDeck({
   const topSecondaryCardIsSelected =
     topSecondaryPostIndex !== null && trade.selectedPosts.includes(topSecondaryPostIndex);
 
+  // True once saved. On failure (e.g. language the server refuses) the card
+  // stays in edit mode with what you typed, so you can fix it.
   const handleSavePost = useCallback(
-    async (updated: Post) => {
+    async (updated: Post): Promise<boolean> => {
       try {
         let newPosts: Post[];
         if (!updated._id) {
@@ -419,8 +421,10 @@ export default function ProfileDeck({
           newPosts = posts.map(p => (p._id === updated._id ? updated : p));
         }
         onPostsChange?.(newPosts);
+        return true;
       } catch (err) {
         showError("Couldn't save your post", err);
+        return false;
       }
     },
     [posts, onPostsChange, topPrimaryPostIndex],

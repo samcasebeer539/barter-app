@@ -25,7 +25,8 @@ interface PostCardProps {
   selectColor?: string;
   isUser?: boolean;
   isEditable?: boolean;
-  onSave?: (updated: Post) => void;
+  /** Resolves false if saving failed: the card then stays in edit mode. */
+  onSave?: (updated: Post) => Promise<boolean> | void;
   onExitEdit?: () => void;
   onEnterEdit?: () => void;
   /** Remove this post entirely (cancelling a new, incomplete post). */
@@ -104,10 +105,18 @@ const PostCard: React.FC<PostCardProps> = ({
   };
 
   // A post needs a title and at least one photo before it can be saved.
-  const canSave = draft.name.trim().length > 0 && draft.photos.length > 0;
-  const handleSave = () => {
+  const [saving, setSaving] = useState(false);
+  const canSave = draft.name.trim().length > 0 && draft.photos.length > 0 && !saving;
+  const handleSave = async () => {
     if (!canSave) return;
-    onSave?.({ ...post, ...draft });
+    setSaving(true);
+    try {
+      // Leave edit mode only once it's saved, so a refused post keeps what
+      // you typed instead of leaving a blank card.
+      if ((await onSave?.({ ...post, ...draft })) === false) return;
+    } finally {
+      setSaving(false);
+    }
     onExitEdit?.();
   };
   // Cancelling a post that was never saved removes it. Posts that existed

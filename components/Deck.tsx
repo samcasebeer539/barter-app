@@ -43,7 +43,7 @@ interface DeckProps {
   onExitPostEdit?: () => void;
   onEnterPostEdit?: () => void;
   onSaveUser?: (updated: User) => void;
-  onSavePost?: (updated: Post) => void;
+  onSavePost?: (updated: Post) => Promise<boolean> | void;
   /** Remove a post entirely (cancelling a new, incomplete post). */
   onDiscardPost?: (postIndex: number) => void;
   jumpToken?: number;
@@ -105,7 +105,7 @@ interface CardSlotProps {
   onExitPostEdit?: () => void;
   onEnterPostEdit?: () => void;
   onSaveUser?: (u: User) => void;
-  onSavePost?: (updated: Post) => void;
+  onSavePost?: (updated: Post) => Promise<boolean> | void;
   onDiscardPost?: (postIndex: number) => void;
   onConfirmLocations?: (locations: Locations[]) => void;
   /** Your location card: naming a new location started (true) or ended (false). */

@@ -1,7 +1,6 @@
 // components/TradeActions.tsx: the action wheel every deck uses. Which
 // buttons can be tapped, what they show, and the confirm arrow.
 import React from 'react';
-import { Text } from 'react-native';
 import { render, screen, fireEvent, within, act } from '@testing-library/react-native';
 
 // Icons render as text ("icon:circle") so tests can see which one shows.
@@ -41,7 +40,9 @@ async function setup(props: Partial<React.ComponentProps<typeof TradeActions>> =
 // the live one.
 const button = (type: string) => screen.getAllByTestId(`action-${type}`)[0];
 const icons = (type: string) =>
-  within(button(type)).queryAllByText(/^icon:/).map(n => (n.props.children as string).slice(5));
+  within(button(type))
+    .queryAllByText(/^icon:/)
+    .map(n => (n.props.children as string).slice(5));
 
 afterEach(() => jest.useRealTimers());
 
@@ -115,7 +116,7 @@ test('add / subtract: plus / minus icons, blocked when the top card is not a pos
 
 test('only the action on top of the wheel can be tapped', async () => {
   const h = await setup({ actions: config('query', 'stall') });
-  await fireEvent.press(button('stall'));  // stall is second: not on top
+  await fireEvent.press(button('stall')); // stall is second: not on top
   expect(h.onActionSelected).not.toHaveBeenCalled();
 });
 
@@ -141,7 +142,9 @@ test("decline counts down to the server's turn deadline", async () => {
   jest.useFakeTimers({ now: new Date('2026-11-27T12:00:00Z') });
   await setup({ actions: config('decline'), turnDeadline: '2026-11-27T13:30:05Z' });
   expect(within(button('decline')).getByText('01:30:05')).toBeTruthy();
-  await act(async () => { jest.advanceTimersByTime(5000); });
+  await act(async () => {
+    jest.advanceTimersByTime(5000);
+  });
   expect(within(button('decline')).getByText('01:30:00')).toBeTruthy();
 });
 
@@ -149,4 +152,33 @@ test('wait shows just the clock when there is no turn clock (agreed deals)', asy
   await setup({ actions: config('wait'), noTurnClock: true });
   expect(within(button('wait')).queryByText(/\d\d:\d\d:\d\d/)).toBeNull();
   expect(icons('wait')).toEqual(['clock']);
+});
+
+// ── RESCIND ──────────────────────────────────────────────────────────────────
+
+test('rescind: no count, counts down in days to when the offer on top runs out', async () => {
+  jest.useFakeTimers({ now: new Date('2026-11-27T12:00:00Z') });
+  const h = await setup({ actions: config('rescind'), rescindDeadline: '2027-02-25T12:00:00Z', selectedCount: 1 });
+  expect(within(button('rescind')).getByText('90 DAYS')).toBeTruthy();
+  expect(within(button('rescind')).queryByText('01')).toBeNull(); // no count
+  await fireEvent.press(button('rescind'));
+  expect(h.onActionSelected).toHaveBeenCalledWith({ actionType: 'rescind', subAction: 'write' });
+});
+
+test('rescind: armed on the offer on top it fills; under 3 days left it shows hours', async () => {
+  jest.useFakeTimers({ now: new Date('2026-11-27T12:00:00Z') });
+  await setup({
+    actions: config('rescind'),
+    activeActionType: 'rescind',
+    topCardIsSelected: true,
+    rescindDeadline: '2026-11-29T13:30:05Z',
+  });
+  expect(within(button('rescind')).getByText('49:30:05')).toBeTruthy();
+  expect(button('rescind').props.accessibilityState).toMatchObject({ selected: true });
+});
+
+test('rescind with nothing on top, or no deadline: just the clock, no tap', async () => {
+  await setup({ actions: config('rescind'), blockedActionTypes: ['rescind'], rescindDeadline: '2027-02-25T12:00:00Z' });
+  expect(within(button('rescind')).queryByText(/DAYS|\d\d:\d\d/)).toBeNull();
+  expect(button('rescind')).toBeDisabled();
 });

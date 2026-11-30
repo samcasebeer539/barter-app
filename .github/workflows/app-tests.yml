@@ -1,4 +1,4 @@
-# Type-checks the app and runs its Jest tests (tests/) on every push and
+# Lints and type-checks the app and runs its Jest tests (tests/) on every push and
 # pull request that touches app code. Firebase and the server are mocked, so no secrets or
 # .env are needed.
 name: App tests
@@ -6,12 +6,12 @@ name: App tests
 on:
   push:
     paths-ignore:
-      - "backend/**"
-      - "**.md"
+      - 'backend/**'
+      - '**.md'
   pull_request:
     paths-ignore:
-      - "backend/**"
-      - "**.md"
+      - 'backend/**'
+      - '**.md'
   workflow_dispatch:
 
 jobs:
@@ -26,6 +26,10 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Formatting (Prettier; fix with npm run format)
+        run: npm run format:check
+      - name: Lint (ESLint, no warnings allowed)
+        run: npm run lint
       - name: Type-check
         run: npx tsc --noEmit
       - name: Run tests

@@ -1,13 +1,15 @@
+from datetime import datetime, timezone
+
 from pymongo.errors import DuplicateKeyError
 from flask import jsonify, request, Blueprint
-import traceback
-from firebase_admin import auth as firebase_auth
 from backend import user_data_collection
-from helpers import current_user, current_token, text_too_long, pass_through_errors
+from helpers import server_error, current_user, current_token, text_too_long, pass_through_errors, TERMS_VERSION
+from rate_limits import limiter, SIGN_UP, by_ip
 
 create_user_bp = Blueprint('create_user', __name__)
 
 @create_user_bp.route('/dev/create_user', methods=['POST'])
+@limiter.limit(SIGN_UP, key_func=by_ip)
 def create_user():
     try:
         decoded_token = current_token()
@@ -15,13 +17,19 @@ def create_user():
             return jsonify({"error": "Missing token"}), 401
         uid = decoded_token['uid']
         email = decoded_token['email']
-        
+
         data = request.json or {}
         first_name = (data.get("firstName") or "").strip()
         last_name = (data.get("lastName") or "").strip()
 
         if not first_name or not last_name:
             return jsonify({"error": "Missing name fields"}), 400
+        # Agreeing to the current Terms and Privacy Policy (and confirming
+        # you're 18 or older) is part of signing up. When and to which
+        # version is kept with the account.
+        accepted = data.get("acceptedTermsVersion")
+        if not isinstance(accepted, int) or isinstance(accepted, bool) or accepted < TERMS_VERSION:
+            return jsonify({"error": "Please confirm you're 18 or older and agree to the Terms and Privacy Policy"}), 400
         err = text_too_long({"first_name": first_name, "last_name": last_name})
         if err: return err
 
@@ -42,6 +50,8 @@ def create_user():
             "location": None,
             "email_visible": False,
             "phone_visible": False,
+            "terms_version": TERMS_VERSION,
+            "terms_accepted_at": datetime.now(timezone.utc),
         }
 
         try:
@@ -53,6 +63,5 @@ def create_user():
         return jsonify({"message": "User created", "User": new_user_data}), 201
     except pass_through_errors():
         raise
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()

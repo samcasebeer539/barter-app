@@ -38,3 +38,24 @@ jest.mock('react-native-reanimated', () => {
     reset: () => {},
   });
 }
+
+// Sentry's native side isn't there in tests; reporting is off anyway (no
+// EXPO_PUBLIC_SENTRY_DSN). tests/monitoring.test.ts checks it with a DSN.
+jest.mock('@sentry/react-native', () => ({
+  init: jest.fn(),
+  setUser: jest.fn(),
+  captureException: jest.fn(),
+  wrap: (component: unknown) => component,
+}));
+
+// Push notifications (lib/push.ts) need the native module. Tests that care
+// override these (see tests/push.test.ts).
+jest.mock('expo-notifications', () => ({
+  setNotificationHandler: jest.fn(),
+  getPermissionsAsync: jest.fn(async () => ({ status: 'undetermined', canAskAgain: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ status: 'denied', canAskAgain: false })),
+  getExpoPushTokenAsync: jest.fn(async () => ({ data: 'ExponentPushToken[test]' })),
+  setNotificationChannelAsync: jest.fn(async () => null),
+  useLastNotificationResponse: jest.fn(() => null),
+  AndroidImportance: { DEFAULT: 3 },
+}));

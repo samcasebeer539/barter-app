@@ -1,8 +1,7 @@
 from bson.objectid import ObjectId
 from flask import jsonify, request, Blueprint
-import traceback
 from backend import user_data_collection, posts_collection
-from helpers import (get_uid_from_request, current_user, text_too_long, bad_post_fields, pass_through_errors,
+from helpers import (server_error, get_uid_from_request, current_user, text_too_long, bad_post_fields, pass_through_errors,
                      storage_path, post_photo_prefix, delete_storage_files)
 from models.game import Game
 
@@ -51,9 +50,8 @@ def update_post(post_id):
 
         raise
 
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()
 
 @posts_post_id_bp.route('/dev/posts/<post_id>', methods=['DELETE'])
 def delete_post(post_id):
@@ -89,6 +87,5 @@ def delete_post(post_id):
 
         raise
 
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()

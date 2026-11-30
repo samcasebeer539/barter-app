@@ -1,8 +1,7 @@
 from bson.objectid import ObjectId
 from flask import jsonify, Blueprint
-import traceback
 from backend import user_data_collection
-from helpers import get_uid_from_request, pass_through_errors, blocked_ids_for, current_user
+from helpers import server_error, get_uid_from_request, pass_through_errors, blocked_ids_for, current_user
 
 locations_userid_bp = Blueprint('locations_userid', __name__)
 
@@ -29,6 +28,5 @@ def get_user_locations(user_id):
 
         raise
 
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()

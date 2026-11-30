@@ -1,7 +1,6 @@
 """What the barter page's tabs list, and smaller route edge cases."""
 from datetime import datetime, timezone
 
-from bson import ObjectId
 
 OLD = datetime(2020, 1, 1, tzinfo=timezone.utc)
 
@@ -66,21 +65,23 @@ def test_overdue_games_are_declined_when_any_list_loads(api, user, post, game, p
     assert phase_of(in_barter) == phase_of(in_close) == "declined"
 
     other = game(alice, bob, post(bob), phase="barter", turn_started_at=OLD)
-    api.get(f"/dev/trades/trade_details/get_trade?gameId={other}", as_="alice")
+    api.get("/dev/trades/open_tab", as_="alice")
     assert phase_of(other) == "declined"
 
 
-def test_history_route(api, user, post, game, turn):
+def test_close_tab_history(api, user, post, game, turn):
     alice, bob = user("alice"), user("bob")
-    assert api.get("/dev/trades/history?status=other", as_="alice")[0] == 400
+    assert "completed" not in api.get("/dev/trades/close_tab", as_="alice")[1]   # only with ?history=1
     done = game(alice, bob, post(bob), phase="completed")
     # Declined before barter isn't a DECLINED TRADE; after barter it is.
     early = game(alice, bob, post(bob), phase="declined")
     late = game(alice, bob, post(bob), phase="declined")
     turn(late, "barter", bob)
-    assert [g["gameId"] for g in api.get("/dev/trades/history?status=completed", as_="alice")[1]] == [str(done)]
-    assert [g["gameId"] for g in api.get("/dev/trades/history?status=declined", as_="alice")[1]] == [str(late)]
-    assert str(early) not in str(api.get("/dev/trades/close_tab?history=1", as_="alice")[1]["declined"])
+    tab = api.get("/dev/trades/close_tab?history=1", as_="alice")[1]
+    assert [g["gameId"] for g in tab["completed"]] == [str(done)]
+    assert [g["gameId"] for g in tab["declined"]] == [str(late)]
+    assert str(early) not in str(tab["declined"])
+    assert tab["counts"] == {"completed": 1, "declined": 1}
 
 
 def test_close_list_is_204_when_unchanged(api, user, post, game):
@@ -91,15 +92,6 @@ def test_close_list_is_204_when_unchanged(api, user, post, game):
     assert api.get("/dev/trades/close", as_="alice", headers={"X-Known-Version": version})[0] == 204
     api.post("/dev/trades/where", as_="alice", json={"gameId": str(gid), "locationId": "alice-loc"})
     assert api.get("/dev/trades/close", as_="alice", headers={"X-Known-Version": version})[0] == 200
-
-
-def test_get_trade_returns_the_turn_log(api, user, post, game, turn):
-    alice, bob = user("alice"), user("bob")
-    gid = game(alice, bob, post(bob), phase="barter", turn=alice)
-    turn(gid, "offer", alice), turn(gid, "barter", bob)
-    status, body = api.get(f"/dev/trades/trade_details/get_trade?gameId={gid}", as_="bob")
-    assert status == 200 and [t["type"] for t in body["turns"]] == ["offer", "barter"]
-    assert body["turn_deadline"] is not None
 
 
 def test_deleting_a_post_cleans_up_its_photos(api, user, post, db):

@@ -1,12 +1,12 @@
 from datetime import datetime, timezone
 from flask import jsonify, request, Blueprint
-import traceback
 from backend import user_data_collection, posts_collection
 from bson import ObjectId
 from bson.errors import InvalidId
 from pymongo.errors import DuplicateKeyError
-from helpers import get_uid_from_request, serialize_post, current_user, text_too_long, bad_post_fields, MAX_POSTS, pass_through_errors
+from helpers import server_error, get_uid_from_request, serialize_post, current_user, text_too_long, bad_post_fields, MAX_POSTS, pass_through_errors
 from models.game import Game
+from rate_limits import limiter, NEW_POSTS
 
 posts_bp = Blueprint('posts', __name__)
 
@@ -26,11 +26,11 @@ def get_posts():
 
         raise
 
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()
 
 @posts_bp.route('/dev/posts', methods=['POST'])
+@limiter.limit(NEW_POSTS)
 def create_post():
     try:
         uid, err = get_uid_from_request()
@@ -53,7 +53,9 @@ def create_post():
             or bad_post_fields(data, uid, post_id)
         if err: return err
 
-        if posts_collection.count_documents({"user_id": user["_id"]}) >= MAX_POSTS:
+        # Posts from completed trades stay on your profile but don't count.
+        completed = Game.completed_post_ids_for(user["_id"])
+        if posts_collection.count_documents({"user_id": user["_id"], "_id": {"$nin": list(completed)}}) >= MAX_POSTS:
             return jsonify({"error": f"You can have up to {MAX_POSTS} posts"}), 400
 
         new_post = {
@@ -85,15 +87,19 @@ def create_post():
 
         raise
 
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()
 
 
 def my_posts_for(user):
-    """Your posts as GET /dev/posts sends them. Posts in an active trade are
-    locked (not editable)."""
+    """Your posts as GET /dev/posts sends them. in_trade: locked (in an
+    active or completed trade, so not editable). traded: went in a
+    completed trade (stays on your profile, marked as traded)."""
     user_id = user["_id"]
     posts = list(posts_collection.find({"user_id": user_id}))
     locked = Game.locked_post_ids_for(user_id)
-    return [{**serialize_post(p), "in_trade": p["_id"] in locked} for p in posts]
+    completed = Game.completed_post_ids_for(user_id)
+    return [
+        {**serialize_post(p), "in_trade": p["_id"] in locked, "traded": p["_id"] in completed}
+        for p in posts
+    ]

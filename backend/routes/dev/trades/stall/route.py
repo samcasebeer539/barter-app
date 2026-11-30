@@ -1,7 +1,6 @@
 from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
 from bson import ObjectId
-from backend import user_data_collection, trades_collection
 from helpers import get_uid_from_request, current_user
 from models.game import Game, NotYourTurnError
 
@@ -46,9 +45,7 @@ def stall_trade():
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
-    game.save()
-
-    trades_collection.insert_one({
+    game.save_move({
         "game_id": game._id,
         "type": "stall",
         "actor_id": user["_id"],

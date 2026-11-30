@@ -1,0 +1,55 @@
+# Render Blueprint: the Win-Win server as one always-on web service.
+# In Render: New > Blueprint, pick this repo. See docs/DEPLOY.md.
+services:
+  - type: web
+    name: win-win-server
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # $7/month: 512 MB, always on (the free plan sleeps after 15 minutes).
+    plan: 0.5c-512mb
+    # Next to the Atlas cluster (AWS us-east-1, N. Virginia): each request
+    # makes several database round trips, so the server sits with the
+    # database. Can't be changed after the service is created.
+    region: virginia
+    healthCheckPath: /health
+    # Only deploy commits whose CI checks passed.
+    autoDeployTrigger: checksPass
+    # Only server changes trigger a deploy.
+    buildFilter:
+      paths:
+        - backend/**
+      ignoredPaths:
+        - backend/tests/**
+        - backend/**/*.md
+    envVars:
+      # Asked for when you create the Blueprint (secrets aren't in the repo).
+      - key: MONGO_URI
+        sync: false
+      - key: FIREBASE_CREDENTIALS_JSON
+        sync: false
+      - key: FIREBASE_STORAGE_BUCKET
+        sync: false
+      # Sentry error reporting (optional): the server project's DSN.
+      - key: SENTRY_DSN
+        sync: false
+      # Report emails (docs/DEPLOY.md): the support Gmail address and its
+      # app password. Reports are still saved without them, just not emailed.
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      # Fixed settings.
+      - key: MONGO_DB_NAME
+        value: prod
+      - key: TRUSTED_PROXIES
+        value: '1'
+      # Render sits behind Cloudflare, which puts the visitor's real address
+      # here (X-Forwarded-For's last entry is Cloudflare's own server).
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      - key: WEB_CONCURRENCY
+        value: '2'
+      - key: LOG_LEVEL
+        value: INFO

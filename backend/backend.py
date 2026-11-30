@@ -2,6 +2,7 @@ from pymongo.mongo_client import MongoClient
 from pymongo.server_api import ServerApi
 from pymongo.errors import PyMongoError
 
+import json
 import os
 from dotenv import load_dotenv
 from urllib.parse import quote_plus
@@ -20,9 +21,21 @@ def require_env(name):
         raise RuntimeError(f"Missing {name}. Add it to backend/.env")
     return value
 
-# Get firebase details
+# Settings come from environment variables: backend/.env on your computer,
+# the host's settings in production (see docs/DEPLOY.md).
 
-cred = credentials.Certificate(os.path.join(BASE_DIR, "..", "firebase-adminsdk.json"))
+# Firebase: the service account key, as a file (FIREBASE_CREDENTIALS, a
+# path; firebase-adminsdk.json at the repo root by default) or, for hosts
+# that only take text settings, its contents (FIREBASE_CREDENTIALS_JSON).
+def _firebase_credentials():
+    raw = os.getenv("FIREBASE_CREDENTIALS_JSON")
+    if raw:
+        return credentials.Certificate(json.loads(raw))
+    path = os.getenv("FIREBASE_CREDENTIALS") or os.path.join(BASE_DIR, "..", "firebase-adminsdk.json")
+    return credentials.Certificate(path)
+
+
+cred = _firebase_credentials()
 
 try:
     firebase_admin.get_app()
@@ -32,9 +45,13 @@ except ValueError:
 
 # Get MongoDB details
 
-DATABASE_USER = quote_plus(require_env("MONGO_DATABASE_USER"))
-DATABASE_PASSWORD = quote_plus(require_env("MONGO_DATABASE_PASSWORD"))
-uri = f"mongodb+srv://{DATABASE_USER}:{DATABASE_PASSWORD}@win-win.exml6ay.mongodb.net/?appName=Win-Win"
+# MONGO_URI (the whole connection string), or the user and password for
+# the Win-Win Atlas cluster.
+uri = os.getenv("MONGO_URI")
+if not uri:
+    DATABASE_USER = quote_plus(require_env("MONGO_DATABASE_USER"))
+    DATABASE_PASSWORD = quote_plus(require_env("MONGO_DATABASE_PASSWORD"))
+    uri = f"mongodb+srv://{DATABASE_USER}:{DATABASE_PASSWORD}@win-win.exml6ay.mongodb.net/?appName=Win-Win"
 
 client = MongoClient(uri, server_api=ServerApi('1'), serverSelectionTimeoutMS=10000)
 
@@ -45,7 +62,9 @@ except PyMongoError as err:
         "Could not reach Mongo Atlas. Please check your internet connection, that your current IP is allowed under Atlas > Network Access, and the credentials are accurate in backend/.env"
     ) from err
 
-db = client.dev
+# Which database in the cluster: "dev" unless MONGO_DB_NAME says otherwise
+# (use a separate one, e.g. "prod", for real users).
+db = client[os.getenv("MONGO_DB_NAME", "dev")]
 user_data_collection = db.user_data
 posts_collection = db.posts
 trades_collection = db.trades
@@ -54,5 +73,5 @@ games_collection = db.games
 reports_collection = db.reports
 
 # All indexes live in db_indexes.py (the tests build the same ones).
-from db_indexes import create_indexes
+from db_indexes import create_indexes  # noqa: E402  (needs `db` above)
 create_indexes(db)

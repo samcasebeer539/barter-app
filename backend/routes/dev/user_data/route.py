@@ -1,8 +1,5 @@
-from flask import jsonify, request, Blueprint
-import traceback
-from firebase_admin import auth as firebase_auth
-from backend import user_data_collection
-from helpers import current_user, get_uid_from_request, pass_through_errors
+from flask import jsonify, Blueprint
+from helpers import server_error, current_user, get_uid_from_request, pass_through_errors
 
 user_data_bp = Blueprint('user_data', __name__)
 
@@ -13,23 +10,25 @@ def get_user_data():
         if err: return err
 
         existing_user = current_user()
+        # Signed in, but no profile yet (sign-up's second step never ran, or
+        # a new database): the app asks for a name and calls create_user.
         if not existing_user:
-            return jsonify({"message": "No user found"}), 400
-        
+            return jsonify({"error": "No profile yet", "noProfile": True}), 404
+
         return jsonify(own_user_json(existing_user)), 200
 
     except pass_through_errors():
 
         raise
 
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()
 
 
 def own_user_json(user):
     """Your own user record as GET /dev/user_data sends it."""
     out = dict(user)
+    out.pop("push_tokens", None)  # the server's business, not the app's
     out["_id"] = str(out["_id"])
     out["posts"] = [str(p) for p in out.get("posts", [])]
     # Ids of people you've blocked (ObjectIds can't be sent as JSON as is).

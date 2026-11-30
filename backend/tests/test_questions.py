@@ -9,17 +9,16 @@ def queries_tab(api, who):
 
 
 def test_asking_about_a_post_from_the_feed(api, user, post, db, phase_of):
-    alice, bob = user("alice"), user("bob")
+    _alice, bob = user("alice"), user("bob")
     lamp = post(bob, "Lamp")
     status, body = api.post("/dev/trades/query", as_="alice", json={"targetPostId": str(lamp), "message": "Size?"})
     assert status == 201
     gid = ObjectId(body["gameId"])
     assert phase_of(gid) == "open"  # a question alone doesn't make an offer
 
-    # Alice sees it in her QUERIES (both in the open tab and GET /dev/trades/query);
-    # Bob sees it waiting for an answer.
+    # Alice sees it in her QUERIES (the open tab); Bob sees it waiting for an answer.
     assert [q["post"]["post_title"] for q in queries_tab(api, "alice")] == ["Lamp"]
-    assert [q["messages"][0]["message"] for q in api.get("/dev/trades/query", as_="alice")[1]] == ["Size?"]
+    assert [q["messages"][0]["message"] for q in queries_tab(api, "alice")] == ["Size?"]
     assert [q["question"] for q in api.get("/dev/trades/incoming_queries", as_="bob")[1]] == ["Size?"]
 
     # Asking again about the same post stays in the same game.

@@ -1,20 +1,6 @@
-from flask import Blueprint, jsonify
-from backend import user_data_collection, trades_collection, posts_collection, games_collection
-from helpers import get_uid_from_request, serialize_post, serialize_trade, current_user, game_histories
-
-trades_open_bp = Blueprint("trades_open", __name__)
-
-@trades_open_bp.route("/dev/trades/open", methods=["GET"])
-def get_open_trades():
-    uid, err = get_uid_from_request()
-    if err:
-        return err
-
-    user = current_user()
-    if not user:
-        return jsonify({"error": "User not found"}), 404
-    return jsonify(open_offers_for(user)), 200
-
+from models.game import Game, iso_utc
+from backend import trades_collection, posts_collection, games_collection
+from helpers import serialize_post, serialize_trade, game_histories
 
 def open_offers_for(user):
     """OFFERS deck: your offers still waiting on the other player."""
@@ -42,6 +28,8 @@ def open_offers_for(user):
     for t in trades:
         post = posts.get(t.get("target_post_id"))
         item = serialize_trade(t)
+        # When the offer runs out and is taken back by itself (the RESCIND timer).
+        item["expiresAt"] = iso_utc(Game.offer_expires_at(t))
         if post:
             item["post"] = serialize_post(post)
         item.update(histories.get(t["game_id"], {}))

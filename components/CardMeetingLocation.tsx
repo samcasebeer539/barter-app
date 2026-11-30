@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { View, StyleSheet, Dimensions, Text, TouchableOpacity, TextInput } from 'react-native';
 import MapView, { Marker, MapPressEvent } from 'react-native-maps';
 import { FontAwesome6 } from '@expo/vector-icons';
-import { Locations, LocationEntry } from '@/types/index';
+import { Locations } from '@/types/index';
 import { useKeyboardLiftField } from '@/hooks/useKeyboardLift';
 import { useUserRegion } from '@/hooks/useUserRegion';
 import { TEXT_LIMITS } from '@/config/textLimits';
@@ -22,8 +22,10 @@ const initialRegion = {
 function regionForLocations(locs: { latitude: number; longitude: number }[]) {
   const lats = locs.map(l => l.latitude);
   const lons = locs.map(l => l.longitude);
-  const minLat = Math.min(...lats), maxLat = Math.max(...lats);
-  const minLon = Math.min(...lons), maxLon = Math.max(...lons);
+  const minLat = Math.min(...lats),
+    maxLat = Math.max(...lats);
+  const minLon = Math.min(...lons),
+    maxLon = Math.max(...lons);
   return {
     latitude: (minLat + maxLat) / 2,
     longitude: (minLon + maxLon) / 2,
@@ -55,6 +57,8 @@ interface CardLocationProps {
   // ── Standing proposal ─────────────────────────────────────────────────────
   /** A standing WHERE proposal to display (read-only, with a check) when not selecting */
   proposedLocation?: Locations | null;
+  /** Fires true when you start naming a new location, false when it's saved or cancelled */
+  onNamingChange?: (naming: boolean) => void;
 }
 
 const uid = () => Math.random().toString(36).slice(2, 8);
@@ -75,6 +79,7 @@ const CardLocation: React.FC<CardLocationProps> = ({
   isSelectMode = false,
   onProposeLocation,
   proposedLocation = null,
+  onNamingChange,
 }) => {
   const screenWidth = Dimensions.get('window').width;
   const defaultCardWidth = Math.min(screenWidth - 64, 400);
@@ -92,6 +97,22 @@ const CardLocation: React.FC<CardLocationProps> = ({
   }, [initialLocations]);
   const [pendingPin, setPendingPin] = useState<{ latitude: number; longitude: number } | null>(null);
   const [isNaming, setIsNaming] = useState(false);
+  // Tell the deck while you're naming a new location (it stops swiping then),
+  // and that you've stopped if the card goes away mid-way.
+  const namingChangeRef = useRef(onNamingChange);
+  namingChangeRef.current = onNamingChange;
+  const wasNaming = useRef(false);
+  useEffect(() => {
+    if (isNaming === wasNaming.current) return;
+    wasNaming.current = isNaming;
+    namingChangeRef.current?.(isNaming);
+  }, [isNaming]);
+  useEffect(
+    () => () => {
+      if (wasNaming.current) namingChangeRef.current?.(false);
+    },
+    [],
+  );
   const [nameInput, setNameInput] = useState('');
   // Keeps the field you're typing in above the keyboard.
   const kbField = useKeyboardLiftField();
@@ -140,7 +161,7 @@ const CardLocation: React.FC<CardLocationProps> = ({
     };
     const updated = [...locations, newEntry];
     setLocations(updated);
-    onConfirm?.(updated);  // ← persists full list to backend via screen
+    onConfirm?.(updated); // ← persists full list to backend via screen
     setPendingPin(null);
     setNameInput('');
     setDescInput('');
@@ -158,7 +179,7 @@ const CardLocation: React.FC<CardLocationProps> = ({
   const removeLocation = (id: string) => {
     const updated = locations.filter(l => l.id !== id);
     setLocations(updated);
-    onConfirm?.(updated);  // ← persists full list to backend via screen
+    onConfirm?.(updated); // ← persists full list to backend via screen
   };
 
   // ── Handlers: read-only mode ──────────────────────────────────────────────
@@ -183,51 +204,61 @@ const CardLocation: React.FC<CardLocationProps> = ({
 
   const displayLocations = showProposal
     ? [proposedLocation!]
-    : isUser ? locations : externalLocations.slice(0, MAX_LOCATIONS);
+    : isUser
+      ? locations
+      : externalLocations.slice(0, MAX_LOCATIONS);
 
   // Where the map starts: the saved locations shown on it (or the proposed
   // spot) if there are any; otherwise your area if Location Services is on
   // and the phone allows it; otherwise the default. Saved locations can
   // arrive after the map appears, so the map moves to them once, unless
   // you've already moved it yourself (adding a location later doesn't move it).
+  // Moves wait until the map is ready: Apple Maps ignores one sent before,
+  // and the phone's last known position usually arrives first.
   const mapRef = useRef<MapView>(null);
+  const [mapReady, setMapReady] = useState(false);
   const userMovedMap = useRef(false);
   const centeredOnLocations = useRef(false);
   const hasLocations = displayLocations.length > 0;
   const userRegion = useUserRegion(!hasLocations);
   const startRegion = hasLocations ? regionForLocations(displayLocations) : initialRegion;
   useEffect(() => {
-    if (!hasLocations || centeredOnLocations.current) return;
+    if (!mapReady || !hasLocations || centeredOnLocations.current) return;
     centeredOnLocations.current = true;
     if (!userMovedMap.current) mapRef.current?.animateToRegion(regionForLocations(displayLocations), 300);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasLocations]);
+  }, [hasLocations, mapReady]);
   useEffect(() => {
     // Not after deleting your last location: the map stays where it is.
-    if (userRegion && !hasLocations && !userMovedMap.current && !centeredOnLocations.current) {
+    if (mapReady && userRegion && !hasLocations && !userMovedMap.current && !centeredOnLocations.current) {
       mapRef.current?.animateToRegion(userRegion, 300);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userRegion]);
+  }, [userRegion, mapReady]);
 
   return (
-    <View
-      style={[styles.container, { transform: [{ scale }] }]}
-      onStartShouldSetResponder={() => true}
-    >
+    <View style={[styles.container, { transform: [{ scale }] }]} onStartShouldSetResponder={() => true}>
       <View style={[styles.card, { width: finalCardWidth, height: cardHeight }]}>
-
         <View
           style={[styles.mapWrapper, { marginBottom: footerHeight }]}
-          onTouchStart={() => { if (mapActiveRef) mapActiveRef.current = true; }}
-          onTouchEnd={() => { if (mapActiveRef) mapActiveRef.current = false; }}
-          onTouchCancel={() => { if (mapActiveRef) mapActiveRef.current = false; }}
+          onTouchStart={() => {
+            if (mapActiveRef) mapActiveRef.current = true;
+          }}
+          onTouchEnd={() => {
+            if (mapActiveRef) mapActiveRef.current = false;
+          }}
+          onTouchCancel={() => {
+            if (mapActiveRef) mapActiveRef.current = false;
+          }}
         >
           <MapView
             ref={mapRef}
-            onPanDrag={() => { userMovedMap.current = true; }}
+            onPanDrag={() => {
+              userMovedMap.current = true;
+            }}
             style={StyleSheet.absoluteFill}
             initialRegion={startRegion}
+            onMapReady={() => setMapReady(true)}
             onPress={handleMapPress}
             scrollEnabled={true}
             zoomEnabled={true}
@@ -240,28 +271,18 @@ const CardLocation: React.FC<CardLocationProps> = ({
                 key={loc.id}
                 coordinate={{ latitude: loc.latitude, longitude: loc.longitude }}
                 pinColor={
-                  showProposal ||
-                  (isSelectMode && loc.id === selectedLocationId) ||
-                  (!isUser && loc.id === selectedId)
+                  showProposal || (isSelectMode && loc.id === selectedLocationId) || (!isUser && loc.id === selectedId)
                     ? colors.actions.location
                     : colors.ui.cardsecondary
                 }
                 title={loc.name}
               />
             ))}
-            {isUser && pendingPin && (
-              <Marker
-                coordinate={pendingPin}
-                pinColor={colors.actions.location}
-              />
-            )}
+            {isUser && pendingPin && <Marker coordinate={pendingPin} pinColor={colors.actions.location} />}
           </MapView>
         </View>
 
-        <View
-          style={styles.footer}
-          onLayout={e => setFooterHeight(e.nativeEvent.layout.height)}
-        >
+        <View style={styles.footer} onLayout={e => setFooterHeight(e.nativeEvent.layout.height)}>
           <View style={styles.titleRow}>
             <Text style={styles.footerTitle}>
               {showProposal ? 'Meetup Location' : isUser ? 'Your Safe Exchange Locations' : 'Safe Exchange Locations'}
@@ -286,37 +307,44 @@ const CardLocation: React.FC<CardLocationProps> = ({
           )}
 
           {/* ── User mode: editable / selectable list ── */}
-          {!showProposal && isUser && locations.map(loc => (
-            <View key={loc.id} style={styles.locationRow}>
-              <View style={styles.locationInfo}>
-                <Text style={styles.locationName}>{loc.name}</Text>
-                {loc.description ? (
-                  <Text style={styles.locationDesc}>{loc.description}</Text>
-                ) : null}
-                <Text style={styles.coordText}>
-                  {loc.latitude.toFixed(4)}, {loc.longitude.toFixed(4)}
-                </Text>
-              </View>
+          {!showProposal &&
+            isUser &&
+            locations.map(loc => (
+              <View key={loc.id} style={styles.locationRow}>
+                <View style={styles.locationInfo}>
+                  <Text style={styles.locationName}>{loc.name}</Text>
+                  {loc.description ? <Text style={styles.locationDesc}>{loc.description}</Text> : null}
+                  <Text style={styles.coordText}>
+                    {loc.latitude.toFixed(4)}, {loc.longitude.toFixed(4)}
+                  </Text>
+                </View>
 
-              {isSelectMode ? (
-                <TouchableOpacity onPress={() => handleProposeLocation(loc)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Propose ${loc.name}`} accessibilityState={{ selected: selectedLocationId === loc.id }}>
-                  <FontAwesome6
-                    name={selectedLocationId === loc.id ? 'circle-check' : 'circle'}
-                    size={24}
-                    color={
-                      selectedLocationId === loc.id
-                        ? colors.actions.location
-                        : colors.ui.cardsecondary
-                    }
-                  />
-                </TouchableOpacity>
-              ) : (
-                <TouchableOpacity onPress={() => removeLocation(loc.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove ${loc.name}`}>
-                  <FontAwesome6 name="circle-xmark" size={24} color={colors.ui.cardsecondary} />
-                </TouchableOpacity>
-              )}
-            </View>
-          ))}
+                {isSelectMode ? (
+                  <TouchableOpacity
+                    onPress={() => handleProposeLocation(loc)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Propose ${loc.name}`}
+                    accessibilityState={{ selected: selectedLocationId === loc.id }}
+                  >
+                    <FontAwesome6
+                      name={selectedLocationId === loc.id ? 'circle-check' : 'circle'}
+                      size={24}
+                      color={selectedLocationId === loc.id ? colors.actions.location : colors.ui.cardsecondary}
+                    />
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    onPress={() => removeLocation(loc.id)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${loc.name}`}
+                  >
+                    <FontAwesome6 name="circle-xmark" size={24} color={colors.ui.cardsecondary} />
+                  </TouchableOpacity>
+                )}
+              </View>
+            ))}
 
           {/* Posting needs at least one saved location (see DeckProfile). */}
           {!showProposal && isUser && !isSelectMode && locations.length === 0 && (
@@ -336,11 +364,11 @@ const CardLocation: React.FC<CardLocationProps> = ({
                 size={24}
                 color={pinReady ? colors.actions.location : colors.ui.carddisabled}
               />
-              <Text style={[
-                styles.addLocationText,
-                { color: pinReady ? colors.actions.location : colors.ui.carddisabled }
-              ]}>
-                Location
+              <Text
+                style={[styles.addLocationText, { color: pinReady ? colors.actions.location : colors.ui.carddisabled }]}
+              >
+                {/* The hint goes once a pin is down and the button lights up. */}
+                {pinReady ? 'Location' : 'Location (select on map)'}
               </Text>
             </TouchableOpacity>
           )}
@@ -352,22 +380,39 @@ const CardLocation: React.FC<CardLocationProps> = ({
                   keyboardAppearance="dark"
                   style={styles.nameInput}
                   value={nameInput}
-                  onFocus={() => { kbField.onFocus(); setDoneKey(true); }}
-                  onChangeText={v => { setNameInput(v); kbField.requestLift(); }}
+                  onFocus={() => {
+                    kbField.onFocus();
+                    setDoneKey(true);
+                  }}
+                  onChangeText={v => {
+                    setNameInput(v);
+                    kbField.requestLift();
+                  }}
                   placeholder="Name"
                   maxLength={TEXT_LIMITS.locationName}
                   placeholderTextColor={colors.ui.cardsecondary}
                   autoFocus
                   returnKeyType={doneKey ? 'done' : 'default'}
                 />
-                <TouchableOpacity onPress={handleSave} hitSlop={8} disabled={!nameInput.trim()} accessibilityRole="button" accessibilityLabel="Save location">
+                <TouchableOpacity
+                  onPress={handleSave}
+                  hitSlop={8}
+                  disabled={!nameInput.trim()}
+                  accessibilityRole="button"
+                  accessibilityLabel="Save location"
+                >
                   <FontAwesome6
                     name="circle-check"
                     size={24}
                     color={!nameInput.trim() ? colors.ui.carddisabled : colors.actions.location}
                   />
                 </TouchableOpacity>
-                <TouchableOpacity onPress={handleCancelNaming} hitSlop={8} accessibilityRole="button" accessibilityLabel="Cancel">
+                <TouchableOpacity
+                  onPress={handleCancelNaming}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel"
+                >
                   <FontAwesome6 name="circle-xmark" size={24} color={colors.ui.cardsecondary} />
                 </TouchableOpacity>
               </View>
@@ -376,42 +421,54 @@ const CardLocation: React.FC<CardLocationProps> = ({
                 style={styles.descInput}
                 value={descInput}
                 onFocus={kbField.onFocus}
-                onChangeText={v => { setDescInput(v); kbField.requestLift(); }}
+                onChangeText={v => {
+                  setDescInput(v);
+                  kbField.requestLift();
+                }}
                 placeholder="Description (optional)"
                 maxLength={TEXT_LIMITS.locationDescription}
                 placeholderTextColor={colors.ui.cardsecondary}
                 returnKeyType="done"
                 onSubmitEditing={handleSave}
               />
+              {/* Terms §6: saved locations are public. */}
+              <Text testID="location-public-warning" style={styles.publicWarning}>
+                Everyone can see your saved locations. Pick a public place, like a café or library, never your home.
+              </Text>
             </View>
           )}
 
           {/* ── Read-only mode: selectable list (other user's locations) ── */}
-          {!showProposal && !isUser && externalLocations.slice(0, MAX_LOCATIONS).map(loc => {
-            const isSelected = loc.id === selectedId;
-            return (
-              <View key={loc.id} style={styles.locationRow}>
-                <View style={styles.locationInfo}>
-                  <Text style={styles.locationName}>{loc.name}</Text>
-                  {loc.description ? (
-                    <Text style={styles.locationDesc}>{loc.description}</Text>
-                  ) : null}
-                  <Text style={styles.coordText}>
-                    {loc.latitude.toFixed(4)}, {loc.longitude.toFixed(4)}
-                  </Text>
+          {!showProposal &&
+            !isUser &&
+            externalLocations.slice(0, MAX_LOCATIONS).map(loc => {
+              const isSelected = loc.id === selectedId;
+              return (
+                <View key={loc.id} style={styles.locationRow}>
+                  <View style={styles.locationInfo}>
+                    <Text style={styles.locationName}>{loc.name}</Text>
+                    {loc.description ? <Text style={styles.locationDesc}>{loc.description}</Text> : null}
+                    <Text style={styles.coordText}>
+                      {loc.latitude.toFixed(4)}, {loc.longitude.toFixed(4)}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => handleSelectLocation(loc)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Choose ${loc.name}`}
+                    accessibilityState={{ selected: isSelected }}
+                  >
+                    <FontAwesome6
+                      name={isSelected ? 'circle-check' : 'circle'}
+                      size={24}
+                      color={isSelected ? colors.actions.location : colors.ui.cardsecondary}
+                    />
+                  </TouchableOpacity>
                 </View>
-                <TouchableOpacity onPress={() => handleSelectLocation(loc)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Choose ${loc.name}`} accessibilityState={{ selected: isSelected }}>
-                  <FontAwesome6
-                    name={isSelected ? 'circle-check' : 'circle'}
-                    size={24}
-                    color={isSelected ? colors.actions.location : colors.ui.cardsecondary}
-                  />
-                </TouchableOpacity>
-              </View>
-            );
-          })}
+              );
+            })}
         </View>
-
       </View>
     </View>
   );
@@ -489,6 +546,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingVertical: 4,
+  },
+  publicWarning: {
+    fontSize: 16,
+    fontFamily: globalFonts.regular,
+    color: colors.ui.cardsecondary,
+    letterSpacing: -0.2,
+    paddingTop: 6,
   },
   requiredText: {
     fontSize: 16,

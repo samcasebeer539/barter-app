@@ -1,7 +1,8 @@
-# Runs the Flask server's tests (backend/tests) on every push and pull
-# request that touches the backend, twice:
+# Lints the Flask server with Ruff, then runs its tests (backend/tests) on
+# every push and pull request that touches the backend, twice:
 #   fake-mongo  in-memory mongomock (the same way they run on a laptop)
-#   real-mongo  against a real MongoDB server started just for this run
+#   real-mongo  against a real MongoDB (a one-member replica set, so
+#               transactions run) started just for this run
 # Firebase is stubbed and the real Atlas database is never touched, so no
 # secrets or .env are needed.
 name: Server tests
@@ -9,15 +10,31 @@ name: Server tests
 on:
   push:
     paths:
-      - "backend/**"
-      - ".github/workflows/server-tests.yml"
+      - 'backend/**'
+      - '.github/workflows/server-tests.yml'
   pull_request:
     paths:
-      - "backend/**"
-      - ".github/workflows/server-tests.yml"
+      - 'backend/**'
+      - '.github/workflows/server-tests.yml'
   workflow_dispatch:
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install Ruff
+        run: pip install "$(grep -i '^ruff' requirements-dev.txt)"
+      - name: Lint (Ruff)
+        run: ruff check .
+
   fake-mongo:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -28,7 +45,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: '3.11'
           cache: pip
           cache-dependency-path: |
             backend/requirements.txt
@@ -39,6 +56,48 @@ jobs:
         run: python -m pytest tests -q
 
   real-mongo:
+    # A one-member replica set (not a plain mongod), like Atlas, so moves
+    # really run in transactions here (see backend/txn.py).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TEST_MONGO_URI: mongodb://localhost:27017/?replicaSet=rs0&directConnection=true
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start MongoDB (replica set)
+        working-directory: .
+        run: |
+          docker run -d --name mongo -p 27017:27017 mongo:8.0 --replSet rs0 --bind_ip_all
+          for i in $(seq 1 30); do
+            docker exec mongo mongosh --quiet --eval 'db.runCommand({ping: 1})' && break
+            sleep 2
+          done
+          docker exec mongo mongosh --quiet --eval 'rs.initiate({_id: "rs0", members: [{_id: 0, host: "localhost:27017"}]})'
+          for i in $(seq 1 30); do
+            [ "$(docker exec mongo mongosh --quiet --eval 'db.hello().isWritablePrimary')" = "true" ] && break
+            sleep 2
+          done
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Run tests (transaction tests must run, not skip)
+        run: |
+          python -m pytest tests -q -rs | tee pytest.log
+          ! grep -q "SKIPPED.*replica set" pytest.log
+
+  # Builds the server image the way a host would and runs it with gunicorn
+  # against a real MongoDB, then checks it answers: the health check,
+  # sign-in required everywhere else, and oversized requests refused.
+  docker-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -46,26 +105,31 @@ jobs:
         image: mongo:8.0
         ports:
           - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping: 1})'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-    env:
-      TEST_MONGO_URI: mongodb://localhost:27017
-    defaults:
-      run:
-        working-directory: backend
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.11"
-          cache: pip
-          cache-dependency-path: |
-            backend/requirements.txt
-            backend/requirements-dev.txt
-      - name: Install dependencies
-        run: pip install -r requirements.txt -r requirements-dev.txt
-      - name: Run tests
-        run: python -m pytest tests -q
+      - name: Build the image
+        run: docker build -t win-win-server backend
+      - name: A throwaway Firebase key (the real one is a secret)
+        run: |
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out key.pem
+          python3 -c "import json; print(json.dumps({'type': 'service_account', 'project_id': 'smoke-test', 'private_key_id': 'x', 'private_key': open('key.pem').read(), 'client_email': 'smoke@smoke-test.iam.gserviceaccount.com', 'client_id': '1', 'token_uri': 'https://oauth2.googleapis.com/token'}))" > sa.json
+      - name: Run it
+        run: |
+          docker run -d --name server --network host \
+            -e PORT=8000 \
+            -e MONGO_URI=mongodb://localhost:27017 \
+            -e MONGO_DB_NAME=smoke \
+            -e FIREBASE_CREDENTIALS_JSON="$(cat sa.json)" \
+            -e FIREBASE_STORAGE_BUCKET=smoke-test.firebasestorage.app \
+            win-win-server
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+      - name: Check it answers
+        run: |
+          set -x
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/health)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/dev/posts)" = 401
+          head -c 2000000 /dev/zero | tr '\0' x > big.txt
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @big.txt localhost:8000/dev/report)" = 413
+      - name: Server log
+        if: always()
+        run: docker logs server

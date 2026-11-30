@@ -1,3 +1,4 @@
+import { meetupTimeProblem } from '@/config/limits';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Animated, Dimensions } from 'react-native';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -10,11 +11,20 @@ import QueryAnswer from './QueryAnswer';
 import StarPicker from './StarPicker';
 import FeedDeck from './DeckFeed';
 import { getFeedProfile } from '@/services/feedService';
-import { FeedProfile } from '@/types/index';
+import { FeedProfile, Post, Locations, User } from '@/types/index';
 import { TradeActionConfig, TradeActionType, getActionConfig } from '../config/tradeConfig';
 import { deckStyles, makeCountBar, barRadius, DECK_BAR_WIDTH } from '../styles/deckStyles';
-import { Post, Locations, User } from '@/types/index';
-import { acceptTrade, declineTrade, stallTrade, sendGameQuery, proposeLocation, proposeTime, subtractPost, getLatestProposals, submitReview } from '@/services/tradeService';
+import {
+  acceptTrade,
+  declineTrade,
+  stallTrade,
+  sendGameQuery,
+  proposeLocation,
+  proposeTime,
+  subtractPost,
+  getLatestProposals,
+  submitReview,
+} from '@/services/tradeService';
 import { ProposedTime } from './CardDateTime';
 import { useTradeAction } from '../hooks/useTradeAction';
 import { useStableCallback } from '../hooks/useStableCallback';
@@ -118,21 +128,31 @@ export default function TradeDeck({
   const isAgreed = phase === 'agreed';
   // Finished trades (accepted or declined) are read-only: log and decks, no wheel.
   const isHistory = phase === 'completed' || phase === 'declined';
+  // Whose move it is, on the bottom bar: only while trading (barter and
+  // close), not while reviewing an agreed deal or in the histories.
+  const turnLabel = phase === 'barter' || phase === 'close' ? (isMyTurn ? 'PLAY' : 'WAIT') : null;
   const mustAnswer = !isAgreed && !isHistory && isMyTurn && !!pendingQuery;
   const canPlay = !isHistory && (isAgreed || (isMyTurn && !mustAnswer));
 
   // Standing proposals: the latest WHERE and the latest WHEN, whoever made
   // them. Each shows only on its maker's card.
-  const proposals = useMemo(
-    () => getLatestProposals(rawTurns ?? [], playerUser._id ?? ''),
-    [rawTurns, playerUser._id]
-  );
-  const hasPlaceAndTime = !!proposals.where && !!proposals.when;
+  const proposals = useMemo(() => getLatestProposals(rawTurns ?? [], playerUser._id ?? ''), [rawTurns, playerUser._id]);
+  // A proposed time can go by while the deal goes back and forth, so check
+  // it against the clock (once a minute): one that's passed, or is under
+  // MEETUP_MIN_LEAD_HOURS away, can't be agreed to; WHEN replaces it.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!proposals.when?.at) return;
+    const tick = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(tick);
+  }, [proposals.when?.at]);
+  const timeProblem = meetupTimeProblem(proposals.when?.at, now);
+  const hasPlaceAndTime = !!proposals.where && !!proposals.when && !timeProblem;
 
   // Each player reviews once; after that it's WAIT until the other does.
   const hasReviewed = useMemo(
     () => (rawTurns ?? []).some(t => t.type === 'review' && t.actor_id === playerUser._id),
-    [rawTurns, playerUser._id]
+    [rawTurns, playerUser._id],
   );
 
   const visibleActions = useMemo(() => {
@@ -141,14 +161,15 @@ export default function TradeDeck({
       return action ? [action] : [];
     }
     if (canPlay) {
-      return actions.filter(a =>
-        a.actionType !== 'wait' &&
-        a.actionType !== 'answer' &&
-        a.actionType !== 'review' &&
-        // SUBTRACT only when you'd still have an item left in the trade.
-        (a.actionType !== 'subtract' || playerPosts.length > 1) &&
-        // ACCEPT (the meetup) only once there's a place and a time.
-        (a.actionType !== 'acceptFinal' || hasPlaceAndTime)
+      return actions.filter(
+        a =>
+          a.actionType !== 'wait' &&
+          a.actionType !== 'answer' &&
+          a.actionType !== 'review' &&
+          // SUBTRACT only when you'd still have an item left in the trade.
+          (a.actionType !== 'subtract' || playerPosts.length > 1) &&
+          // ACCEPT (the meetup) only once there's a place and a time.
+          (a.actionType !== 'acceptFinal' || hasPlaceAndTime),
       );
     }
     return WAIT_ACTION ? [WAIT_ACTION] : [];
@@ -158,7 +179,7 @@ export default function TradeDeck({
   // player who has to answer gets the ANSWER wheel under it.
   const pendingTurnIndex = useMemo(
     () => (mustAnswer ? turns.findIndex(t => t.type === 'turnQuery' && !t.isUser) : -1),
-    [mustAnswer, turns]
+    [mustAnswer, turns],
   );
 
   // ADD opens the partner's feed deck, where you pick one of their posts.
@@ -169,10 +190,7 @@ export default function TradeDeck({
   const isLoadingAddProfile = useRef(false);
   // ADD's wheel button stays filled from the tap until the feed deck closes.
   const [isAddPressed, setIsAddPressed] = useState(false);
-  const partnerPostIds = useMemo(
-    () => partnerPosts.map(p => p._id).filter((id): id is string => !!id),
-    [partnerPosts]
-  );
+  const partnerPostIds = useMemo(() => partnerPosts.map(p => p._id).filter((id): id is string => !!id), [partnerPosts]);
 
   const [internalExpanded, setInternalExpanded] = useState(false);
   const isExpanded = expanded ?? internalExpanded;
@@ -197,7 +215,7 @@ export default function TradeDeck({
   // mode) should disappear as soon as the wheel scrolls away, not linger
   // until the next tap.
   const [scrolledActionType, setScrolledActionType] = useState<TradeActionType | null>(
-    visibleActions[0]?.actionType ?? null
+    visibleActions[0]?.actionType ?? null,
   );
 
   // Refetch once the turn deadline passes (checked each second rather than
@@ -224,6 +242,7 @@ export default function TradeDeck({
   useEffect(() => {
     trade.reset();
     setScrolledActionType(visibleActions[0]?.actionType ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `trade` is a new object each render; trade.reset is the stable part.
   }, [visibleActions, trade.reset]);
 
   const slideAnim = useRef(new Animated.Value(-12)).current;
@@ -235,23 +254,47 @@ export default function TradeDeck({
 
   // Your saved locations are what WHERE picks from.
   const partnerGroups: DeckGroup[] = useMemo(
-    () => [{ user: partnerUser, posts: partnerPosts, proposedLocation: theirLocation, proposedTime: theirTime }],
-    [partnerUser, partnerPosts, theirLocation, theirTime]
+    () => [
+      {
+        user: partnerUser,
+        posts: partnerPosts,
+        proposedLocation: theirLocation,
+        proposedTime: theirTime,
+        proposedTimeProblem: theirTime ? timeProblem : null,
+      },
+    ],
+    [partnerUser, partnerPosts, theirLocation, theirTime, timeProblem],
   );
   const playerGroups: DeckGroup[] = useMemo(
-    () => [{
-      user: playerUser, posts: playerPosts, locations: playerUser.locations ?? [],
-      proposedLocation: myLocation, proposedTime: myTime,
-    }],
-    [playerUser, playerPosts, myLocation, myTime]
+    () => [
+      {
+        user: playerUser,
+        posts: playerPosts,
+        locations: playerUser.locations ?? [],
+        proposedLocation: myLocation,
+        proposedTime: myTime,
+        proposedTimeProblem: myTime ? timeProblem : null,
+      },
+    ],
+    [playerUser, playerPosts, myLocation, myTime, timeProblem],
   );
 
   const slideToDeck = (toPlayer: boolean) => {
-    const toValue = toPlayer ? -(DECK_WIDTH) - 38 : -12;
+    const toValue = toPlayer ? -DECK_WIDTH - 38 : -12;
     Animated.spring(slideAnim, { toValue, useNativeDriver: true, tension: 60, friction: 10 }).start();
     setShowingPlayer(toPlayer);
   };
   const handleSwitchDecks = () => slideToDeck(!showingPlayer);
+  // Tapping a deck's bar while the trade is collapsed opens it on that
+  // deck; while it's open, either bar switches decks as before.
+  const handleBarPress = (toPlayer: boolean) => {
+    if (isExpanded) return handleSwitchDecks();
+    if (showingPlayer !== toPlayer) {
+      slideAnim.setValue(toPlayer ? -DECK_WIDTH - 38 : -12); // no slide: it opens already there
+      setShowingPlayer(toPlayer);
+    }
+    toggleExpanded();
+  };
 
   // WHERE brings the player's location card to the top of their deck. Deck
   // order is user card, date card (if shown), location card, then posts.
@@ -302,10 +345,7 @@ export default function TradeDeck({
   // A query needs a typed question (queryText, kept local — see note above).
   // Selecting a partner post is optional: it just tags what the question is
   // about. The hook only knows about the post selection, so this overrides it.
-  const effectiveIsReady =
-    trade.activeAction === 'query'
-      ? queryText.trim().length > 0
-      : trade.isReady;
+  const effectiveIsReady = trade.activeAction === 'query' ? queryText.trim().length > 0 : trade.isReady;
 
   // While QUERY is open the question is about the other player's post on
   // top, following their deck as you swipe. With their user or location card
@@ -435,7 +475,7 @@ export default function TradeDeck({
             onActionComplete?.('query');
           } catch (err) {
             console.error('Query failed:', err);
-          onActionFailed?.('query', err);
+            onActionFailed?.('query', err);
             break;
           }
         }
@@ -528,7 +568,6 @@ export default function TradeDeck({
     enabled: true,
     onHorizontalGestureStart,
     onGestureEnd,
-
   };
 
   return (
@@ -538,22 +577,32 @@ export default function TradeDeck({
         <View style={deckStyles.itemCountRow}>
           {/* Each bar shows that deck's cards in order: user card, then the
               time and location cards when the deck has them, then the posts. */}
-          <TouchableOpacity style={styles.partnerBar} onPress={handleSwitchDecks}>
+          <TouchableOpacity testID="partner-bar" style={styles.partnerBar} onPress={() => handleBarPress(false)}>
             <View style={deckStyles.cardLineup}>
               <FontAwesome6 name="circle-user" size={24} color={colors.ui.secondarydisabled} />
               {partnerShowsDateTime && <FontAwesome6 name="clock" size={24} color={colors.ui.secondarydisabled} />}
               {partnerShowsLocation && <FontAwesome6 name="circle-dot" size={24} color={colors.ui.secondarydisabled} />}
-              <Text style={[deckStyles.countText, !showingPlayer && styles.activeText]}>{pad2(partnerPosts.length)}</Text>
-              <FontAwesome6 name="arrows-rotate" size={24} color={!showingPlayer ? colors.actions.trade : colors.ui.secondarydisabled} />
+              <Text style={[deckStyles.countText, !showingPlayer && styles.activeText]}>
+                {pad2(partnerPosts.length)}
+              </Text>
+              <FontAwesome6
+                name="arrows-rotate"
+                size={24}
+                color={!showingPlayer ? colors.actions.trade : colors.ui.secondarydisabled}
+              />
             </View>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.playerBar} onPress={handleSwitchDecks}>
+          <TouchableOpacity testID="player-bar" style={styles.playerBar} onPress={() => handleBarPress(true)}>
             <View style={deckStyles.cardLineup}>
               <FontAwesome6 name="circle-user" size={24} color={colors.ui.secondarydisabled} />
               {playerShowsDateTime && <FontAwesome6 name="clock" size={24} color={colors.ui.secondarydisabled} />}
               {playerShowsLocation && <FontAwesome6 name="circle-dot" size={24} color={colors.ui.secondarydisabled} />}
               <Text style={[deckStyles.countText, showingPlayer && styles.activeText]}>{pad2(playerPosts.length)}</Text>
-              <FontAwesome6 name="arrows-rotate" size={24} color={showingPlayer ? colors.actions.trade : colors.ui.secondarydisabled} />
+              <FontAwesome6
+                name="arrows-rotate"
+                size={24}
+                color={showingPlayer ? colors.actions.trade : colors.ui.secondarydisabled}
+              />
             </View>
           </TouchableOpacity>
         </View>
@@ -602,60 +651,56 @@ export default function TradeDeck({
         {/* Actions + turns */}
         {isExpanded && (
           <View style={styles.turnsAndButtonColumn}>
-            {!isHistory && (<>
-            <View style={[styles.queryRow, { marginBottom: isQueryActive || isReviewActive ? 4 : 0 }]}>
-              {isReviewActive && (
-                <View style={styles.starGap}>
-                  <StarPicker rating={reviewRating} onChange={n => trade.setSubflowData(n)} />
+            {!isHistory && (
+              <>
+                <View style={[styles.queryRow, { marginBottom: isQueryActive || isReviewActive ? 4 : 0 }]}>
+                  {isReviewActive && (
+                    <View style={styles.starGap}>
+                      <StarPicker rating={reviewRating} onChange={n => trade.setSubflowData(n)} />
+                    </View>
+                  )}
+                  <TradeTurns
+                    turns={[]}
+                    isQueryOpen={isQueryActive || isReviewActive}
+                    onQueryTextChange={setQueryText}
+                    queryPlaceholder={isReviewActive ? 'Write a review (optional)' : undefined}
+                    queryColor={isReviewActive ? colors.actions.review : undefined}
+                  />
                 </View>
-              )}
-              <TradeTurns
-                turns={[]}
-                isQueryOpen={isQueryActive || isReviewActive}
-                onQueryTextChange={setQueryText}
-                queryPlaceholder={isReviewActive ? 'Write a review (optional)' : undefined}
-                queryColor={isReviewActive ? colors.actions.review : undefined}
-              />
-            </View>
-            <View style={styles.actionRow}>
-              <TradeUI
-                actions={visibleActions}
-                onActionSelected={handleActionSelected}
-                activeActionType={trade.activeAction}
-                isReady={effectiveIsReady}
-                selectedCount={trade.selectedPosts.length}
-                topCardIsSelected={topCardIsSelected}
-                isQueryMode={isQueryActive}
-                queryPostSelected={queryPostIndex !== null}
-                onQueryPostSelect={() => {}}
-                onQueryPostDeselect={() => {}}
-                // SUBTRACT picks your top card (ADD opens their feed deck instead).
-                blockedActionTypes={playerTopPostIndex === null ? ['subtract'] : []}
-                onActionChange={setScrolledActionType}
-                turnDeadline={turnDeadline}
-                filledActionType={isAddPressed ? 'add' : null}
-                noTurnClock={isAgreed}
-              />
-            </View>
-            </>)}
+                <View style={styles.actionRow}>
+                  <TradeUI
+                    actions={visibleActions}
+                    onActionSelected={handleActionSelected}
+                    activeActionType={trade.activeAction}
+                    isReady={effectiveIsReady}
+                    selectedCount={trade.selectedPosts.length}
+                    topCardIsSelected={topCardIsSelected}
+                    isQueryMode={isQueryActive}
+                    queryPostSelected={queryPostIndex !== null}
+                    onQueryPostSelect={() => {}}
+                    onQueryPostDeselect={() => {}}
+                    // SUBTRACT picks your top card (ADD opens their feed deck instead).
+                    blockedActionTypes={playerTopPostIndex === null ? ['subtract'] : []}
+                    onActionChange={setScrolledActionType}
+                    turnDeadline={turnDeadline}
+                    filledActionType={isAddPressed ? 'add' : null}
+                    noTurnClock={isAgreed}
+                  />
+                </View>
+              </>
+            )}
             <View style={styles.turnsRow}>
               {(isAgreed || phase === 'completed') && (
                 <View style={styles.dealBox}>
-                  
+                  <Text style={styles.dealLine}>You give: {playerPosts.map(p => p.name).join(', ') || '—'}</Text>
+                  <Text style={styles.dealLine}>You get: {partnerPosts.map(p => p.name).join(', ') || '—'}</Text>
                   <Text style={styles.dealLine}>
-                    You give: {playerPosts.map(p => p.name).join(', ') || '—'}
-                  </Text>
-                  <Text style={styles.dealLine}>
-                    You get: {partnerPosts.map(p => p.name).join(', ') || '—'}
-                  </Text>
-                  <Text style={styles.dealLine}>
-                    Where: {proposals.where
+                    Where:{' '}
+                    {proposals.where
                       ? `${proposals.where.location.name}${proposals.where.location.description ? ` (${proposals.where.location.description})` : ''}`
                       : '—'}
                   </Text>
-                  <Text style={styles.dealLine}>
-                    When: {proposals.when?.label ?? '—'}
-                  </Text>
+                  <Text style={styles.dealLine}>When: {proposals.when?.label ?? '—'}</Text>
                   <Text style={styles.dealLine}>
                     With: {[partnerUser.first_name, partnerUser.last_name].filter(Boolean).join(' ')}
                   </Text>
@@ -692,10 +737,13 @@ export default function TradeDeck({
 
         {gameId && (
           <FeedDeck
-            postId={addProfile ? partnerPostIds[0] ?? null : null}
+            postId={addProfile ? (partnerPostIds[0] ?? null) : null}
             prefetchedProfile={addProfile}
             visible={isAddDeckOpen}
-            onClose={() => { setIsAddDeckOpen(false); setIsAddPressed(false); }}
+            onClose={() => {
+              setIsAddDeckOpen(false);
+              setIsAddPressed(false);
+            }}
             addGameId={gameId}
             excludePostIds={partnerPostIds}
             onAdded={() => onActionComplete?.('add')}
@@ -709,7 +757,20 @@ export default function TradeDeck({
           accessibilityRole="button"
           accessibilityLabel={isExpanded ? 'Collapse deck' : 'Expand deck'}
         >
-          <FontAwesome6 name={isExpanded ? 'angle-up' : 'angle-down'} size={26} color="#fff" />
+          {turnLabel && (
+            <Text
+              testID="turn-label"
+              style={[deckStyles.actionButtonText, { color: isMyTurn ? '#fff' : colors.ui.secondarydisabled }]}
+            >
+              {turnLabel}
+            </Text>
+          )}
+          <FontAwesome6
+            name={isExpanded ? 'angle-up' : 'angle-down'}
+            size={26}
+            color="#fff"
+            style={styles.collapseChevron}
+          />
         </TouchableOpacity>
       </View>
     </View>
@@ -724,7 +785,7 @@ const styles = StyleSheet.create({
   },
   turnsAndButtonColumn: { flexDirection: 'column', width: DECK_BAR_WIDTH },
   queryRow: {},
-  actionRow: {marginBottom: -2},
+  actionRow: { marginBottom: -2 },
   turnsRow: {},
   // Deal summary atop the log once both players accept the meetup:
   // rectangular, in the app's main color, white text.
@@ -779,10 +840,13 @@ const styles = StyleSheet.create({
     height: 44,
     ...barRadius.bottomCap,
     backgroundColor: colors.ui.secondary,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    paddingHorizontal: 16,
     alignSelf: 'center',
     zIndex: 10,
     marginBottom: 6,
   },
+  collapseChevron: { marginLeft: 'auto' },
 });

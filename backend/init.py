@@ -1,7 +1,10 @@
+import logging
 import os
 from flask import Flask, request, g, jsonify
+from werkzeug.exceptions import HTTPException
+from werkzeug.middleware.proxy_fix import ProxyFix
 from firebase_admin import auth
-import backend
+import backend  # connects to MongoDB and Firebase on import
 
 from routes.dev.create_user.route import create_user_bp
 from routes.dev.feed.route import feed_bp
@@ -13,10 +16,8 @@ from routes.dev.posts.route import posts_bp
 from routes.dev.trades.offer.route import trades_offer_bp
 from routes.dev.trades.query.route import trades_query_bp
 from routes.dev.trades.barter.route import trades_barter_bp
-from routes.dev.trades.open.route import trades_open_bp
 from routes.dev.trades.rescind.route import trades_rescind_bp
 from routes.dev.trades.stall.route import trades_stall_bp
-from routes.dev.trades.declined.route import trades_declined_bp
 from routes.dev.trades.close.route import trades_close_bp
 from routes.dev.trades.answer.route import trades_answer_bp
 from routes.dev.trades.where.route import trades_where_bp
@@ -24,14 +25,13 @@ from routes.dev.trades.subtract.route import trades_subtract_bp
 from routes.dev.trades.add.route import trades_add_bp
 from routes.dev.trades.when.route import trades_when_bp
 from routes.dev.trades.review.route import trades_review_bp
-from routes.dev.trades.history.route import trades_history_bp
 from routes.dev.trades.tabs.route import trades_tabs_bp
 from routes.dev.profile_page.route import profile_page_bp
 from routes.dev.safety.route import safety_bp
 from routes.dev.account.route import account_bp
+from routes.dev.push_token.route import push_token_bp
 from routes.dev.trades.trade_details.accept.route import trades_detail_accept_bp
 from routes.dev.trades.trade_details.decline.route import trades_detail_decline_bp
-from routes.dev.trades.trade_details.get_trade.route import trades_detail_get_trade_bp
 from routes.dev.update_user.route import update_user_bp
 from routes.dev.user_data.route import user_data_bp
 from routes.dev.user_id.route import userId_bp
@@ -41,8 +41,51 @@ from routes.dev.feed.search.route import feed_search_bp
 
 
 from models.game import GameConflictError
+from rate_limits import limiter
+from monitoring import init_monitoring, report_error, set_account
 from bson.errors import InvalidId
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO"),
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+log = logging.getLogger("win-win")
+# Before the app is built, so Sentry's Flask integration hooks in.
+init_monitoring()
+
 app = Flask(__name__)
+# Requests are small JSON (photos go straight to Firebase Storage), so a
+# bigger body is refused (413) before it's read.
+app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024
+# Behind the host's HTTPS proxy (Render, Fly, Cloud Run...), trust its
+# X-Forwarded-* headers so the client's real address is seen (for rate
+# limits). TRUSTED_PROXIES = how many proxies sit in front; 0 locally.
+_proxies = int(os.getenv("TRUSTED_PROXIES", "0"))
+if _proxies:
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=_proxies, x_proto=_proxies, x_host=_proxies)
+
+
+@app.errorhandler(Exception)
+def unhandled_error(e):
+    """Anything a route didn't handle: logged in full, and a plain 500 for
+    the app (no internals). Flask's own 4xx errors pass through as they are."""
+    if isinstance(e, HTTPException):
+        return e
+    log.exception("Unhandled error in %s %s", request.method, request.path)
+    report_error(e)
+    return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
+
+
+@app.route("/health")
+@limiter.exempt
+def health():
+    """For the host's health checks: up and able to reach the database."""
+    try:
+        backend.db.command("ping")
+    except Exception as e:
+        log.exception("Health check: database unreachable")
+        report_error(e)
+        return jsonify({"ok": False}), 503
+    return jsonify({"ok": True}), 200
 
 
 @app.errorhandler(InvalidId)
@@ -58,8 +101,25 @@ def game_conflict(e):
 
 
 @app.before_request
+def refuse_oversized_requests():
+    """Before anything else (even the sign-in check): too big is too big."""
+    if (request.content_length or 0) > app.config["MAX_CONTENT_LENGTH"]:
+        return jsonify({"error": "That request is too big"}), 413
+    return None
+
+
+@app.errorhandler(413)
+def too_big(e):
+    return jsonify({"error": "That request is too big"}), 413
+
+
+# Paths anyone can reach without signing in.
+PUBLIC_PATHS = {"/health"}
+
+
+@app.before_request
 def require_firebase_token():
-    if request.method == "OPTIONS":
+    if request.method == "OPTIONS" or request.path in PUBLIC_PATHS:
         return None
     header = request.headers.get("Authorization", "")
     if not header.startswith("Bearer "):
@@ -72,7 +132,17 @@ def require_firebase_token():
     # current_token) instead of verifying the token again.
     g.uid = decoded["uid"]
     g.firebase_token = decoded
+    set_account(g.uid)
     return None
+
+
+# After the sign-in check, so limits count per signed-in user (rate_limits.py).
+limiter.init_app(app)
+
+
+@app.errorhandler(429)
+def too_many_requests(e):
+    return jsonify({"error": "Too many requests. Wait a moment and try again."}), 429
 
 # Registers a blueprint (like an instance of the app) for each API route
 app.register_blueprint(create_user_bp)
@@ -85,10 +155,8 @@ app.register_blueprint(posts_bp)
 app.register_blueprint(trades_offer_bp)
 app.register_blueprint(trades_query_bp)
 app.register_blueprint(trades_barter_bp)
-app.register_blueprint(trades_open_bp)
 app.register_blueprint(trades_detail_accept_bp)
 app.register_blueprint(trades_detail_decline_bp)
-app.register_blueprint(trades_detail_get_trade_bp)
 app.register_blueprint(update_user_bp)
 app.register_blueprint(user_data_bp)
 app.register_blueprint(userId_bp)
@@ -98,7 +166,6 @@ app.register_blueprint(settings_bp)
 app.register_blueprint(feed_search_bp)
 app.register_blueprint(trades_rescind_bp)
 app.register_blueprint(trades_stall_bp)
-app.register_blueprint(trades_declined_bp)
 app.register_blueprint(trades_close_bp)
 app.register_blueprint(trades_answer_bp)
 app.register_blueprint(trades_where_bp)
@@ -106,11 +173,11 @@ app.register_blueprint(trades_subtract_bp)
 app.register_blueprint(trades_add_bp)
 app.register_blueprint(trades_when_bp)
 app.register_blueprint(trades_review_bp)
-app.register_blueprint(trades_history_bp)
 app.register_blueprint(trades_tabs_bp)
 app.register_blueprint(profile_page_bp)
 app.register_blueprint(safety_bp)
 app.register_blueprint(account_bp)
+app.register_blueprint(push_token_bp)
 
 
 

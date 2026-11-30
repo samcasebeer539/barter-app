@@ -8,6 +8,7 @@
 // itself sent something wrong.
 import { Alert } from 'react-native';
 import { ApiError } from './apiError';
+import { reportError } from './monitoring';
 
 export const OFFLINE_MESSAGE = 'Check your connection and try again.';
 export const SERVER_DOWN_MESSAGE = 'Something went wrong on our end. Try again in a moment.';
@@ -43,8 +44,25 @@ export function errorMessage(err: unknown): string {
   return message || GENERIC_MESSAGE;
 }
 
-/** Show a failure: what didn't happen (the title), and why. Also logs it. */
+/** Show a failure: what didn't happen (the title), and why. Also logs it,
+ *  and reports it if it looks like a bug (lib/monitoring). */
 export function showError(title: string, err: unknown) {
   console.warn(`${title}:`, err);
+  reportError(err, title);
   Alert.alert(title, errorMessage(err));
+}
+
+/** Whether a request got no answer at all: offline, a dropped connection,
+ *  the app paused mid-request, or a timeout. */
+export function isConnectionError(err: unknown): boolean {
+  const e = err as { name?: unknown; status?: unknown } | null;
+  return (err instanceof ApiError || e?.name === 'ApiError') && e?.status === 0;
+}
+
+/** For loads and checks that run on their own (polling, tab refreshes):
+ *  connection blips are expected and the next check retries, so they're
+ *  not logged as errors. Anything else is. */
+export function logBackgroundError(what: string, err: unknown) {
+  if (isConnectionError(err)) return;
+  console.error(`${what}:`, err);
 }

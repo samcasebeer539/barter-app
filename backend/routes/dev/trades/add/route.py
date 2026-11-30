@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
 from bson import ObjectId
 from bson.errors import InvalidId
-from backend import user_data_collection, posts_collection, trades_collection
+from backend import posts_collection
 from helpers import get_uid_from_request, current_user
 from models.game import Game, NotYourTurnError
 
@@ -54,9 +54,7 @@ def add_post():
         return jsonify({"error": str(e)}), 400
 
     game.add_card(game.role_of(partner_id), post_id)
-    game.save()
-
-    result = trades_collection.insert_one({
+    move_id = game.save_move({
         "game_id": game._id,
         "type": "add",
         "actor_id": user["_id"],
@@ -69,5 +67,5 @@ def add_post():
     return jsonify({
         "success": True,
         "gameId": str(game._id),
-        "tradeId": str(result.inserted_id),
+        "tradeId": str(move_id),
     }), 201

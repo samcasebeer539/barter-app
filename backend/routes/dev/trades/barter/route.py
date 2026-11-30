@@ -3,7 +3,7 @@ from flask import Blueprint, request, jsonify
 from bson import ObjectId
 from bson.errors import InvalidId
 from backend import user_data_collection, posts_collection, trades_collection, games_collection
-from helpers import get_uid_from_request, serialize_post, serialize_trade, json_with_version, current_user, blocked_ids_for
+from helpers import get_uid_from_request, serialize_trade, json_with_version, current_user, blocked_ids_for
 from models.game import Game, GameConflictError, iso_utc
 
 trades_barter_bp = Blueprint("trades_barter", __name__)
@@ -41,6 +41,8 @@ def send_barter():
         return jsonify({"error": "You can't trade with this user"}), 403
     if game.expire_if_overdue():
         return jsonify({"error": "Turn time ran out; the trade was declined"}), 409
+    if game.rescind_offer_if_expired():
+        return jsonify({"error": "That offer ran out and was taken back"}), 409
 
     initiator_post_count = posts_collection.count_documents({
         "_id": {"$in": selected_post_ids},
@@ -58,8 +60,6 @@ def send_barter():
 
     for pid in selected_post_ids:
         game.add_card("initiator", pid)
-    game.save()
-
     trade = {
         "game_id": game_id,
         "type": "barter",
@@ -68,7 +68,7 @@ def send_barter():
         "created_at": datetime.now(timezone.utc),
         "messages": [],
     }
-    trades_collection.insert_one(trade)
+    game.save_move(trade)
 
     return jsonify({"success": True, "gameId": str(game_id)}), 201
 
@@ -91,6 +91,13 @@ def _serialize_user(user_doc, is_self=False):
         "rating": user_doc.get("rating"),
         "reviewCount": user_doc.get("reviewCount", 0),
     }
+
+def _partner_or_placeholder(user_doc, user_id):
+    """The other player, or, if they deleted their account, a stand-in so
+    the trade still shows in your history (their posts went with them)."""
+    if user_doc:
+        return _serialize_user(user_doc)
+    return {**_serialize_user({"_id": user_id, "first_name": "Former member"}), "deleted": True}
 
 def _serialize_post(post_doc):
     if not post_doc:
@@ -194,7 +201,7 @@ def games_in_phase_for_user(user, phase):
                 "posts": _resolve_posts(game["cards"].get(my_role, []), posts_by_id),
             },
             "partner": {
-                "user": _serialize_user(partners.get(partner_user_id)),
+                "user": _partner_or_placeholder(partners.get(partner_user_id), partner_user_id),
                 "posts": _resolve_posts(game["cards"].get(partner_role, []), posts_by_id),
             },
             "turns": [serialize_trade(t) for t in turns_by_game[game["_id"]]],

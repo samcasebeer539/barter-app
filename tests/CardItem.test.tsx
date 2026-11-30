@@ -63,23 +63,32 @@ test("a post in an active trade can't be edited", async () => {
 // ── edit mode ────────────────────────────────────────────────────────────────
 
 const edit = (post: any, extra: Partial<Props> = {}) =>
-  show({ isUser: true, isEditable: true, post, onSave: jest.fn(), onExitEdit: jest.fn(), onDiscard: jest.fn(), ...extra });
+  show({
+    isUser: true,
+    isEditable: true,
+    post,
+    onSave: jest.fn(),
+    onExitEdit: jest.fn(),
+    onDiscard: jest.fn(),
+    ...extra,
+  });
 
 test('save needs a title and a photo', async () => {
   await edit({ ...newPost, photos: photos(1) });
-  expect(screen.getByTestId('post-save')).toBeDisabled();      // no title
+  expect(screen.getByTestId('post-save')).toBeDisabled(); // no title
   await fireEvent.changeText(screen.getByPlaceholderText('Item title'), '   ');
-  expect(screen.getByTestId('post-save')).toBeDisabled();      // spaces don't count
+  expect(screen.getByTestId('post-save')).toBeDisabled(); // spaces don't count
   await fireEvent.changeText(screen.getByPlaceholderText('Item title'), 'Desk');
   expect(screen.getByTestId('post-save')).toBeEnabled();
 
   await screen.unmount();
   await edit({ ...newPost, name: 'Desk' });
-  expect(screen.getByTestId('post-save')).toBeDisabled();      // no photo
+  expect(screen.getByTestId('post-save')).toBeDisabled(); // no photo
 });
 
 test('saving sends the edited post and leaves edit mode', async () => {
-  const onSave = jest.fn(), onExitEdit = jest.fn();
+  const onSave = jest.fn(),
+    onExitEdit = jest.fn();
   await edit(lamp, { onSave, onExitEdit });
   await fireEvent.changeText(screen.getByPlaceholderText('Item title'), 'Desk lamp');
   await fireEvent.press(screen.getByTestId('post-save'));
@@ -87,8 +96,21 @@ test('saving sends the edited post and leaves edit mode', async () => {
   expect(onExitEdit).toHaveBeenCalled();
 });
 
+test('a post the server refuses (e.g. its language) stays in edit mode with what you typed', async () => {
+  const onSave = jest.fn(async () => false),
+    onExitEdit = jest.fn();
+  await edit({ ...newPost, photos: photos(1) }, { onSave, onExitEdit });
+  await fireEvent.changeText(screen.getByPlaceholderText('Item title'), 'Rude title');
+  await fireEvent.press(screen.getByTestId('post-save'));
+  expect(onSave).toHaveBeenCalled();
+  expect(onExitEdit).not.toHaveBeenCalled();
+  expect(screen.getByPlaceholderText('Item title').props.value).toBe('Rude title');
+  expect(screen.getByTestId('post-save')).toBeEnabled(); // can fix it and try again
+});
+
 test('cancelling a brand-new post throws it away', async () => {
-  const onDiscard = jest.fn(), onSave = jest.fn();
+  const onDiscard = jest.fn(),
+    onSave = jest.fn();
   await edit(newPost, { onDiscard, onSave });
   await fireEvent.press(screen.getByTestId('post-cancel'));
   expect(onDiscard).toHaveBeenCalled();
@@ -96,7 +118,9 @@ test('cancelling a brand-new post throws it away', async () => {
 });
 
 test('cancelling an edit keeps the post and saves nothing', async () => {
-  const onDiscard = jest.fn(), onSave = jest.fn(), onExitEdit = jest.fn();
+  const onDiscard = jest.fn(),
+    onSave = jest.fn(),
+    onExitEdit = jest.fn();
   await edit(lamp, { onDiscard, onSave, onExitEdit });
   await fireEvent.changeText(screen.getByPlaceholderText('Item title'), 'Changed my mind');
   await fireEvent.press(screen.getByTestId('post-cancel'));
@@ -141,4 +165,12 @@ test('removing the last photo turns off remove (and save)', async () => {
   await fireEvent.press(screen.getByTestId('photo-remove'));
   expect(screen.getByTestId('photo-remove')).toBeDisabled();
   expect(screen.getByTestId('post-save')).toBeDisabled();
+});
+
+test('a post from a completed trade: a green check instead of the edit button', async () => {
+  const onEnterEdit = jest.fn();
+  await show({ isUser: true, onEnterEdit, post: { ...lamp, inTrade: true, traded: true } });
+  expect(screen.queryByTestId('post-edit')).toBeNull();
+  expect(screen.getByTestId('post-traded').props.accessibilityLabel).toBe('Traded');
+  expect(screen.getByText('icon:circle-check')).toBeTruthy();
 });

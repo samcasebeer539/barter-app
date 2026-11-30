@@ -1,15 +1,18 @@
 import hashlib
 import json
+import logging
 import os
 import re
 from urllib.parse import urlparse, unquote
+
+from content_filter import is_objectionable
 from flask import jsonify, request, Response, g
 from werkzeug.exceptions import HTTPException
 from bson.errors import InvalidId
 from firebase_admin import auth as firebase_auth
 from bson import ObjectId
 import math
-from datetime import datetime, timezone
+from datetime import datetime
 from backend import games_collection, user_data_collection, trades_collection, posts_collection
 
 
@@ -154,9 +157,18 @@ _LABELS = {
 }
 
 
+# Text others see that goes through the objectionable-language filter
+# (content_filter.py). Phone numbers aren't words.
+_NOT_FILTERED = {"phone"}
+
+OBJECTIONABLE_MESSAGE = "contains language that isn't allowed on Win-Win"
+
+
 def text_too_long(fields):
     """An error response if any {limit_key: value} is a string longer than
-    its limit (or isn't text at all), else None."""
+    its limit, isn't text at all, or contains objectionable language
+    (content_filter.py), else None. Every route that takes text people
+    write checks it through here."""
     for key, value in fields.items():
         if value is None:
             continue
@@ -165,6 +177,8 @@ def text_too_long(fields):
             return jsonify({"error": f"{label} must be text"}), 400
         if len(value) > TEXT_LIMITS[key]:
             return jsonify({"error": f"{label} is too long (max {TEXT_LIMITS[key]} characters)"}), 400
+        if key not in _NOT_FILTERED and is_objectionable(value):
+            return jsonify({"error": f"{label} {OBJECTIONABLE_MESSAGE}"}), 400
     return None
 
 
@@ -181,7 +195,8 @@ def current_user():
     return user
 
 # Never sent to anyone but the account owner.
-_PRIVATE_USER_FIELDS = {"firebase_uid", "email", "phone", "blocked_user_ids"}
+# push_tokens: anyone holding one could send that person notifications.
+_PRIVATE_USER_FIELDS = {"firebase_uid", "email", "phone", "blocked_user_ids", "push_tokens"}
 
 
 def public_user(user):
@@ -202,6 +217,9 @@ def serialize_trade(trade):
 
 
 MAX_POST_PHOTOS = 10
+# The Terms and Privacy Policy version people must agree to at sign-up. The
+# same number as "version" in config/legal.json (a test checks they match).
+TERMS_VERSION = 2
 # Add to a posts query for lists of other people's posts (feed, search,
 # profiles): posts in an agreed or completed deal are spoken for.
 NOT_TRADED = {"traded": {"$ne": True}}
@@ -254,6 +272,19 @@ def is_own_profile_photo(url, uid):
     return bool(path) and re.fullmatch(re.escape(profile_photo_prefix(uid)) + r"\w+", path) is not None
 
 
+log = logging.getLogger(__name__)
+
+
+def server_error():
+    """The answer to an error nobody planned for: logged in full on the
+    server (it's in an except block), and only a plain message for the app,
+    so internals (paths, database errors) never reach users."""
+    log.exception("Unhandled error in %s %s", request.method, request.path)
+    from monitoring import report_error  # here: helpers is imported before monitoring is set up
+    report_error()
+    return jsonify({"error": "Something went wrong on our end. Please try again."}), 500
+
+
 def delete_storage_files(prefix, keep=()):
     """Delete the files under `prefix` except the paths in `keep`. Storage
     trouble never fails the request: at worst a file is left behind."""
@@ -263,7 +294,7 @@ def delete_storage_files(prefix, keep=()):
             if blob.name not in keep:
                 blob.delete()
     except Exception as e:
-        print(f"Storage cleanup warning ({prefix}): {e}")
+        log.warning("Storage cleanup failed (%s): %s", prefix, e)
 
 
 def bad_post_fields(data, uid, post_id, current_photos=()):

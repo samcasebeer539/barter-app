@@ -22,6 +22,8 @@ from bson import ObjectId
 
 # Photo URLs must come from this bucket (helpers.storage_path).
 os.environ["FIREBASE_STORAGE_BUCKET"] = "test-bucket"
+# Quiet Sentry's setup hints in test output.
+os.environ["SENTRY_AGENT_HINTS"] = "0"
 
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BACKEND_DIR)
@@ -124,6 +126,14 @@ import init  # noqa: E402  (must come after the fakes are installed)
 
 
 @pytest.fixture(autouse=True)
+def _no_rate_limits():
+    """Rate limits are off, except in tests/test_rate_limits.py."""
+    from rate_limits import limiter
+    limiter.enabled = False
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _clean_db():
     """Empty every collection before each test (indexes stay)."""
     for name in B.db.list_collection_names():
@@ -167,8 +177,8 @@ class Api:
     def put(self, path, as_=None, json=None):
         return self._call("put", path, as_, {} if json is None else json)
 
-    def delete(self, path, as_=None):
-        return self._call("delete", path, as_)
+    def delete(self, path, as_=None, json=None):
+        return self._call("delete", path, as_, json)
 
 
 @pytest.fixture

@@ -1,7 +1,9 @@
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from bson import ObjectId
 from backend import games_collection, trades_collection, posts_collection
+from txn import run_in_transaction
 
 
 def _as_utc(dt: Optional[datetime]) -> Optional[datetime]:
@@ -62,13 +64,16 @@ class Game:
         self.completed_at = completed_at
         # When the current player's turn began; their deadline counts from here.
         self.turn_started_at = _as_utc(turn_started_at) or datetime.now(timezone.utc)
+        # Whose turn it was, and in what phase, as last saved: a move that
+        # changes either tells the player whose turn it now is (turn_notice).
+        self._saved_turn = (self.phase, self.turn_user_id)
 
     PHASE_TRANSITIONS = {
         "open": {
             "query": "open",
             "offer": "offer_pending",
             "decline": "declined",
-            
+
         },
         "offer_pending": {
             "query": "offer_pending",
@@ -118,6 +123,10 @@ class Game:
     # How long the active player has to move in a turn-enforced phase before
     # the game auto-declines on their behalf.
     TURN_TIME_LIMIT = timedelta(hours=48)
+
+    # A pending offer is taken back by itself this long after it was made
+    # (about 3 months), if the post's owner hasn't bartered or declined.
+    OFFER_LIFETIME = timedelta(days=90)
     # ── construction / persistence ──────────────────────────────────────
 
     @classmethod
@@ -190,7 +199,7 @@ class Game:
         game._id = result.inserted_id
         return game
 
-    def save(self):
+    def save(self, session=None):
         """Write the game back, but only if nobody else saved it since it was
         loaded; otherwise raise GameConflictError. Two requests racing on the
         same turn (a double tap) can't both land. Games saved before revisions
@@ -201,10 +210,33 @@ class Game:
         result = games_collection.update_one(
             {"_id": self._id, "rev": loaded_rev},
             {"$set": self.to_doc()},
+            session=session,
         )
         if result.matched_count == 0:
             self.rev = loaded_rev
             raise GameConflictError("This trade just changed. Refresh and try again.")
+
+    def save_move(self, move: Optional[dict] = None, remove_trade_id: Optional[ObjectId] = None):
+        """Save the game and record the move that changed it (log `move` in
+        the trade history, and/or remove the history entry `remove_trade_id`)
+        in one transaction: both happen, or neither (see txn.py). Raises
+        GameConflictError like save. Returns the logged move's _id."""
+        loaded_rev = self.rev
+
+        def write(session):
+            self.rev = loaded_rev  # the transaction may be retried
+            self.save(session=session)
+            if remove_trade_id is not None:
+                trades_collection.delete_one({"_id": remove_trade_id}, session=session)
+            if move is not None:
+                move.pop("_id", None)  # a retry inserts it afresh
+                return trades_collection.insert_one(move, session=session).inserted_id
+            return None
+
+        move_id = run_in_transaction(write)
+        turn_notice(self, move)
+        self._saved_turn = (self.phase, self.turn_user_id)
+        return move_id
 
     @classmethod
     def force_decline(cls, game_id: ObjectId, actor_id_for, reason: str, now: datetime = None) -> bool:
@@ -220,20 +252,19 @@ class Game:
             was_agreed = game.phase == "agreed"
             game.advance("declined")
             try:
-                game.save()
+                game.save_move({
+                    "game_id": game._id,
+                    "type": "decline",
+                    "actor_id": actor_id_for(game),
+                    "auto": True,
+                    "reason": reason,
+                    "created_at": now,
+                    "messages": [],
+                })
             except GameConflictError:
                 continue
             if was_agreed:
                 game.set_cards_traded(False)  # the deal is off: back in the feed
-            trades_collection.insert_one({
-                "game_id": game._id,
-                "type": "decline",
-                "actor_id": actor_id_for(game),
-                "auto": True,
-                "reason": reason,
-                "created_at": now,
-                "messages": [],
-            })
             return True
         return False
 
@@ -382,46 +413,118 @@ class Game:
         timed_out_user = self.turn_user_id
         self.advance("declined")
         try:
-            self.save()
+            self.save_move({
+                "game_id": self._id,
+                "type": "decline",
+                "actor_id": timed_out_user,
+                "auto": True,
+                "reason": "turn_timeout",
+                "created_at": now,
+                "messages": [],
+            })
         except GameConflictError:
             return False  # someone just changed it; checked again next load
-        trades_collection.insert_one({
-            "game_id": self._id,
-            "type": "decline",
-            "actor_id": timed_out_user,
-            "auto": True,
-            "reason": "turn_timeout",
-            "created_at": now,
-            "messages": [],
-        })
         return True
 
     @classmethod
     def expire_overdue_for_user(cls, user_id: ObjectId) -> int:
-        """Run expire_if_overdue on every timed game this user is in.
-        Returns how many were declined."""
+        """Run expire_if_overdue on every timed game this user is in, and
+        take back their offers (made or received) that have run out
+        (OFFER_LIFETIME). Returns how many games were settled."""
         docs = games_collection.find({
             "$or": [{"initiator_user_id": user_id}, {"receiver_user_id": user_id}],
             "phase": {"$in": list(cls.TURN_ENFORCED_PHASES)},
         })
-        return sum(1 for doc in docs if cls.from_doc(doc).expire_if_overdue())
+        declined = sum(1 for doc in docs if cls.from_doc(doc).expire_if_overdue())
+        return declined + cls.rescind_expired_offers_for_user(user_id)
+
+    # ── pending offers ───────────────────────────────────────────────────
+
+    def offer(self) -> Optional[dict]:
+        """The pending offer in this game (the initiator's OFFER turn)."""
+        return trades_collection.find_one(
+            {"game_id": self._id, "type": "offer", "actor_id": self.initiator_user_id},
+            sort=[("created_at", -1)],
+        )
+
+    @classmethod
+    def offer_expires_at(cls, offer: dict) -> datetime:
+        made = offer["created_at"]
+        if made.tzinfo is None:
+            made = made.replace(tzinfo=timezone.utc)  # Mongo hands back naive UTC
+        return made + cls.OFFER_LIFETIME
+
+    def rescind_offer(self, offer: dict):
+        """RESCIND: the offer comes off the table and the game goes back to
+        questions only. Raises ValueError if the game isn't offer_pending,
+        GameConflictError if someone moved first."""
+        self.apply_transition("rescind", next_turn_user_id=self.receiver_user_id)
+        self.remove_card("receiver", self.target_post_id)
+        # The game goes back and its offer comes off the history together.
+        self.save_move(remove_trade_id=offer["_id"])
+
+    def rescind_offer_if_expired(self, now: datetime = None) -> bool:
+        """Take the pending offer back if it has run out. Like turn timeouts,
+        there's no background job: this runs when the game or a list with it
+        is loaded. Returns True if it was taken back."""
+        if self.phase != "offer_pending":
+            return False
+        offer = self.offer()
+        if not offer or (now or datetime.now(timezone.utc)) < self.offer_expires_at(offer):
+            return False
+        try:
+            self.rescind_offer(offer)
+        except (ValueError, GameConflictError):
+            return False  # someone just moved; checked again next load
+        return True
+
+    @classmethod
+    def rescind_expired_offers_for_user(cls, user_id: ObjectId, now: datetime = None) -> int:
+        """rescind_offer_if_expired on every pending offer this user made or
+        received. Returns how many were taken back."""
+        now = now or datetime.now(timezone.utc)
+        games = {d["_id"]: d for d in games_collection.find({
+            "$or": [{"initiator_user_id": user_id}, {"receiver_user_id": user_id}],
+            "phase": "offer_pending",
+        })}
+        if not games:
+            return 0
+        # Only games with an offer past its time are loaded again (cheap check first).
+        cutoff = now - cls.OFFER_LIFETIME
+        stale = trades_collection.distinct("game_id", {
+            "game_id": {"$in": list(games)}, "type": "offer", "created_at": {"$lte": cutoff},
+        })
+        return sum(1 for gid in stale if cls.from_doc(games[gid]).rescind_offer_if_expired(now))
 
     # Phases where a player's cards are committed to a trade.
     ACTIVE_PHASES = {"offer_pending", "barter", "close", "agreed"}
 
     @classmethod
-    def locked_post_ids_for(cls, user_id: ObjectId) -> set:
-        """The user's own posts that are in an active trade (on their side of
-        any game in ACTIVE_PHASES). These can't be edited."""
-        locked = set()
+    def _own_cards_in(cls, user_id: ObjectId, phases) -> set:
+        """The user's own posts on their side of any game in these phases."""
+        ids = set()
         docs = games_collection.find({
             "$or": [{"initiator_user_id": user_id}, {"receiver_user_id": user_id}],
-            "phase": {"$in": list(cls.ACTIVE_PHASES)},
+            "phase": {"$in": list(phases)},
         })
         for doc in docs:
             role = "initiator" if doc["initiator_user_id"] == user_id else "receiver"
-            locked.update(doc.get("cards", {}).get(role, []))
-        return locked
+            ids.update(doc.get("cards", {}).get(role, []))
+        return ids
+
+    @classmethod
+    def completed_post_ids_for(cls, user_id: ObjectId) -> set:
+        """The user's own posts that went in a completed trade: kept on their
+        profile, marked as traded, and never editable again."""
+        return cls._own_cards_in(user_id, ["completed"])
+
+    @classmethod
+    def locked_post_ids_for(cls, user_id: ObjectId) -> set:
+        """The user's own posts that can't be edited or deleted: in an active
+        trade (ACTIVE_PHASES, agreed included) or a completed one, and any
+        post marked traded, even if no game says so."""
+        marked = {p["_id"] for p in posts_collection.find({"user_id": user_id, "traded": True}, {"_id": 1})}
+        return cls._own_cards_in(user_id, [*cls.ACTIVE_PHASES, "completed"]) | marked
 
     # Phases where the deal is final: its posts are spoken for.
     FINAL_PHASES = ["agreed", "completed"]
@@ -459,21 +562,50 @@ class Game:
         })
         now = datetime.now(timezone.utc)
         dealers = {self.initiator_user_id, self.receiver_user_id}
-        owner = lambda g: next((u for u in (g.receiver_user_id, g.initiator_user_id) if u in dealers),
-                               g.receiver_user_id)
+        def owner(g):
+            return next((u for u in (g.receiver_user_id, g.initiator_user_id) if u in dealers), g.receiver_user_id)
         return sum(Game.force_decline(doc["_id"], owner, "post_traded", now) for doc in docs)
+
+    # A traded post records which deal took it (traded_in), so two deals
+    # with the same post that agree at the same moment can't both have it,
+    # and calling one deal off never frees a post another deal took.
+
+    def claim_cards(self) -> bool:
+        """Mark this deal's posts as traded, by this deal. Each post is
+        claimed on its own, atomically: if another deal got any of them
+        first, this deal's claims are let go and it returns False."""
+        ids = self.card_ids()
+        if not ids:
+            return True
+        posts_collection.update_many(
+            {"_id": {"$in": ids}, "$or": [{"traded": {"$ne": True}}, {"traded_in": self._id}]},
+            {"$set": {"traded": True, "traded_in": self._id}},
+        )
+        mine = posts_collection.count_documents({"_id": {"$in": ids}, "traded_in": self._id})
+        # A post deleted meanwhile can't be traded either.
+        if mine == len(ids):
+            return True
+        self.release_cards()
+        return False
+
+    def release_cards(self):
+        """Unmark the posts this deal claimed (the deal is off): back in
+        everyone's lists. Posts another deal took are left alone."""
+        posts_collection.update_many(
+            # Posts marked before traded_in existed belong to this deal too.
+            {"_id": {"$in": self.card_ids()}, "$or": [{"traded_in": self._id}, {"traded_in": {"$exists": False}}]},
+            {"$unset": {"traded": "", "traded_in": ""}},
+        )
 
     def set_cards_traded(self, traded: bool = True):
         """Mark (or unmark) this deal's posts as traded. Traded posts are
         left out of everyone else's lists (feed, search, profiles); see
-        helpers.NOT_TRADED."""
-        ids = self.card_ids()
-        if not ids:
-            return
+        helpers.NOT_TRADED. Returns False if another deal already took one
+        (see claim_cards)."""
         if traded:
-            posts_collection.update_many({"_id": {"$in": ids}}, {"$set": {"traded": True}})
-        else:
-            posts_collection.update_many({"_id": {"$in": ids}}, {"$unset": {"traded": ""}})
+            return self.claim_cards()
+        self.release_cards()
+        return True
 
     def card_ids(self) -> list:
         """The posts actually on the table (both sides' cards). Unlike
@@ -505,3 +637,37 @@ class Game:
             "completed_at": self.completed_at.isoformat() if self.completed_at else None,
             "turn_deadline": iso_utc(self.turn_deadline()),
         }
+
+
+# Phases where a turn means the player has something to do.
+NOTIFY_PHASES = {"offer_pending", "barter", "close"}
+
+
+def turn_notice(game, move):
+    """After a move: if it made it someone else's turn (a new offer, or the
+    turn passing in barter or close), push them a notification. Never
+    raises: a notification problem mustn't undo a saved move."""
+    try:
+        phase, turn_user = game.phase, game.turn_user_id
+        if phase not in NOTIFY_PHASES or (phase, turn_user) == game._saved_turn:
+            return
+        actor_id = (move or {}).get("actor_id")
+        if actor_id is None or actor_id == turn_user:
+            return
+        from backend import posts_collection, user_data_collection
+        from push import notify_user
+
+        actor = user_data_collection.find_one({"_id": actor_id}, {"first_name": 1}) or {}
+        post = posts_collection.find_one({"_id": game.target_post_id}, {"post_title": 1}) or {}
+        name = actor.get("first_name") or "Someone"
+        item = post.get("post_title") or "your trade"
+        kind = (move or {}).get("type")
+        if phase == "offer_pending":
+            body = f"{name} made an offer on \u201c{item}\u201d."
+        elif kind == "query":
+            body = f"{name} asked a question in your trade for \u201c{item}\u201d."
+        else:
+            body = f"{name} made a move in your trade for \u201c{item}\u201d."
+        notify_user(turn_user, "Your turn", body, {"screen": "barter", "gameId": str(game._id)})
+    except Exception:
+        logging.getLogger(__name__).exception("Couldn't send turn notification")

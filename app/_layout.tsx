@@ -1,61 +1,133 @@
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { View, ActivityIndicator } from 'react-native';
 import { clearSessionCaches } from '@/lib/session';
+import { initMonitoring, setMonitoredAccount, withMonitoring } from '@/lib/monitoring';
+import { StatusBar } from 'expo-status-bar';
+import { apiJson } from '@/lib/api';
+import { ApiError } from '@/lib/apiError';
+import { isSigningUp, onProfileChange, setProfileMissing } from '@/lib/profileStatus';
+import * as Notifications from 'expo-notifications';
+import { registerForPush } from '@/lib/push';
 
-export default function RootLayout() {
-    const [initializing, setInitializing] = useState(true);
-    const [user, setUser] = useState<User | null>(null);
+// Before anything renders, so a crash on the first screen is reported too.
+initMonitoring();
 
-    const router = useRouter();
-    const segments = useSegments();
+function RootLayout() {
+  const [initializing, setInitializing] = useState(true);
+  const [user, setUser] = useState<User | null>(null);
+  // Whether the signed-in account has a profile on the server: null while
+  // checking (or signed out). See lib/profileStatus.
+  const [hasProfile, setHasProfile] = useState<boolean | null>(null);
+  // Tell the login screen (its finish step) what the check found.
+  useEffect(() => setProfileMissing(hasProfile === false), [hasProfile]);
+  const [profileCheck, setProfileCheck] = useState(0);
 
-    useEffect(() => {
-        let currentUid: string | null | undefined;
-        const unsubscribe = onAuthStateChanged(auth, (user) => {
-            // A different account (or none): drop the last one's cached data.
-            const uid = user?.uid ?? null;
-            if (currentUid !== undefined && uid !== currentUid) clearSessionCaches();
-            currentUid = uid;
-            setUser(user);
-            if (initializing) setInitializing(false);
-        });
-      
-        return unsubscribe;
-    }, []);
+  const router = useRouter();
+  const segments = useSegments();
 
-    useEffect(() => {
-        if (initializing) return;
+  useEffect(() => {
+    let currentUid: string | null | undefined;
+    const unsubscribe = onAuthStateChanged(auth, user => {
+      // A different account (or none): drop the last one's cached data.
+      const uid = user?.uid ?? null;
+      if (currentUid !== undefined && uid !== currentUid) clearSessionCaches();
+      currentUid = uid;
+      setMonitoredAccount(uid);
+      setUser(user);
+      setInitializing(false);
+    });
 
-        const inAuthGroup = segments[0] === '(auth)';
-        // const inTabsGroup = segments[0] === '(tabs)';
-        const atRoot = (segments as string[]).length === 0;
-        
-        // If user is not logged in or currently not in an authorization tab, send to auth tab
-        if (!user && !inAuthGroup) {
-            router.replace('/login');
-        } 
-        // if user is logged in and (on login page OR at the root (/)), send to feed
-        else if (user && (inAuthGroup || atRoot)) {
-            router.replace('/feed');
-        }
+    return unsubscribe;
+  }, []);
 
-    }, [user, initializing, segments]
-    )
+  // Check again when a sign-up finishes or a profile is made.
+  useEffect(() => onProfileChange(() => setProfileCheck(n => n + 1)), []);
 
-    if (initializing) 
-        return (
-            <View 
-                style={{
-                    alignItems: "center",
-                    justifyContent: "center",
-                    flex: 1,
-                }} >
-                <ActivityIndicator size="large" />
-            </View>
-    )
-    
-    return <Stack screenOptions={{ headerShown: false }} />;
+  useEffect(() => {
+    if (!user) {
+      setHasProfile(null);
+      return;
+    }
+    if (isSigningUp()) return; // login.tsx is making the profile; it says when it's done
+    let live = true;
+    apiJson('/dev/user_data')
+      .then(() => live && setHasProfile(true))
+      .catch(err => {
+        if (!live) return;
+        // Only "no profile" sends you to finish setting up. Anything else
+        // (offline, the server down) lets the screens show their own errors.
+        setHasProfile(!(err instanceof ApiError && err.status === 404));
+      });
+    return () => {
+      live = false;
+    };
+  }, [user, profileCheck]);
+
+  // Signed in with a profile: register this phone for "your turn"
+  // notifications (asks for permission the first time).
+  useEffect(() => {
+    if (user && hasProfile) registerForPush();
+  }, [user, hasProfile]);
+
+  // Tapping a notification opens the barter screen, once you're signed in
+  // (also when the tap launched the app). Each tap is handled once.
+  const lastTap = Notifications.useLastNotificationResponse();
+  const handledTap = useRef<string | null>(null);
+  useEffect(() => {
+    if (!lastTap || !user || !hasProfile) return;
+    const id = lastTap.notification.request.identifier;
+    if (handledTap.current === id) return;
+    handledTap.current = id;
+    if ((lastTap.notification.request.content.data as any)?.screen === 'barter') router.push('/barter');
+  }, [lastTap, user, hasProfile, router]);
+
+  useEffect(() => {
+    if (initializing) return;
+
+    const inAuthGroup = segments[0] === '(auth)';
+    // const inTabsGroup = segments[0] === '(tabs)';
+    const atRoot = (segments as string[]).length === 0;
+
+    // If user is not logged in or currently not in an authorization tab, send to auth tab
+    if (!user && !inAuthGroup) {
+      router.replace('/login');
+    }
+    // Signed in without a profile: finish setting up (login.tsx's finish mode).
+    else if (user && hasProfile === false) {
+      if (!inAuthGroup) router.replace('/login');
+    }
+    // if user is logged in and (on login page OR at the root (/)), send to feed
+    else if (user && hasProfile && (inAuthGroup || atRoot)) {
+      router.replace('/feed');
+    }
+  }, [user, hasProfile, initializing, segments, router]);
+
+  if (initializing)
+    return (
+      <View
+        style={{
+          alignItems: 'center',
+          justifyContent: 'center',
+          flex: 1,
+          backgroundColor: '#000',
+        }}
+      >
+        <StatusBar style="light" />
+        <ActivityIndicator size="large" color="#fff" />
+      </View>
+    );
+
+  // The app is dark everywhere, so the status bar (time, battery) is white
+  // on every screen. Expo Go sets its own, which hid this in development.
+  return (
+    <>
+      <StatusBar style="light" />
+      <Stack screenOptions={{ headerShown: false }} />
+    </>
+  );
 }
+
+export default withMonitoring(RootLayout);

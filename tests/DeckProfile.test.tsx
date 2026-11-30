@@ -24,7 +24,15 @@ jest.mock('@/lib/api', () => ({ apiJson: jest.fn(), apiJsonIfChanged: jest.fn() 
 import DeckProfile from '@/components/DeckProfile';
 import { sendGameQuery } from '@/services/tradeService';
 import {
-  resetRecorders, wheel, deck, swipeTo, scrollWheelTo, press, confirm, typeQuestion, turnLogs,
+  resetRecorders,
+  wheel,
+  deck,
+  swipeTo,
+  scrollWheelTo,
+  press,
+  confirm,
+  typeQuestion,
+  turnLogs,
 } from './helpers/deckRecorders';
 
 const post = (id: string, name: string) => ({ _id: id, name, description: '', photos: [], date_posted: '' });
@@ -32,12 +40,20 @@ const me = { _id: 'me', first_name: 'Alice', last_name: 'T', locations: [] } as 
 const myPosts = [post('lamp', 'Lamp'), post('vase', 'Vase')];
 // Two people offered on my lamp: Bob (posts 0-1) and Cara (post 2).
 const offerers = [
-  { gameId: 'gBob', profile: { user: { _id: 'bob', first_name: 'Bob' }, posts: [post('chair', 'Chair'), post('desk', 'Desk')] } },
+  {
+    gameId: 'gBob',
+    profile: { user: { _id: 'bob', first_name: 'Bob' }, posts: [post('chair', 'Chair'), post('desk', 'Desk')] },
+  },
   { gameId: 'gCara', profile: { user: { _id: 'cara', first_name: 'Cara' }, posts: [post('rug', 'Rug')] } },
 ] as any;
 const incomingOffers = [
-  { gameId: 'gBob', targetPostId: 'lamp', fromUserId: 'bob', fromUserName: 'Bob',
-    myQueries: [{ tradeId: 'q1', question: 'Any scratches?', answer: 'None' }] },
+  {
+    gameId: 'gBob',
+    targetPostId: 'lamp',
+    fromUserId: 'bob',
+    fromUserName: 'Bob',
+    myQueries: [{ tradeId: 'q1', question: 'Any scratches?', answer: 'None' }],
+  },
   { gameId: 'gCara', targetPostId: 'lamp', fromUserId: 'cara', fromUserName: 'Cara', myQueries: [] },
 ] as any;
 
@@ -45,8 +61,16 @@ beforeEach(() => resetRecorders());
 
 async function open(props: Partial<React.ComponentProps<typeof DeckProfile>> = {}) {
   await render(
-    <DeckProfile posts={myPosts} primaryUser={me} secondaryOfferers={offerers} incomingOffers={incomingOffers}
-      isDeckRevealed hasIncomingOffers toggleEnabled {...props} />,
+    <DeckProfile
+      posts={myPosts}
+      primaryUser={me}
+      secondaryOfferers={offerers}
+      incomingOffers={incomingOffers}
+      isDeckRevealed
+      hasIncomingOffers
+      toggleEnabled
+      {...props}
+    />,
   );
 }
 
@@ -69,7 +93,9 @@ test("the offer's history shows under the wheel: your question, their answer, th
   await swipeTo(0, { deck: 'theirs', group: 0 });
   const log = turnLogs().find(t => t.turns?.length)!.turns;
   expect(log.map((t: any) => [t.type, t.item])).toEqual([
-    ['turnQuery', 'Any scratches?'], ['turnAnswer', 'None'], ['turnOffer', 'Lamp'],
+    ['turnQuery', 'Any scratches?'],
+    ['turnAnswer', 'None'],
+    ['turnOffer', 'Lamp'],
   ]);
 });
 
@@ -103,12 +129,20 @@ test("tapping cards directly works the same: one offerer's posts per barter", as
   const { act } = require('@testing-library/react-native');
   const onBarterSubmit = jest.fn();
   await open({ onBarterSubmit });
-  await act(async () => { deck('theirs').onSelectPost(0); });   // Bob's chair
-  await act(async () => { deck('theirs').onSelectPost(1); });   // Bob's desk
+  await act(async () => {
+    deck('theirs').onSelectPost(0);
+  }); // Bob's chair
+  await act(async () => {
+    deck('theirs').onSelectPost(1);
+  }); // Bob's desk
   expect(wheel()).toMatchObject({ activeActionType: 'barter', selectedCount: 2 });
-  await act(async () => { deck('theirs').onSelectPost(2); });   // Cara's rug: starts over
+  await act(async () => {
+    deck('theirs').onSelectPost(2);
+  }); // Cara's rug: starts over
   expect(wheel().selectedCount).toBe(1);
-  await act(async () => { deck('theirs').onSelectPost(2); });   // tap again: unpicked
+  await act(async () => {
+    deck('theirs').onSelectPost(2);
+  }); // tap again: unpicked
   expect(wheel().selectedCount).toBe(0);
 });
 
@@ -127,7 +161,7 @@ test("query: asks the offerer about their post on top, in that offer's game", as
   expect(onQueryAsked).toHaveBeenCalled();
 });
 
-test("a failed question says so and keeps the box open with what you typed", async () => {
+test('a failed question says so and keeps the box open with what you typed', async () => {
   const { ApiError } = jest.requireActual('@/lib/apiError');
   (sendGameQuery as jest.Mock).mockRejectedValueOnce(new ApiError('That item has already been traded', 409));
   jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -156,7 +190,7 @@ test("swiping to an offerer's user card closes an open question", async () => {
 test('decline: turns down the offer of whoever is on top', async () => {
   const onDeclineSubmit = jest.fn();
   await open({ onDeclineSubmit });
-  await swipeTo(null, { deck: 'theirs', group: 1 });  // Cara's user card: decline still works
+  await swipeTo(null, { deck: 'theirs', group: 1 }); // Cara's user card: decline still works
   await scrollWheelTo('decline');
   await press('decline');
   await confirm('decline');
@@ -166,8 +200,15 @@ test('decline: turns down the offer of whoever is on top', async () => {
 // ── the QUERIES / OFFERS buttons ─────────────────────────────────────────────
 
 test('QUERIES opens the questions people asked you, and closes again', async () => {
-  const q = { tradeId: 't1', gameId: 'g9', targetPostId: 'lamp', fromUserId: 'dan', fromUserName: 'Dan',
-              itemName: 'Lamp', question: 'Is it dimmable?' };
+  const q = {
+    tradeId: 't1',
+    gameId: 'g9',
+    targetPostId: 'lamp',
+    fromUserId: 'dan',
+    fromUserName: 'Dan',
+    itemName: 'Lamp',
+    question: 'Is it dimmable?',
+  };
   await open({ incomingQueries: [q] });
   expect(screen.queryByText('asked: Is it dimmable?')).toBeNull();
   await fireEvent.press(screen.getByText('QUERIES'));
@@ -184,7 +225,7 @@ test('with no questions, QUERIES does nothing', async () => {
 
 test('OFFERS shows counts as on-this-post / total', async () => {
   await open({ totalOfferCount: 5, totalQueryCount: 0, incomingQueries: [] });
-  expect(screen.getByText(/^02\//)).toBeTruthy();  // 2 offerers on this post
+  expect(screen.getByText(/^02\//)).toBeTruthy(); // 2 offerers on this post
   expect(screen.getByText('05')).toBeTruthy();
 });
 
@@ -193,10 +234,9 @@ test("with no offers, the offerers' deck isn't shown", async () => {
   expect(() => deck('theirs')).toThrow();
 });
 
-
 // ── your own posts ───────────────────────────────────────────────────────────
 
-test("a post that fails to save says why", async () => {
+test('a post that fails to save says why', async () => {
   const { act } = require('@testing-library/react-native');
   const { ApiError } = jest.requireActual('@/lib/apiError');
   const { updatePost } = require('@/services/postService');
@@ -204,6 +244,103 @@ test("a post that fails to save says why", async () => {
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await open();
-  await act(async () => { await deck('mine').onSavePost({ ...myPosts[0], name: 'Desk lamp' }); });
+  let saved: boolean | undefined;
+  await act(async () => {
+    saved = await deck('mine').onSavePost({ ...myPosts[0], name: 'Desk lamp' });
+  });
   expect(alert).toHaveBeenCalledWith("Couldn't save your post", "This item is in an active trade and can't be edited");
+  expect(saved).toBe(false); // so the card stays in edit mode
+});
+
+// ── no swiping while editing ─────────────────────────────────────────────────
+
+test('making a new post locks the deck until it is saved or cancelled', async () => {
+  const { act } = require('@testing-library/react-native');
+  function Host() {
+    const [posts, setPosts] = React.useState<any[]>(myPosts);
+    return (
+      <DeckProfile
+        posts={posts}
+        onPostsChange={setPosts}
+        primaryUser={{ ...me, locations: [{ id: 'home' }] }}
+        secondaryOfferers={[]}
+        incomingOffers={[]}
+        hasIncomingOffers={false}
+        toggleEnabled
+      />
+    );
+  }
+  await render(<Host />);
+  const onTop = (index: number) =>
+    act(async () => {
+      deck('mine').onTopCardTypeChange?.('post');
+      deck('mine').onTopCardChange(index);
+    });
+  await onTop(0);
+  expect(deck('mine').enabled).toBe(true);
+
+  await fireEvent.press(screen.getByTestId('add-post'));
+  await onTop(0); // the deck jumps to the new, blank post
+  expect(deck('mine').isPostEditMode).toBe(true);
+  expect(deck('mine').enabled).toBe(false); // can't swipe off it
+
+  // Cancelling the never-saved post removes it and unlocks the deck.
+  await act(async () => {
+    deck('mine').onExitPostEdit();
+    deck('mine').onDiscardPost(0);
+  });
+  expect(deck('mine').enabled).toBe(true);
+});
+
+test('editing a post, or your user card, locks the deck too', async () => {
+  const { act } = require('@testing-library/react-native');
+  await open();
+  await act(async () => deck('mine').onEnterPostEdit());
+  expect(deck('mine').enabled).toBe(false);
+  await act(async () => deck('mine').onExitPostEdit());
+  expect(deck('mine').enabled).toBe(true);
+  await act(async () => deck('mine').onEnterEdit());
+  expect(deck('mine').enabled).toBe(false);
+  await act(async () => deck('mine').onExitEdit());
+  expect(deck('mine').enabled).toBe(true);
+});
+
+test('naming a new location locks the deck; saving or cancelling unlocks it', async () => {
+  const { act } = require('@testing-library/react-native');
+  await open();
+  await act(async () => {
+    deck('mine').onTopCardTypeChange?.('location');
+    deck('mine').onTopCardChange(null);
+  });
+  await act(async () => deck('mine').onLocationNamingChange(true));
+  expect(deck('mine').enabled).toBe(false);
+  await act(async () => deck('mine').onLocationNamingChange(false));
+  expect(deck('mine').enabled).toBe(true);
+});
+
+test("posts from completed trades don't count toward the post limit", async () => {
+  const { MAX_POSTS } = require('@/config/limits');
+  const many = (n: number, extra = {}) =>
+    Array.from({ length: n }, (_, i) => ({ ...post(`p${i}`, `Post ${i}`), ...extra }));
+  const props = { primaryUser: { ...me, locations: [{ id: 'home' }] }, secondaryOfferers: [], incomingOffers: [] };
+  await open({ ...props, posts: many(MAX_POSTS) });
+  expect(screen.getByTestId('add-post')).toBeDisabled();
+  resetRecorders();
+  await open({ ...props, posts: [...many(MAX_POSTS - 1), { ...post('t', 'Traded'), traded: true, inTrade: true }] });
+  expect(screen.getAllByTestId('add-post').at(-1)).toBeEnabled();
+});
+
+test("a traded post's X is off, whichever flag says so", async () => {
+  const { act } = require('@testing-library/react-native');
+  for (const flags of [{ inTrade: true }, { traded: true }, { inTrade: true, traded: true }]) {
+    resetRecorders();
+    await open({ posts: [{ ...post('lamp', 'Lamp'), ...flags }, post('vase', 'Vase')] });
+    await act(async () => {
+      deck('mine').onTopCardTypeChange?.('post');
+      deck('mine').onTopCardChange(0);
+    });
+    expect(screen.getAllByLabelText('Delete post').at(-1)).toBeDisabled();
+    await act(async () => deck('mine').onTopCardChange(1)); // an ordinary post: X on
+    expect(screen.getAllByLabelText('Delete post').at(-1)).toBeEnabled();
+  }
 });

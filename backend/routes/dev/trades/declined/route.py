@@ -1,34 +1,14 @@
 from bson import ObjectId
-from flask import Blueprint, jsonify
 from backend import user_data_collection, posts_collection, trades_collection, games_collection
-from helpers import get_uid_from_request, serialize_post, serialize_trade, current_user, blocked_ids_for, game_histories
+from helpers import serialize_post, serialize_trade, blocked_ids_for, game_histories
 from models.game import Game
 
-trades_declined_bp = Blueprint("trades_declined", __name__)
-
-
-@trades_declined_bp.route("/dev/trades/declined", methods=["GET"])
-def get_declined_posts():
-    """DECLINED OFFERS: posts the caller offered on whose offer was declined
-    before any bartering (declines after that are in the close tab's
-    DECLINED TRADES). Each post appears once, most recently declined first;
-    posts the caller has since offered on again are left out."""
-    uid, err = get_uid_from_request()
-    if err:
-        return err
-
-    user = current_user()
-    if not user:
-        return jsonify({"error": "User not found"}), 404
-
-    # Games whose turn timer ran out only flip to declined when loaded,
-    # so settle those first.
-    Game.expire_overdue_for_user(user["_id"])
-    return jsonify(declined_offers_for(user)), 200
-
-
 def declined_offers_for(user):
-    """DECLINED OFFERS deck (call Game.expire_overdue_for_user first).
+    """DECLINED OFFERS deck (open tab; call Game.expire_overdue_for_user
+    first): posts the caller offered on whose offer was declined before any
+    bartering (declines after that are the close tab's DECLINED TRADES).
+    Each post appears once, most recently declined first; posts the caller
+    has since offered on again are left out.
     Turn logs, posts, owners and any re-offers are each fetched in one query
     for all the games."""
     my_id = user["_id"]

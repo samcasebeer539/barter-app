@@ -1,14 +1,15 @@
 from datetime import datetime, timezone
 from flask import jsonify, request, Blueprint
-import traceback
 from bson import ObjectId
-from backend import user_data_collection, posts_collection, trades_collection
-from helpers import get_uid_from_request, current_user, blocked_ids_for, pass_through_errors
+from backend import posts_collection, trades_collection
+from helpers import server_error, get_uid_from_request, current_user, blocked_ids_for, pass_through_errors
 from models.game import Game
+from rate_limits import limiter, MESSAGES
 
 trades_offer_bp = Blueprint('trades_offer', __name__)
 
 @trades_offer_bp.route('/dev/trades/offer', methods=['POST'])
+@limiter.limit(MESSAGES)
 def send_offer():
     try:
         uid, err = get_uid_from_request()
@@ -52,13 +53,15 @@ def send_offer():
             }), 200
 
 
-        if game.phase == "open":
+        # An offer moves a game that was only questions on to offer_pending;
+        # otherwise (a re-offer) the game itself doesn't change.
+        moves_game = game.phase == "open"
+        if moves_game:
             game.add_card("receiver", target_post_id)
             try:
                 game.apply_transition("offer", next_turn_user_id=target_post["user_id"])
             except ValueError as e:
                 return jsonify({"error": str(e)}), 400
-            game.save()
 
         trade = {
             "game_id": game._id,
@@ -68,15 +71,17 @@ def send_offer():
             "created_at": datetime.now(timezone.utc),
             "messages": [],
         }
-        result = trades_collection.insert_one(trade)
+        if moves_game:
+            move_id = game.save_move(trade)
+        else:
+            move_id = trades_collection.insert_one(trade).inserted_id
 
         return jsonify({
             "success": True,
-            "tradeId": str(result.inserted_id),
+            "tradeId": str(move_id),
             "gameId": str(game._id),
         }), 201
     except pass_through_errors():
         raise
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        return server_error()

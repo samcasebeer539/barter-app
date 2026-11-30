@@ -1,7 +1,6 @@
 from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
 from bson import ObjectId
-from backend import user_data_collection, trades_collection
 from helpers import get_uid_from_request, current_user
 from models.game import Game, NotYourTurnError
 
@@ -40,8 +39,6 @@ def decline_trade():
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
-    game.save()
-
     trade = {
         "game_id": game._id,
         "type": "decline",
@@ -49,6 +46,6 @@ def decline_trade():
         "created_at": datetime.now(timezone.utc),
         "messages": [],
     }
-    trades_collection.insert_one(trade)
+    game.save_move(trade)
 
     return jsonify({"success": True, "gameId": str(game._id)}), 200

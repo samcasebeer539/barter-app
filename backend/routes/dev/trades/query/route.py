@@ -1,23 +1,12 @@
 from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
 from bson import ObjectId
-from backend import user_data_collection, posts_collection, trades_collection, games_collection
+from backend import posts_collection, trades_collection, games_collection
 from helpers import get_uid_from_request, serialize_post, serialize_trade, current_user, blocked_ids_for, text_too_long, game_histories
 from models.game import Game, NotYourTurnError
+from rate_limits import limiter, MESSAGES
 
 trades_query_bp = Blueprint("trades_query", __name__)
-
-@trades_query_bp.route("/dev/trades/query", methods=["GET"])
-def get_queries():
-    uid, err = get_uid_from_request()
-    if err:
-        return err
-
-    user = current_user()
-    if not user:
-        return jsonify({"error": "User not found"}), 404
-    return jsonify(open_queries_for(user)), 200
-
 
 def open_queries_for(user):
     """QUERIES deck: your questions in games that haven't reached barter,
@@ -57,6 +46,7 @@ def open_queries_for(user):
 
 
 @trades_query_bp.route("/dev/trades/query", methods=["POST"])
+@limiter.limit(MESSAGES)
 def create_query():
     uid, err = get_uid_from_request()
     if err:
@@ -88,6 +78,10 @@ def create_query():
         return jsonify({"error": "You can't ask about your own post"}), 400
     if target_post["user_id"] in blocked_ids_for(user):
         return jsonify({"error": "You can't message this user"}), 403
+    # Traded posts are only on their owner's profile; a stale feed could
+    # still have one.
+    if target_post.get("traded") or Game.traded_post_ids([target_post_id]):
+        return jsonify({"error": "That item has already been traded"}), 409
 
     game = Game.get_or_create(
         initiator_id=user["_id"],
@@ -171,10 +165,8 @@ def _query_in_game(user, data):
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
-    game.save()
-
     now = datetime.now(timezone.utc)
-    result = trades_collection.insert_one({
+    move_id = game.save_move({
         "game_id": game._id,
         "type": "query",
         "actor_id": user["_id"],
@@ -186,7 +178,7 @@ def _query_in_game(user, data):
 
     return jsonify({
         "success": True,
-        "tradeId": str(result.inserted_id),
+        "tradeId": str(move_id),
         "gameId": str(game._id),
     }), 201
 

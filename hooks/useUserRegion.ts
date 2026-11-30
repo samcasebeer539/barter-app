@@ -5,7 +5,7 @@
 // lib/settingsCache (filled by the profile request, or fetched once).
 import { useEffect, useState } from 'react';
 import * as Location from 'expo-location';
-import { getSettings, updateSettingsCache } from '@/lib/settingsCache';
+import { getSettings, onSettingsChange, updateSettingsCache } from '@/lib/settingsCache';
 
 /** Whether the user has Location Services turned on in settings. */
 export async function getLocationAllowed(): Promise<boolean> {
@@ -32,17 +32,23 @@ export interface Region {
 /**
  * The area around the device, or null if Location Services is off in settings,
  * the phone hasn't granted location access, or no position is available.
- * Never asks for permission itself (the settings toggle does that).
+ * Never asks for permission itself (the settings toggle does that). Looks
+ * again when the setting changes, so turning it on reaches maps already open.
  */
 export function useUserRegion(enabled = true): Region | null {
   const [region, setRegion] = useState<Region | null>(null);
+  const [settingsVersion, setSettingsVersion] = useState(0);
+  useEffect(() => onSettingsChange(() => setSettingsVersion(v => v + 1)), []);
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
     (async () => {
       try {
-        if (!(await getLocationAllowed())) return;
+        if (!(await getLocationAllowed())) {
+          if (!cancelled) setRegion(null);
+          return;
+        }
         const { status } = await Location.getForegroundPermissionsAsync();
         if (status !== 'granted') return;
         // A recent cached fix is instant; fall back to a fresh one.
@@ -61,8 +67,10 @@ export function useUserRegion(enabled = true): Region | null {
         console.error('Failed to get device location:', err);
       }
     })();
-    return () => { cancelled = true; };
-  }, [enabled]);
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, settingsVersion]);
 
   return region;
 }

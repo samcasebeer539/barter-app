@@ -1,4 +1,4 @@
-import { View, StyleSheet, TouchableOpacity, Text } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Text, useWindowDimensions } from 'react-native';
 import { useState } from 'react';
 import { globalFonts, colors } from '../styles/globalStyles';
 
@@ -10,6 +10,10 @@ export interface TabCounts {
 
 // Each tab's count, in its own color once there's something in it.
 const COUNT_COLORS = { open: colors.actions.offer, barter: colors.actions.trade, close: colors.actions.accept };
+// BARTER's fixed width, and the bar's side padding and gap between buttons.
+const MIDDLE_WIDTH = 126;
+const BAR_PADDING = 12;
+const BAR_GAP = 4;
 const pad2 = (n: number) => String(Math.min(n, 99)).padStart(2, '0');
 
 interface OffersTradesDealsBarProps {
@@ -28,6 +32,10 @@ export default function OffersTradesDealsBar({
   counts,
 }: OffersTradesDealsBarProps) {
   const [active, setActive] = useState<'open' | 'barter' | 'close'>('open');
+  // OPEN and CLOSE get exactly the same width, so BARTER is centered no
+  // matter how long each label and count is.
+  const { width } = useWindowDimensions();
+  const sideWidth = (width - BAR_PADDING * 2 - BAR_GAP * 2 - MIDDLE_WIDTH) / 2;
 
   const handleOffers = () => {
     setActive('open');
@@ -56,7 +64,7 @@ export default function OffersTradesDealsBar({
 
   return (
     <View style={styles.topBarContainer}>
-      <TouchableOpacity style={styles.queriesButton} onPress={handleOffers}>
+      <TouchableOpacity style={[styles.queriesButton, { width: sideWidth }]} onPress={handleOffers}>
         <Text style={[styles.buttonText, { color: active === 'open' ? '#fff' : colors.ui.secondarydisabled }]}>
           OPEN
         </Text>
@@ -70,7 +78,7 @@ export default function OffersTradesDealsBar({
         {count('barter')}
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.dealsButton} onPress={handleDeals}>
+      <TouchableOpacity style={[styles.dealsButton, { width: sideWidth }]} onPress={handleDeals}>
         <Text style={[styles.buttonText, { color: active === 'close' ? '#fff' : colors.ui.secondarydisabled }]}>
           CLOSE
         </Text>
@@ -89,18 +97,15 @@ const styles = StyleSheet.create({
     right: 0,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
+    paddingHorizontal: BAR_PADDING,
     zIndex: 10,
     paddingBottom: 72,
     paddingTop: 8,
-    gap: 4,
+    gap: BAR_GAP,
     borderTopLeftRadius: 34,
     borderTopRightRadius: 34,
   },
   queriesButton: {
-    flex: 1,
-    // An equal share even when its label is longer (CLOSE vs OPEN).
-    minWidth: 0,
     height: 36,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 2,
@@ -125,7 +130,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tradesButton: {
-    width: 126,
+    width: MIDDLE_WIDTH,
     height: 36,
     borderTopLeftRadius: 2,
     borderTopRightRadius: 2,
@@ -139,8 +144,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dealsButton: {
-    flex: 1,
-    minWidth: 0,
     height: 36,
     borderTopLeftRadius: 2,
     borderTopRightRadius: 22,

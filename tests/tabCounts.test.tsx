@@ -28,3 +28,15 @@ test('each tab shows a two-digit count in its color, muted at zero', async () =>
   expect(screen.getByTestId('tab-count-barter')).toHaveStyle({ color: colors.ui.secondarydisabled });
   expect(screen.getByTestId('tab-count-close')).toHaveStyle({ color: colors.actions.accept });
 });
+
+test('OPEN and CLOSE are exactly the same width, so BARTER sits in the middle', async () => {
+  const { StyleSheet } = require('react-native');
+  await render(<OffersTradesDealsBar counts={{ open: 1, barter: 2, close: 3 }} />);
+  const widthOf = (label: string) => {
+    let node: any = screen.getByText(label);
+    while (node && StyleSheet.flatten(node.props.style)?.width === undefined) node = node.parent;
+    return StyleSheet.flatten(node.props.style).width;
+  };
+  expect(widthOf('OPEN')).toBe(widthOf('CLOSE'));
+  expect(widthOf('BARTER')).toBe(126);
+});

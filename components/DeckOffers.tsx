@@ -323,6 +323,7 @@ export default function OfferDeck({
             name={isExpanded ? 'angle-up' : 'angle-down'}
             size={26}
             color={itemCount === 0 ? colors.ui.secondarydisabled : '#fff'}
+            style={styles.collapseChevron}
           />
         </TouchableOpacity>
       </View>
@@ -342,10 +343,12 @@ const styles = StyleSheet.create({
     height: 44,
     ...barRadius.bottomCap,
     backgroundColor: colors.ui.secondary,
-    justifyContent: 'center',
+    flexDirection: 'row',
     alignItems: 'center',
+    paddingHorizontal: 16,
     alignSelf: 'center',
     zIndex: 10,
     marginBottom: 6,
   },
+  collapseChevron: { marginLeft: 'auto' },
 });

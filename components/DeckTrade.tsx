@@ -128,6 +128,9 @@ export default function TradeDeck({
   const isAgreed = phase === 'agreed';
   // Finished trades (accepted or declined) are read-only: log and decks, no wheel.
   const isHistory = phase === 'completed' || phase === 'declined';
+  // Whose move it is, on the bottom bar: only while trading (barter and
+  // close), not while reviewing an agreed deal or in the histories.
+  const turnLabel = phase === 'barter' || phase === 'close' ? (isMyTurn ? 'YOUR TURN' : 'WAIT') : null;
   const mustAnswer = !isAgreed && !isHistory && isMyTurn && !!pendingQuery;
   const canPlay = !isHistory && (isAgreed || (isMyTurn && !mustAnswer));
 
@@ -744,7 +747,23 @@ export default function TradeDeck({
           accessibilityRole="button"
           accessibilityLabel={isExpanded ? 'Collapse deck' : 'Expand deck'}
         >
-          <FontAwesome6 name={isExpanded ? 'angle-up' : 'angle-down'} size={26} color="#fff" />
+          {turnLabel && (
+            <Text
+              testID="turn-label"
+              style={[
+                deckStyles.actionButtonText,
+                { color: isMyTurn ? colors.ui.buttonPrimary : colors.ui.secondarydisabled },
+              ]}
+            >
+              {turnLabel}
+            </Text>
+          )}
+          <FontAwesome6
+            name={isExpanded ? 'angle-up' : 'angle-down'}
+            size={26}
+            color="#fff"
+            style={styles.collapseChevron}
+          />
         </TouchableOpacity>
       </View>
     </View>
@@ -814,10 +833,13 @@ const styles = StyleSheet.create({
     height: 44,
     ...barRadius.bottomCap,
     backgroundColor: colors.ui.secondary,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    paddingHorizontal: 16,
     alignSelf: 'center',
     zIndex: 10,
     marginBottom: 6,
   },
+  collapseChevron: { marginLeft: 'auto' },
 });

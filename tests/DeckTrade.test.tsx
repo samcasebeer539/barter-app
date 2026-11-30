@@ -2,7 +2,7 @@
 // tabs). Who can move, which actions the wheel offers, and what each move
 // sends. Card stacks, wheel and logs are stand-ins (helpers/deckRecorders).
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 
 jest.mock('@/components/Deck', () => require('./helpers/deckRecorders').MockDeck);
 jest.mock('@/components/TradeActions', () => require('./helpers/deckRecorders').MockTradeActions);
@@ -355,4 +355,21 @@ test('ACCEPT goes away while you watch, once the time gets too close', async () 
   } finally {
     jest.useRealTimers();
   }
+});
+
+// ── the bottom bar says whose move it is ─────────────────────────────────────
+
+test.each([
+  ['barter', true, 'YOUR TURN'],
+  ['barter', false, 'WAIT'],
+  ['close', true, 'YOUR TURN'],
+  ['close', false, 'WAIT'],
+])('in %s, your turn = %s: the bar says %s', async (phase, isMyTurn, text) => {
+  await open({ phase, isMyTurn, actions: phase === 'close' ? CLOSE_ACTIONS : BARTER_ACTIONS });
+  expect(screen.getByTestId('turn-label')).toHaveTextContent(text);
+});
+
+test.each(['agreed', 'completed', 'declined'])('no turn label once %s (review and histories)', async phase => {
+  await open({ phase, isMyTurn: false, actions: [] });
+  expect(screen.queryByTestId('turn-label')).toBeNull();
 });

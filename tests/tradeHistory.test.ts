@@ -62,8 +62,9 @@ test("the close-phase accept is the final one; barter's isn't", () => {
 });
 
 test('reviews show stars and the text', () => {
-  expect(build([{ type: 'review', actor_id: THEM, rating: 4, text: 'Great' }])[0].item).toBe('★★★★☆ "Great"');
-  expect(build([{ type: 'review', actor_id: THEM, rating: 2 }])[0].item).toBe('★★☆☆☆');
+  expect(build([{ type: 'review', actor_id: THEM, rating: 4, text: 'Great' }])[0].item).toBe('4 stars: Great');
+  expect(build([{ type: 'review', actor_id: THEM, rating: 2 }])[0].item).toBe('2 stars');
+  expect(build([{ type: 'review', actor_id: THEM, rating: 1, text: '  ' }])[0].item).toBe('1 star');
 });
 
 test('where, when, add and subtract use the names saved on the turn', () => {

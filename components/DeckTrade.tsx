@@ -794,15 +794,16 @@ const styles = StyleSheet.create({
   dealBox: {
     backgroundColor: colors.ui.secondary,
     borderRadius: 2,
-    paddingHorizontal: 10,
-    paddingTop: 5,
-    paddingBottom: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
     marginBottom: 4,
+    gap: 8, // room between the lines
   },
   dealLine: {
     color: colors.text.white,
     fontFamily: globalFonts.bold,
     fontSize: 16,
+    lineHeight: 22, // and within a line that wraps
   },
   // 4px between the star box and the review text box.
   starGap: { marginBottom: 4 },

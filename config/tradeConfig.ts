@@ -186,8 +186,8 @@ export const TURN_DISPLAY: Record<TradeTurnType, TurnDisplayConfig> = {
   turnReview: {
     actionText: 'REVIEW',
     colorStyle: { color: colors.actions.review, fontFamily: globalFonts.extrabold },
-    templateUser: 'You reviewed: {item}',
-    templatePartner: '{user} reviewed: {item}',
+    templateUser: 'You rated trade {item}',
+    templatePartner: '{user} rated trade {item}',
     isSent: true,
   },
   turnAdd: {

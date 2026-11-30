@@ -336,8 +336,11 @@ export function buildTradeTurns(
           return { type: 'turnAdd', user, item: t.post_name ?? '', isUser };
 
         case 'review': {
-          const stars = '★'.repeat(t.rating ?? 0) + '☆'.repeat(5 - (t.rating ?? 0));
-          return { type: 'turnReview', user, item: t.text ? `${stars} "${t.text}"` : stars, isUser };
+          // "rated trade 4 stars", then ": what they wrote" if they wrote anything.
+          const rating = t.rating ?? 0;
+          const stars = `${rating} ${rating === 1 ? 'star' : 'stars'}`;
+          const text = (t.text ?? '').trim();
+          return { type: 'turnReview', user, item: text ? `${stars}: ${text}` : stars, isUser };
         }
 
         case 'accept':

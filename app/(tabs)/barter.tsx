@@ -21,6 +21,7 @@ import { useFocusEffect } from 'expo-router';
 import { onBlockChange } from '@/lib/safety';
 import { useKeyboardLift, KeyboardLiftContext } from '@/hooks/useKeyboardLift';
 import { showError, logBackgroundError } from '@/lib/errors';
+import { countOpenPosts } from '@/lib/tabCounts';
 
 const TOP_PADDING = 0;
 const BOTTOM_PADDING = 110;
@@ -269,6 +270,26 @@ export default function BarterScreen() {
     };
   }, [isFocused, tab, resetKey, refreshBarterGames, refreshCloseTab, pollCloseGames, refreshOpenTab]);
 
+  // The other two tabs load too when the screen comes into view, so every
+  // tab's count is right without opening it. (The current tab is loaded
+  // above.)
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  useEffect(() => {
+    if (!isFocused) return;
+    if (tabRef.current !== 'open') refreshOpenTab();
+    if (tabRef.current !== 'barter') refreshBarterGames();
+    if (tabRef.current !== 'close') refreshCloseTab();
+  }, [isFocused, resetKey, refreshOpenTab, refreshBarterGames, refreshCloseTab]);
+
+  // Tab counts: OPEN is the posts in your QUERIES and OFFERS decks (each
+  // post once), BARTER the games being bartered, CLOSE the games settling
+  // where and when (and agreed deals awaiting your review).
+  const tabCounts = useMemo(
+    () => ({ open: countOpenPosts(queries, trades), barter: barterGames.length, close: closeGames.length }),
+    [queries, trades, barterGames, closeGames],
+  );
+
   // Pull to refresh, like the feed: reload every list on the current tab.
   const [refreshing, setRefreshing] = useState(false);
   // Blocking someone declines your trades with them: reload every tab.
@@ -351,6 +372,7 @@ export default function BarterScreen() {
     <KeyboardLiftContext.Provider value={keyboardLift.context}>
       <View style={styles.container}>
         <OffersTradesDealsBar
+          counts={tabCounts}
           onOffersPress={() => setTab('open')}
           onTradesPress={() => setTab('barter')}
           onDealsPress={() => setTab('close')}

@@ -122,14 +122,28 @@ async function open() {
 
 // ── open tab ─────────────────────────────────────────────────────────────────
 
-test('opens on the open tab: its three decks from one request', async () => {
+test('opens on the open tab: its three decks from one request; the other tabs load once for their counts', async () => {
   const item = { tradeId: 't', gameId: 'g', type: 'query', post: null, messages: [] };
   svc.getOpenTab.mockResolvedValue({ queries: [item], offers: [], declined: [] } as any);
   await open();
   expect(svc.getOpenTab).toHaveBeenCalledTimes(1);
   expect(Object.keys(mockSeen.offer).sort()).toEqual(['declined', 'offers', 'queries']);
   expect(mockSeen.offer.queries.posts).toEqual([item]);
-  expect(svc.getBarterGamesIfChanged).not.toHaveBeenCalled();
+  expect(svc.getBarterGamesIfChanged).toHaveBeenCalledTimes(1);
+  expect(svc.getCloseTab).toHaveBeenCalledTimes(1);
+});
+
+test('the tab bar counts: open posts (each once), barter games, close games', async () => {
+  const q = (post: string) => ({ tradeId: 't', gameId: 'g', type: 'query', post: { _id: post }, messages: [] });
+  svc.getOpenTab.mockResolvedValue({
+    queries: [q('lamp'), q('lamp')],
+    offers: [q('lamp'), q('vase')],
+    declined: [],
+  } as any);
+  svc.getBarterGamesIfChanged.mockResolvedValue(changed([game('g1'), game('g2'), game('g3')], 'v1'));
+  svc.getCloseTab.mockResolvedValue(closeTab([game('c1', { phase: 'close' })]));
+  await open();
+  expect(mockSeen.bar.counts).toEqual({ open: 2, barter: 3, close: 1 });
 });
 
 test('an offer / question / rescind from a deck reloads the open tab', async () => {
@@ -160,12 +174,10 @@ test('only one deck is open at a time', async () => {
 
 test('barter tab: one deck per game; "no active trades" only once it has loaded', async () => {
   let release!: (v: any) => void;
-  svc.getBarterGamesIfChanged.mockImplementationOnce(
-    () =>
-      new Promise(r => {
-        release = r;
-      }),
-  );
+  const loading = new Promise(r => {
+    release = r;
+  });
+  svc.getBarterGamesIfChanged.mockImplementation(() => loading as any);
   await open();
   await goTo('barter');
   expect(screen.queryByText(/NO ACTIVE TRADES/)).toBeNull(); // still loading
@@ -188,7 +200,7 @@ test('on your own turn in every game, nothing is rechecked (only you can move)',
   await open();
   await goTo('barter');
   await wait(120_000);
-  expect(svc.getBarterGamesIfChanged).toHaveBeenCalledTimes(1);
+  expect(svc.getBarterGamesIfChanged).toHaveBeenCalledTimes(2); // the count's load, then the tab's
 });
 
 test('waiting on the other player: rechecks every 5s, backing off to once a minute while nothing changes', async () => {
@@ -213,6 +225,7 @@ test('a change (their move) goes back to checking every 5s', async () => {
   const waiting = [game('g1', { myTurn: false })];
   svc.getBarterGamesIfChanged
     .mockResolvedValueOnce(changed(waiting, 'v1'))
+    .mockResolvedValueOnce(same) // opening the tab
     .mockResolvedValueOnce(same)
     .mockResolvedValueOnce(same) // 5s, then 10s: nothing
     .mockResolvedValueOnce(changed(waiting, 'v2')) // 20s: they moved
@@ -233,7 +246,7 @@ test('agreed deals have no turns, so they are not rechecked', async () => {
   await open();
   await goTo('barter');
   await wait(60_000);
-  expect(svc.getBarterGamesIfChanged).toHaveBeenCalledTimes(1);
+  expect(svc.getBarterGamesIfChanged).toHaveBeenCalledTimes(2);
 });
 
 test('leaving the screen stops the checks', async () => {
@@ -246,7 +259,7 @@ test('leaving the screen stops the checks', async () => {
     mockSeen.focusCleanup?.();
   });
   await wait(120_000);
-  expect(svc.getBarterGamesIfChanged).toHaveBeenCalledTimes(1);
+  expect(svc.getBarterGamesIfChanged).toHaveBeenCalledTimes(2);
 });
 
 test('a refused move says why, then reloads so the deck matches the server', async () => {
@@ -265,7 +278,7 @@ test('a refused move says why, then reloads so the deck matches the server', asy
     "That move didn't go through",
     "It's not your turn anymore. Refresh to see the latest.",
   );
-  expect(svc.getBarterGamesIfChanged).toHaveBeenCalledTimes(2);
+  expect(svc.getBarterGamesIfChanged).toHaveBeenCalledTimes(3);
 });
 
 // ── close tab ────────────────────────────────────────────────────────────────
@@ -297,15 +310,17 @@ test('close tab: games and history counts; history lists load on first open only
 });
 
 test('the close check reloads the whole tab when a game leaves the list (history counts change)', async () => {
+  const both = closeTab([game('c1', { myTurn: false, phase: 'close' }), game('c2', { phase: 'close' })]);
   svc.getCloseTab
-    .mockResolvedValueOnce(closeTab([game('c1', { myTurn: false, phase: 'close' }), game('c2', { phase: 'close' })]))
+    .mockResolvedValueOnce(both) // the count's load
+    .mockResolvedValueOnce(both) // opening the tab
     .mockResolvedValue(closeTab([game('c2', { phase: 'close' })], { completed: 0, declined: 1 }));
   svc.getCloseGamesIfChanged.mockResolvedValueOnce(changed([game('c2', { phase: 'close' })], 'v1'));
   await open();
   await goTo('close');
   await wait(5_000);
   expect(svc.getCloseGamesIfChanged).toHaveBeenCalledWith('v2');
-  expect(svc.getCloseTab).toHaveBeenCalledTimes(2); // the full reload
+  expect(svc.getCloseTab).toHaveBeenCalledTimes(3); // the full reload
   expect(Object.keys(mockSeen.trade)).toContain('c2');
 });
 
@@ -318,7 +333,7 @@ test('blocking someone reloads every tab', async () => {
     svc.getOpenTab.mock.calls.length,
     svc.getBarterGamesIfChanged.mock.calls.length,
     svc.getCloseTab.mock.calls.length,
-  ]).toEqual([2, 1, 1]);
+  ]).toEqual([2, 2, 2]); // each loaded once on opening (counts), then again
 });
 
 test("history with a player who deleted their account shows them as 'Former member' (no crash)", async () => {

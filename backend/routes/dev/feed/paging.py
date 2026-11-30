@@ -1,8 +1,10 @@
 """The feed and search share this: which posts you see, in which order, a
 page at a time.
 
-You see everyone's posts except your own, blocked users' (either way), and
-posts already traded (in an agreed or completed deal).
+You see everyone's posts except your own, blocked users' (either way),
+posts already traded (in an agreed or completed deal), and posts in a trade
+you're in right now (an offer, bartering, settling details or an agreed
+deal): you're already dealing for them. Questions alone don't hide a post.
 
 Paging: ?sort=nearest|farthest|newest|oldest&limit=24&offset=0 answers
 {"posts": [...], "nextOffset": 24 | null}. nextOffset is where the next page
@@ -13,12 +15,35 @@ Without any of those parameters the answer is the old one: every post as a
 plain list, newest first (for app builds from before paging).
 """
 from flask import jsonify, request
-from backend import posts_collection, user_data_collection
+from backend import posts_collection, user_data_collection, games_collection
 from helpers import blocked_ids_for, with_distances, nearest_distance_mi, NOT_TRADED
 
 SORTS = ("nearest", "farthest", "newest", "oldest")
 DEFAULT_LIMIT = 24
 MAX_LIMIT = 50
+
+
+# A trade you're in: an offer waiting for an answer, bartering, settling
+# where and when, or agreed and waiting for reviews.
+IN_PLAY_PHASES = ["offer_pending", "barter", "close", "agreed"]
+
+
+def posts_in_play_for(user):
+    """Ids of every post in a trade this user is in right now: the post the
+    trade is for, and every card either player has put in."""
+    ids = set()
+    games = games_collection.find(
+        {
+            "$or": [{"initiator_user_id": user["_id"]}, {"receiver_user_id": user["_id"]}],
+            "phase": {"$in": IN_PLAY_PHASES},
+        },
+        {"target_post_id": 1, "cards": 1},
+    )
+    for game in games:
+        ids.add(game["target_post_id"])
+        for side in (game.get("cards") or {}).values():
+            ids.update(side)
+    return ids
 
 
 def visible_posts_query(user, extra=None):
@@ -27,6 +52,9 @@ def visible_posts_query(user, extra=None):
     query = {**NOT_TRADED, **(extra or {})}
     if hidden:
         query["user_id"] = {"$nin": hidden}
+    in_play = posts_in_play_for(user) if user else set()
+    if in_play:
+        query["_id"] = {"$nin": list(in_play)}
     return query
 
 

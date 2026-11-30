@@ -107,3 +107,25 @@ def test_post_owner_profile_missing_or_blocked(api, user, post):
 
 def api_user_id(api, who):
     return api.get("/dev/user_data", as_=who)[1]["_id"]
+
+
+@pytest.mark.parametrize("phase", ["offer_pending", "barter", "close", "agreed"])
+def test_posts_in_your_active_trades_are_hidden(api, user, post, game, phase):
+    alice, bob, cara = user("alice"), user("bob"), user("cara")
+    lamp, chair = post(bob, "Lamp"), post(bob, "Chair")
+    post(bob, "Rug"), post(cara, "Vase")
+    mine = post(alice, "Mine")
+    # Alice's trade for Bob's lamp, with his chair added too.
+    game(alice, bob, lamp, phase=phase, initiator_cards=[mine], receiver_cards=[lamp, chair])
+    assert sorted(titles(api.get("/dev/feed", as_="alice")[1])) == ["Rug", "Vase"]
+    assert titles(api.get("/dev/feed/search?q=a", as_="alice")[1]) == ["Vase"]  # Lamp, Chair hidden from search too
+    # Only hidden from the people in the trade.
+    assert sorted(titles(api.get("/dev/feed", as_="cara")[1])) == ["Chair", "Lamp", "Mine", "Rug"]
+
+
+@pytest.mark.parametrize("phase", ["open", "declined", "completed"])
+def test_questions_and_finished_trades_dont_hide_posts(api, user, post, game, phase):
+    alice, bob = user("alice"), user("bob")
+    lamp = post(bob, "Lamp")
+    game(alice, bob, lamp, phase=phase)
+    assert titles(api.get("/dev/feed", as_="alice")[1]) == ["Lamp"]

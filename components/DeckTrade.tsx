@@ -130,7 +130,7 @@ export default function TradeDeck({
   const isHistory = phase === 'completed' || phase === 'declined';
   // Whose move it is, on the bottom bar: only while trading (barter and
   // close), not while reviewing an agreed deal or in the histories.
-  const turnLabel = phase === 'barter' || phase === 'close' ? (isMyTurn ? 'YOUR TURN' : 'WAIT') : null;
+  const turnLabel = phase === 'barter' || phase === 'close' ? (isMyTurn ? 'PLAY' : 'WAIT') : null;
   const mustAnswer = !isAgreed && !isHistory && isMyTurn && !!pendingQuery;
   const canPlay = !isHistory && (isAgreed || (isMyTurn && !mustAnswer));
 
@@ -750,10 +750,7 @@ export default function TradeDeck({
           {turnLabel && (
             <Text
               testID="turn-label"
-              style={[
-                deckStyles.actionButtonText,
-                { color: isMyTurn ? colors.ui.buttonPrimary : colors.ui.secondarydisabled },
-              ]}
+              style={[deckStyles.actionButtonText, { color: isMyTurn ? '#fff' : colors.ui.secondarydisabled }]}
             >
               {turnLabel}
             </Text>

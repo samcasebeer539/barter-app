@@ -360,9 +360,9 @@ test('ACCEPT goes away while you watch, once the time gets too close', async () 
 // ── the bottom bar says whose move it is ─────────────────────────────────────
 
 test.each([
-  ['barter', true, 'YOUR TURN'],
+  ['barter', true, 'PLAY'],
   ['barter', false, 'WAIT'],
-  ['close', true, 'YOUR TURN'],
+  ['close', true, 'PLAY'],
   ['close', false, 'WAIT'],
 ])('in %s, your turn = %s: the bar says %s', async (phase, isMyTurn, text) => {
   await open({ phase, isMyTurn, actions: phase === 'close' ? CLOSE_ACTIONS : BARTER_ACTIONS });

@@ -213,6 +213,8 @@ export function sendGameQuery(gameId: string, message: string, targetPostId?: st
 export interface QueryThread {
   tradeId: string;
   question: string;
+  /** The item it's about. */
+  itemName?: string;
   answer: string | null;
 }
 
@@ -283,13 +285,8 @@ export function buildTradeTurns(
       switch (t.type) {
         case 'query': {
           const question = t.messages?.[0]?.message ?? '';
-          const about = resolvePostName(t.target_post_id, allPosts);
-          const asked: TradeTurn = {
-            type: 'turnQuery',
-            user,
-            item: about ? `${question} (${about})` : question,
-            isUser,
-          };
+          const about = t.post_name || resolvePostName(t.target_post_id, allPosts) || undefined;
+          const asked: TradeTurn = { type: 'turnQuery', user, item: question, about, isUser };
           // The answer, if any, is the next message in the thread, from
           // the other player.
           const answer = (t.messages ?? []).slice(1).find((m: any) => m.sender_id !== t.actor_id);
@@ -391,7 +388,7 @@ export function buildQueryTurns(item: OpenTradeItem): TradeTurn[] {
   const groups: TradeTurn[][] = [];
   for (const m of messages) {
     if (m.senderId === item.actorId) {
-      groups.push([{ type: 'turnQuery', item: m.message, isUser: true }]);
+      groups.push([{ type: 'turnQuery', item: m.message, about: item.post?.name || undefined, isUser: true }]);
     } else if (groups.length > 0) {
       groups[groups.length - 1].push({ type: 'turnAnswer', user: 'They', item: m.message, isUser: false });
     }

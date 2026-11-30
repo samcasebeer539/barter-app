@@ -159,3 +159,18 @@ def test_owner_asking_an_offerer_goes_to_the_offerers_profile(api, user, post, o
     _, incoming = api.get("/dev/trades/incoming_queries", as_="bob")
     assert [(q["targetPostId"], q["question"], q["fromUserName"]) for q in incoming] == [
         (str(guitar), "Any scratches?", "Alice")]
+
+
+def test_every_question_carries_its_item(api, user, post, db):
+    alice, bob = user("alice"), user("bob")
+    lamp, guitar = post(alice, "Lamp"), post(bob, "Guitar")
+    api.post("/dev/trades/query", as_="bob", json={"targetPostId": str(lamp), "message": "Size?"})
+    gid = api.post("/dev/trades/offer", as_="bob", json={"targetPostId": str(lamp)})[1]["gameId"]
+    api.post("/dev/trades/query", as_="alice", json={"gameId": gid, "targetPostId": str(guitar), "message": "Tuned?"})
+    saved = {q["messages"][0]["message"]: q.get("post_name") for q in db.trades_collection.find({"type": "query"})}
+    assert saved == {"Size?": "Lamp", "Tuned?": "Guitar"}
+    # Alice's own questions to Bob (her profile) and Bob's incoming ones say what they're about.
+    _, page = api.get("/dev/profile_page", as_="alice")
+    assert [q["itemName"] for q in page["incomingOffers"][0]["myQueries"]] == ["Guitar"]
+    _, incoming = api.get("/dev/trades/incoming_queries", as_="bob")
+    assert [q["itemName"] for q in incoming] == ["Guitar"]

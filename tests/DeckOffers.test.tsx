@@ -70,11 +70,11 @@ beforeEach(() => resetRecorders());
 test.each(['offers', 'queries', 'declined'] as const)('%s: the whole history, newest first', async deckType => {
   await render(<DeckOffers posts={[card()] as any} deckType={deckType} expanded />);
   await swipeTo(0);
-  expect(shownTurns().map(t => [t.type, t.user ?? 'you', t.item])).toEqual([
-    ['turnQuery', 'Bob', 'Scratches? (Chair)'], // their question about my chair
-    ['turnOffer', 'you', 'Lamp'],
-    ['turnQuery', 'you', 'Dimmable? (Lamp)'],
-    ['turnAnswer', 'Bob', 'Yes'], // answers sit under their question
+  expect(shownTurns().map(t => [t.type, t.user ?? 'you', t.item, t.about])).toEqual([
+    ['turnQuery', 'Bob', 'Scratches?', 'Chair'], // their question about my chair
+    ['turnOffer', 'you', 'Lamp', undefined],
+    ['turnQuery', 'you', 'Dimmable?', 'Lamp'],
+    ['turnAnswer', 'Bob', 'Yes', undefined], // answers sit under their question
   ]);
 });
 

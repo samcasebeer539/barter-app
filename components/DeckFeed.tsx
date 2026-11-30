@@ -334,7 +334,12 @@ export default function FeedDeck({
         setIsSubmittingQuery(true);
         try {
           await sendQuery(targetPost._id, queryText);
-          showSentTurn({ type: 'turnQuery', item: queryText.trim(), isUser: true });
+          showSentTurn({
+            type: 'turnQuery',
+            item: queryText.trim(),
+            about: targetPost.name || undefined,
+            isUser: true,
+          });
           onQuerySubmit?.({
             postIndex: topPostIndex,
             question: queryText,

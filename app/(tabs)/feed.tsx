@@ -13,7 +13,6 @@ import {
   Platform,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { StatusBar } from 'expo-status-bar';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import FeedDeck from '@/components/DeckFeed';
 import FeedBar from '@/components/BarFeed';
@@ -333,8 +332,6 @@ export default function FeedScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar style="light" />
-
       <FeedBar
         showLocation={showLocation}
         // showSaved={showSaved}

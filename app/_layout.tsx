@@ -5,6 +5,7 @@ import { auth } from '@/lib/firebase';
 import { View, ActivityIndicator } from 'react-native';
 import { clearSessionCaches } from '@/lib/session';
 import { initMonitoring, setMonitoredAccount, withMonitoring } from '@/lib/monitoring';
+import { StatusBar } from 'expo-status-bar';
 import { apiJson } from '@/lib/api';
 import { ApiError } from '@/lib/apiError';
 import { isSigningUp, onProfileChange, setProfileMissing } from '@/lib/profileStatus';
@@ -91,13 +92,22 @@ function RootLayout() {
           alignItems: 'center',
           justifyContent: 'center',
           flex: 1,
+          backgroundColor: '#000',
         }}
       >
-        <ActivityIndicator size="large" />
+        <StatusBar style="light" />
+        <ActivityIndicator size="large" color="#fff" />
       </View>
     );
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  // The app is dark everywhere, so the status bar (time, battery) is white
+  // on every screen. Expo Go sets its own, which hid this in development.
+  return (
+    <>
+      <StatusBar style="light" />
+      <Stack screenOptions={{ headerShown: false }} />
+    </>
+  );
 }
 
 export default withMonitoring(RootLayout);

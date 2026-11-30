@@ -373,3 +373,24 @@ test.each(['agreed', 'completed', 'declined'])('no turn label once %s (review an
   await open({ phase, isMyTurn: false, actions: [] });
   expect(screen.queryByTestId('turn-label')).toBeNull();
 });
+
+// ── tapping a deck's bar opens the trade ─────────────────────────────────────
+
+test.each([
+  ['partner-bar', 'partner'],
+  ['player-bar', 'player'],
+])('collapsed: tapping %s opens the trade', async testID => {
+  const { fireEvent } = require('@testing-library/react-native');
+  const onToggleExpanded = jest.fn();
+  await open({ expanded: false, onToggleExpanded });
+  await fireEvent.press(screen.getByTestId(testID));
+  expect(onToggleExpanded).toHaveBeenCalledTimes(1);
+});
+
+test('open: tapping a bar switches decks and does not collapse it', async () => {
+  const { fireEvent } = require('@testing-library/react-native');
+  const onToggleExpanded = jest.fn();
+  await open({ expanded: true, onToggleExpanded });
+  await fireEvent.press(screen.getByTestId('player-bar'));
+  expect(onToggleExpanded).not.toHaveBeenCalled();
+});

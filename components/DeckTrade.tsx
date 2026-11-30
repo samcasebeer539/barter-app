@@ -285,6 +285,16 @@ export default function TradeDeck({
     setShowingPlayer(toPlayer);
   };
   const handleSwitchDecks = () => slideToDeck(!showingPlayer);
+  // Tapping a deck's bar while the trade is collapsed opens it on that
+  // deck; while it's open, either bar switches decks as before.
+  const handleBarPress = (toPlayer: boolean) => {
+    if (isExpanded) return handleSwitchDecks();
+    if (showingPlayer !== toPlayer) {
+      slideAnim.setValue(toPlayer ? -DECK_WIDTH - 38 : -12); // no slide: it opens already there
+      setShowingPlayer(toPlayer);
+    }
+    toggleExpanded();
+  };
 
   // WHERE brings the player's location card to the top of their deck. Deck
   // order is user card, date card (if shown), location card, then posts.
@@ -567,7 +577,7 @@ export default function TradeDeck({
         <View style={deckStyles.itemCountRow}>
           {/* Each bar shows that deck's cards in order: user card, then the
               time and location cards when the deck has them, then the posts. */}
-          <TouchableOpacity style={styles.partnerBar} onPress={handleSwitchDecks}>
+          <TouchableOpacity testID="partner-bar" style={styles.partnerBar} onPress={() => handleBarPress(false)}>
             <View style={deckStyles.cardLineup}>
               <FontAwesome6 name="circle-user" size={24} color={colors.ui.secondarydisabled} />
               {partnerShowsDateTime && <FontAwesome6 name="clock" size={24} color={colors.ui.secondarydisabled} />}
@@ -582,7 +592,7 @@ export default function TradeDeck({
               />
             </View>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.playerBar} onPress={handleSwitchDecks}>
+          <TouchableOpacity testID="player-bar" style={styles.playerBar} onPress={() => handleBarPress(true)}>
             <View style={deckStyles.cardLineup}>
               <FontAwesome6 name="circle-user" size={24} color={colors.ui.secondarydisabled} />
               {playerShowsDateTime && <FontAwesome6 name="clock" size={24} color={colors.ui.secondarydisabled} />}

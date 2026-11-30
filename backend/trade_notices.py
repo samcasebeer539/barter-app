@@ -1,0 +1,152 @@
+"""Notifications about trades (sent with push.py).
+
+After each saved move (Game.save_move calls after_move):
+  - Your turn: an offer, or the turn passing while bartering or settling
+    details. Questions asked as a turn say so.
+  - Trade agreed: tells the player who didn't make the final accept, with
+    the place and time; also records the meetup time for the reminders.
+  - Declined: tells the other player (both, when a turn ran out). Not for
+    blocks: the blocked person isn't told.
+
+From the background check (turn_reminders.py): a turn running out, a
+meetup coming up, and a nudge to review afterwards.
+
+Each notice opens the app where that trade is (destination): your profile
+for offers on your posts, else the barter screen on the trade's tab.
+Nothing here raises: a notification problem must never undo a move.
+"""
+import logging
+
+import backend
+from push import first_name_of, notify_user, post_title_of
+
+log = logging.getLogger(__name__)
+
+TURN_PHASES = {"offer_pending", "barter", "close"}
+BEFORE_BARTER = {"open", "offer_pending"}
+
+
+def q(text):
+    return f"\u201c{text}\u201d"
+
+
+def destination(game, user_id, phase=None):
+    """Where this trade is, in the app, for this player. phase: the phase
+    to place it by (a declined trade goes where its history is listed)."""
+    phase = phase or game.phase
+    data = {"gameId": str(game._id)}
+    if phase == "barter":
+        return {**data, "screen": "barter", "tab": "barter"}
+    if phase in ("close", "agreed", "completed"):
+        return {**data, "screen": "barter", "tab": "close"}
+    if phase in BEFORE_BARTER and user_id == game.receiver_user_id:
+        return {**data, "screen": "profile"}  # offers and questions on your posts
+    return {**data, "screen": "barter", "tab": "open"}  # your offers and questions
+
+
+def latest(game, kind):
+    """The newest WHERE or WHEN proposal in the game."""
+    return backend.trades_collection.find_one(
+        {"game_id": game._id, "type": kind}, sort=[("created_at", -1), ("_id", -1)]
+    )
+
+
+def after_move(game, move, before_phase, before_turn):
+    try:
+        phase = game.phase
+        actor_id = (move or {}).get("actor_id")
+        if phase == "agreed" and before_phase != "agreed":
+            _agreed(game, actor_id)
+        elif phase == "declined" and before_phase != "declined":
+            _declined(game, move, before_phase)
+        elif phase in TURN_PHASES and (phase, game.turn_user_id) != (before_phase, before_turn):
+            _your_turn(game, move, actor_id)
+    except Exception:
+        log.exception("Couldn't send trade notification")
+
+
+def _your_turn(game, move, actor_id):
+    to = game.turn_user_id
+    if actor_id is None or actor_id == to:
+        return
+    name, item = first_name_of(actor_id), post_title_of(game.target_post_id)
+    if game.phase == "offer_pending":
+        body = f"{name} made an offer on {q(item)}."
+    elif (move or {}).get("type") == "query":
+        body = f"{name} asked a question in your trade for {q(item)}."
+    else:
+        body = f"{name} made a move in your trade for {q(item)}."
+    notify_user(to, "Your turn", body, destination(game, to))
+
+
+def _agreed(game, actor_id):
+    where, when = latest(game, "where"), latest(game, "when")
+    # The reminders work from the meetup time.
+    if when and when.get("proposed_at"):
+        backend.games_collection.update_one({"_id": game._id}, {"$set": {"meetup_at": when["proposed_at"]}})
+    if actor_id is None:
+        return
+    to = game.other_user(actor_id)
+    details = []
+    if where and where.get("location_name"):
+        details.append(f"at {where['location_name']}")
+    if when and when.get("proposed_time"):
+        details.append(when["proposed_time"])
+    meet = f" Meet {', '.join(details)}." if details else ""
+    body = f"{first_name_of(actor_id)} accepted your trade for {q(post_title_of(game.target_post_id))}.{meet}"
+    notify_user(to, "Trade agreed", body, destination(game, to))
+
+
+def _declined(game, move, before_phase):
+    move = move or {}
+    reason, actor_id = move.get("reason"), move.get("actor_id")
+    if reason == "blocked" or actor_id is None:
+        return
+    item = q(post_title_of(game.target_post_id))
+    other = game.other_user(actor_id)
+    # Declined offers are listed on the open tab (DECLINED OFFERS); trades
+    # declined after bartering began, on the close tab (DECLINED TRADES).
+    shown_in = before_phase if before_phase in BEFORE_BARTER else "close"
+    where = lambda who: destination(game, who, shown_in)  # noqa: E731
+    if reason == "turn_timeout":
+        notify_user(actor_id, "Trade declined", f"Your turn ran out, so your trade for {item} was declined.", where(actor_id))
+        notify_user(other, "Trade declined",
+                    f"{first_name_of(actor_id)}'s turn ran out, so your trade for {item} was declined.", where(other))
+    elif reason == "post_traded":
+        notify_user(other, "Trade declined",
+                    f"An item in your trade for {item} was traded in another deal, so this trade was declined.", where(other))
+    elif reason == "account_deleted":
+        notify_user(other, "Trade ended", f"Your trade for {item} ended because the other member left Win-Win.", where(other))
+    else:
+        what = "offer on" if before_phase == "offer_pending" else "trade for"
+        notify_user(other, "Trade declined", f"{first_name_of(actor_id)} declined your {what} {item}.", where(other))
+
+
+# ── from the background check ────────────────────────────────────────────────
+
+def turn_running_out(game, hours):
+    to = game.turn_user_id
+    body = (f"Your turn in the trade for {q(post_title_of(game.target_post_id))} ends in about "
+            f"{hours} {'hour' if hours == 1 else 'hours'}. Make a move, or the trade will be declined.")
+    notify_user(to, "Your turn is running out", body, destination(game, to))
+
+
+def meetup_soon(game, minutes):
+    place = (latest(game, "where") or {}).get("location_name")
+    when = "in about an hour" if minutes >= 45 else f"in about {max(minutes, 1)} minutes"
+    for me in (game.initiator_user_id, game.receiver_user_id):
+        other = first_name_of(game.other_user(me))
+        at = f" at {place}" if place else ""
+        notify_user(me, "Trade coming up",
+                    f"You're meeting {other} {when}{at} for {q(post_title_of(game.target_post_id))}.",
+                    destination(game, me))
+
+
+def review_nudge(game):
+    reviewed = {t["actor_id"] for t in backend.trades_collection.find({"game_id": game._id, "type": "review"}, {"actor_id": 1})}
+    for me in (game.initiator_user_id, game.receiver_user_id):
+        if me in reviewed:
+            continue
+        notify_user(me, "How did it go?",
+                    f"Leave a review for your trade with {first_name_of(game.other_user(me))} to finish it.",
+                    destination(game, me))

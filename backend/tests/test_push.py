@@ -112,16 +112,6 @@ def test_a_question_on_your_post_and_its_answer(api, user, post, outbox):
     assert answered["data"] == {"screen": "barter", "tab": "open", "gameId": body["gameId"]}
 
 
-def test_declines_dont_notify(api, user, post, outbox):
-    alice, _bob = user("alice"), user("bob")
-    lamp = post(alice, "Lamp")
-    api.post("/dev/push_token", as_="bob", json={"token": OTHER})
-    gid = api.post("/dev/trades/offer", as_="bob", json={"targetPostId": str(lamp)})[1]["gameId"]
-    outbox.clear()
-    api.post("/dev/trades/trade_details/decline", as_="alice", json={"gameId": gid})
-    assert outbox == []
-
-
 def test_long_questions_are_shortened():
     assert push.short("word " * 100).endswith("\u2026") and len(push.short("word " * 100)) <= 120
     assert push.short("short one") == "short one"

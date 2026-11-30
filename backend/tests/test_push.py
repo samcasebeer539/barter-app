@@ -140,3 +140,22 @@ def test_a_push_failure_never_breaks_the_move(api, user, post, monkeypatch, phas
     from bson import ObjectId
 
     assert status == 201 and phase_of(ObjectId(body["gameId"])) == "offer_pending"
+
+
+def test_owner_asking_an_offerer_goes_to_the_offerers_profile(api, user, post, outbox):
+    alice, bob = user("alice"), user("bob")
+    lamp, guitar = post(alice, "Lamp"), post(bob, "Guitar")
+    api.post("/dev/push_token", as_="bob", json={"token": OTHER})
+    gid = api.post("/dev/trades/offer", as_="bob", json={"targetPostId": str(lamp)})[1]["gameId"]
+    outbox.clear()
+    # Alice asks Bob about his guitar from her profile (his offer on her lamp).
+    status, body = api.post("/dev/trades/query", as_="alice",
+                            json={"gameId": gid, "targetPostId": str(guitar), "message": "Any scratches?"})
+    assert status == 201
+    [message] = outbox
+    assert message["to"] == OTHER and message["body"] == "Alice asked about “Guitar”: Any scratches?"
+    assert message["data"] == {"screen": "profile", "gameId": gid}
+    # ...and it's listed on Bob's profile, under his guitar, for him to answer.
+    _, incoming = api.get("/dev/trades/incoming_queries", as_="bob")
+    assert [(q["targetPostId"], q["question"], q["fromUserName"]) for q in incoming] == [
+        (str(guitar), "Any scratches?", "Alice")]

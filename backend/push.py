@@ -94,13 +94,13 @@ def short(text, limit=120):
 
 def notify_question(game, asker_id, post_id, message):
     """A question asked outside a turn (before bartering): tell the other
-    player. Never raises."""
-    from trade_notices import destination
-
+    player. It's always about one of their posts, whichever of you started
+    the trade, so it opens their profile, where it's listed under that post.
+    Never raises."""
     try:
         to = game.other_user(asker_id)
         body = f"{first_name_of(asker_id)} asked about \u201c{post_title_of(post_id)}\u201d: {short(message)}"
-        notify_user(to, "New question", body, destination(game, to))
+        notify_user(to, "New question", body, {"screen": "profile", "gameId": str(game._id)})
     except Exception:
         log.exception("Couldn't send question notification")
 

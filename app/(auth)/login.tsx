@@ -11,6 +11,12 @@ import {
 } from 'react-native';
 import { auth } from '@/lib/firebase';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+// import {
+// 	GoogleSignin,
+// 	isSuccessResponse,
+// 	isErrorWithCode,
+// 	statusCodes,
+// } from '@react-native-google-signin/google-signin';
 import { colors, globalFonts } from '../../styles/globalStyles';
 import { apiJson } from '@/lib/api';
 import { TEXT_LIMITS } from '@/config/textLimits';
@@ -19,6 +25,10 @@ import legal from '@/config/legal.json';
 import { useRouter } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { beginSignUp, endSignUp, isProfileMissing, onProfileMissingChange, profileCreated } from '@/lib/profileStatus';
+
+// GoogleSignin.configure({
+// 	webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+// });
 
 export default function HandleLogin() {
 	const [email, setEmail] = useState('');
@@ -100,6 +110,7 @@ export default function HandleLogin() {
 	const logOut = async () => {
 		try {
 			await unregisterPush();
+            // await GoogleSignin.signOut().catch(() => {}); // ignore if not signed in with Google
 			await signOut(auth);
 		} catch (e: any) {
 			alert("Couldn't log out: " + e.message);
@@ -121,25 +132,46 @@ export default function HandleLogin() {
 		}
 	};
 
-	const handleSignInPress = () => {
-		if (!isSigningUp) {
-			// already selected — submit
-			signIn();
-		} else {
-			// switch to sign in mode
-			setIsSigningUp(false);
-		}
-	};
+    // const signInWithGoogle = async () => {
+    //     if (loading) return;
+    //     setLoading(true);
+    //     try {
+    //         await GoogleSignin.hasPlayServices();
+    //         const response = await GoogleSignin.signIn();
+    //         if (!isSuccessResponse(response)) return; // user closed the Google sheet
+    
+    //         const idToken = response.data.idToken;
+    //         if (!idToken) throw new Error('Google did not return an ID token.');
+    //         await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+    //         // A first-time Google user has no profile yet, so the root layout's check
+    //         // sends them to your existing "Almost there!" step (name + terms).
+    //     } catch (e: any) {
+    //         if (isErrorWithCode(e) && e.code === statusCodes.IN_PROGRESS) return;
+    //         alert('Google Sign In Failed: ' + e.message);
+    //     } finally {
+    //         setLoading(false);
+    //     }
+    // };
 
-	const handleSignUpPress = () => {
-		if (isSigningUp) {
-			// already selected — submit
-			signUp();
-		} else {
-			// switch to sign up mode
-			setIsSigningUp(true);
-		}
-	};
+	// const handleSignInPress = () => {
+	// 	if (!isSigningUp) {
+	// 		// already selected — submit
+	// 		signIn();
+	// 	} else {
+	// 		// switch to sign in mode
+	// 		setIsSigningUp(false);
+	// 	}
+	// };
+
+	// const handleSignUpPress = () => {
+	// 	if (isSigningUp) {
+	// 		// already selected — submit
+	// 		signUp();
+	// 	} else {
+	// 		// switch to sign up mode
+	// 		setIsSigningUp(true);
+	// 	}
+	// };
 
 	const agreement = (
 		<View style={styles.agreeRow}>
@@ -234,16 +266,11 @@ export default function HandleLogin() {
 					</>
 				) : (
 					<>
-						{!isSigningUp && (
-							<View style={styles.headerBanner}>
-								<Text style={styles.headerText}>Welcome Back!</Text>
-							</View>
-						)}
-						{isSigningUp && (
-							<View style={styles.headerBanner}>
-								<Text style={styles.headerText}>Welcome to Win-Win!</Text>
-							</View>
-						)}
+                        <View style={styles.headerBanner}>
+                            <Text style={styles.headerText}>
+                                {isSigningUp ? 'Welcome to Win-Win!' : 'Welcome back!'}
+                            </Text>
+                        </View>
 
 						{isSigningUp && (
 							<TextInput
@@ -300,36 +327,73 @@ export default function HandleLogin() {
 
 						{loading ? (
 							<ActivityIndicator size={'small'} color="#fff" style={{ margin: 28 }} />
-						) : (
+						) : isSigningUp ? (
 							<View style={styles.signButtonRow}>
-								{/* Like the app's tab bars: the selected one's letters light up.
-                Tapping the selected one submits; the other switches to it. */}
 								<TouchableOpacity
-									disabled={loading}
+									// disabled={loading}
 									activeOpacity={0.7}
-									style={styles.signInButton}
-									onPress={handleSignInPress}
-									testID="sign-in"
-									accessibilityRole="button"
-									accessibilityLabel="Sign in"
-									accessibilityState={{ selected: !isSigningUp }}
-								>
-									<Text style={[styles.buttonText, !isSigningUp && styles.buttonTextActive]}>SIGN IN</Text>
-								</TouchableOpacity>
-								<TouchableOpacity
-									disabled={loading}
-									activeOpacity={0.7}
-									style={styles.signUpButton}
-									onPress={handleSignUpPress}
+									style={[styles.signUpButton, {flex: 1}]}
+									onPress={signUp}
 									testID="sign-up"
 									accessibilityRole="button"
 									accessibilityLabel="Sign up"
-									accessibilityState={{ selected: isSigningUp }}
-								>
-									<Text style={[styles.buttonText, isSigningUp && styles.buttonTextActive]}>SIGN UP</Text>
+									// accessibilityState={{ selected: !isSigningUp }}
+							    >
+								<Text style={[styles.buttonText, styles.buttonTextActive]}>SIGN UP</Text>
 								</TouchableOpacity>
-							</View>
-						)}
+                            </View>
+                        ) : (
+                            <>
+                            <View style={styles.signButtonRow}>
+                                <TouchableOpacity
+                                        // disabled={loading}
+                                        activeOpacity={0.7}
+                                        style={[styles.signInButton, { flex : 1}]}
+                                        onPress={signIn}
+                                        testID="sign-in"
+                                        accessibilityRole="button"
+                                        accessibilityLabel="Sign in"
+                                        // accessibilityState={{ selected: isSigningUp }}
+                                >
+                                    <Text style={[styles.buttonText, styles.buttonTextActive]}>SIGN IN</Text>
+                                </TouchableOpacity>
+                            </View>
+
+                            {/* <View style={styles.orRow}>
+                                <View style={styles.orLine} />
+                                <Text style={styles.orText}>OR</Text>
+                                <View style={styles.orLine} />
+                            </View> */}
+
+                            {/* <TouchableOpacity
+                                activeOpacity={0.7}
+                                style={[styles.input, styles.googleButton]}
+                                onPress={signInWithGoogle}
+                                testID="google-sign-in"
+                                accessibilityRole="button"
+                                accessibilityLabel="Sign in with Google"
+                            >
+                                <FontAwesome6 name="google" brand size={18} color="#fff" />
+                                <Text style={[styles.buttonText, styles.buttonTextActive]}>SIGN IN WITH GOOGLE</Text>
+                            </TouchableOpacity> */}
+
+                        </>		
+                    )}
+
+                    <View style={styles.switchRow}>
+                        <Text style={styles.switchText}>
+                            {isSigningUp ? 'Already have an account? ' : "Don't have an account with us? "}
+                        </Text>
+                        <TouchableOpacity
+                            disabled={loading}
+                            hitSlop={8}
+                            onPress={() => setIsSigningUp(v => !v)}
+                            testID={isSigningUp ? 'switch-to-sign-in' : 'switch-to-sign-up'}
+                            accessibilityRole="button"
+                        >
+                            <Text style={styles.switchLink}>{isSigningUp ? 'Sign in' : 'Sign up here'}</Text>
+                        </TouchableOpacity>
+                    </View>
 					</>
 				)}
 			</View>
@@ -373,7 +437,7 @@ const styles = StyleSheet.create({
 		borderTopLeftRadius: 2,
 		borderTopRightRadius: 2,
 		borderBottomLeftRadius: 25,
-		borderBottomRightRadius: 2,
+		borderBottomRightRadius: 25,
 		backgroundColor: colors.ui.secondary,
 		justifyContent: 'center',
 		alignItems: 'center',
@@ -383,7 +447,7 @@ const styles = StyleSheet.create({
 		height: 44,
 		borderTopLeftRadius: 2,
 		borderTopRightRadius: 2,
-		borderBottomLeftRadius: 2,
+		borderBottomLeftRadius: 25,
 		borderBottomRightRadius: 25,
 		backgroundColor: colors.ui.secondary,
 		justifyContent: 'center',
@@ -440,4 +504,11 @@ const styles = StyleSheet.create({
 		justifyContent: 'center',
 		alignItems: 'center',
 	},
+    orRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 16 },
+    orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.ui.secondarydisabled },
+    orText: { color: colors.ui.secondarydisabled, marginHorizontal: 12 },
+    // googleButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+    switchRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 24 },
+    switchText: { color: colors.ui.secondarydisabled },
+    switchLink: { color: '#fff', textDecorationLine: 'underline' },
 });

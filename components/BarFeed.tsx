@@ -45,7 +45,9 @@ export default function FeedBar({ headerTranslateY, onSearchSubmit, onSearchClea
 			<Animated.View
 				style={[styles.topIconsContainer, { paddingTop: insets.top, transform: [{ translateY: headerTranslateY }] }]}
 			>
-				<TouchableOpacity style={styles.searchBar} onPress={handleSearchBarPress} activeOpacity={1}>
+				{/* Not one accessibility element: the field inside is its own (so
+				    screen readers and the end-to-end tests find feed-search). */}
+				<TouchableOpacity style={styles.searchBar} onPress={handleSearchBarPress} activeOpacity={1} accessible={false}>
 					<TextInput
 						keyboardAppearance="dark"
 						ref={searchInputRef}

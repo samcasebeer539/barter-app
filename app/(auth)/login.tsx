@@ -328,7 +328,7 @@ export default function HandleLogin() {
 						) : isSigningUp ? (
 							<View style={styles.signButtonRow}>
 								<TouchableOpacity
-									// disabled={loading}
+									disabled={loading}
 									activeOpacity={0.7}
 									style={[styles.signUpButton, { flex: 1 }]}
 									onPress={signUp}
@@ -344,7 +344,7 @@ export default function HandleLogin() {
 							<>
 								<View style={styles.signButtonRow}>
 									<TouchableOpacity
-										// disabled={loading}
+										disabled={loading}
 										activeOpacity={0.7}
 										style={[styles.signInButton, { flex: 1 }]}
 										onPress={signIn}

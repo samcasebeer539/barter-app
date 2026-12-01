@@ -32,6 +32,9 @@ const layoutFindsNoProfile = () => act(async () => require('@/lib/profileStatus'
 const type = (placeholder: string, text: string) =>
 	fireEvent.changeText(screen.getByPlaceholderText(placeholder), text);
 const tap = (label: string) => fireEvent.press(screen.getByText(label));
+// The links under the form. They only switch modes; they never submit.
+const goToSignUp = () => tap('Sign up here'); // sign-in mode: "Don't have an account with us? Sign up here"
+const goToSignIn = () => tap('Sign in'); // sign-up mode: "Already have an account? Sign in"
 // The "I'm 18 or older and agree to the Terms and Privacy Policy" box.
 const agree = () => fireEvent.press(screen.getByTestId('agree'));
 const flush = () =>
@@ -39,10 +42,45 @@ const flush = () =>
 		for (let i = 0; i < 4; i++) await Promise.resolve();
 	});
 
-test('sign in: the first tap of SIGN IN submits (it starts in sign-in mode)', async () => {
+// ── what's on screen ─────────────────────────────────────────────────────────
+
+test('opens in sign-in mode: email, password, SIGN IN, and a link to sign up', async () => {
 	await render(<Login />);
-	expect(screen.getByText('Welcome Back!')).toBeTruthy();
+	expect(screen.getByText('Welcome back!')).toBeTruthy();
+	expect(screen.getByPlaceholderText('Email')).toBeTruthy();
+	expect(screen.getByPlaceholderText('Password')).toBeTruthy();
+	expect(screen.getByText('SIGN IN')).toBeTruthy();
+	expect(screen.getByText("Don't have an account with us?")).toBeTruthy();
+	expect(screen.getByText('Sign up here')).toBeTruthy();
+	// The sign-up extras stay hidden until you switch.
 	expect(screen.queryByPlaceholderText('First Name')).toBeNull();
+	expect(screen.queryByPlaceholderText('Last Name')).toBeNull();
+	expect(screen.queryByTestId('agree')).toBeNull();
+	expect(screen.queryByText('SIGN UP')).toBeNull();
+});
+
+test('no Google sign-in for now: just email sign in and sign up', async () => {
+	await render(<Login />);
+	expect(screen.queryByTestId('google-sign-in')).toBeNull();
+	expect(screen.queryByText('SIGN IN WITH GOOGLE')).toBeNull();
+	expect(screen.queryByText('OR')).toBeNull();
+});
+
+test('each mode shows just its own button, with lit-up letters', async () => {
+	const { StyleSheet } = require('react-native');
+	await render(<Login />);
+	const color = (label: string) => StyleSheet.flatten(screen.getByText(label).props.style).color;
+	expect(color('SIGN IN')).toBe('#fff');
+	expect(screen.queryByText('SIGN UP')).toBeNull();
+	await goToSignUp();
+	expect(color('SIGN UP')).toBe('#fff');
+	expect(screen.queryByText('SIGN IN')).toBeNull();
+});
+
+// ── signing in ───────────────────────────────────────────────────────────────
+
+test('sign in: SIGN IN submits the email and password', async () => {
+	await render(<Login />);
 	await type('Email', 'alice@example.com');
 	await type('Password', 'hunter22');
 	await tap('SIGN IN');
@@ -62,14 +100,17 @@ test('a failed sign in says why, and you can try again', async () => {
 	await tap('SIGN IN');
 	await flush();
 	expect(alertMock).toHaveBeenCalledWith('Sign In Failed: Firebase: Error (auth/invalid-credential).');
-	expect(screen.getByText('SIGN IN')).toBeTruthy(); // buttons back, not stuck loading
+	expect(screen.getByText('SIGN IN')).toBeTruthy(); // button back, not stuck loading
 });
 
-test('sign up: the first tap switches to sign-up (with name fields), the second submits', async () => {
+// ── signing up ───────────────────────────────────────────────────────────────
+
+test('sign up: "Sign up here" switches modes (with name fields) without submitting; SIGN UP submits', async () => {
 	await render(<Login />);
-	await tap('SIGN UP');
+	await goToSignUp();
 	expect(screen.getByText('Welcome to Win-Win!')).toBeTruthy();
-	expect(createUserWithEmailAndPassword).not.toHaveBeenCalled();
+	expect(screen.getByText('Already have an account?')).toBeTruthy();
+	expect(createUserWithEmailAndPassword).not.toHaveBeenCalled(); // that tap only switched modes
 	await type('First Name', 'Ana');
 	await type('Last Name', 'Ruiz');
 	await type('Email', 'ana@example.com');
@@ -90,7 +131,7 @@ test('sign up: the first tap switches to sign-up (with name fields), the second 
 
 test("sign up needs both names; the form isn't left stuck loading", async () => {
 	await render(<Login />);
-	await tap('SIGN UP');
+	await goToSignUp();
 	await type('First Name', 'Ana');
 	await agree();
 	await tap('SIGN UP');
@@ -106,7 +147,7 @@ test("sign up needs both names; the form isn't left stuck loading", async () => 
 test("if the account record can't be created on the server, says so", async () => {
 	(apiJson as jest.Mock).mockRejectedValueOnce(new Error('Missing name fields'));
 	await render(<Login />);
-	await tap('SIGN UP');
+	await goToSignUp();
 	await type('First Name', 'Ana');
 	await type('Last Name', 'Ruiz');
 	await agree();
@@ -115,17 +156,20 @@ test("if the account record can't be created on the server, says so", async () =
 	expect(alertMock).toHaveBeenCalledWith('Sign Up Failed: Missing name fields');
 });
 
-test('switching back to sign in hides the name fields', async () => {
+test('switching back to sign in hides the name fields and submits nothing', async () => {
 	await render(<Login />);
-	await tap('SIGN UP');
-	await tap('SIGN IN');
+	await goToSignUp();
+	await goToSignIn();
+	expect(screen.getByText('Welcome back!')).toBeTruthy();
 	expect(screen.queryByPlaceholderText('First Name')).toBeNull();
+	expect(screen.queryByTestId('agree')).toBeNull();
 	expect(signInWithEmailAndPassword).not.toHaveBeenCalled(); // that tap only switched modes
+	expect(createUserWithEmailAndPassword).not.toHaveBeenCalled();
 });
 
 test('fields stop at the length limits', async () => {
 	await render(<Login />);
-	await tap('SIGN UP');
+	await goToSignUp();
 	const limit = (p: string) => screen.getByPlaceholderText(p).props.maxLength;
 	expect([limit('First Name'), limit('Last Name'), limit('Email'), limit('Password')]).toEqual([
 		TEXT_LIMITS.firstName,
@@ -133,18 +177,6 @@ test('fields stop at the length limits', async () => {
 		TEXT_LIMITS.email,
 		TEXT_LIMITS.password,
 	]);
-});
-
-test("the selected button's letters light up, not the whole button", async () => {
-	const { StyleSheet } = require('react-native');
-	const { colors } = require('@/styles/globalStyles');
-	await render(<Login />);
-	const color = (label: string) => StyleSheet.flatten(screen.getByText(label).props.style).color;
-	expect(color('SIGN IN')).toBe('#fff');
-	expect(color('SIGN UP')).toBe(colors.ui.secondarydisabled);
-	await tap('SIGN UP'); // switches to sign up
-	expect(color('SIGN UP')).toBe('#fff');
-	expect(color('SIGN IN')).toBe(colors.ui.secondarydisabled);
 });
 
 // ── signed in, but no profile yet ────────────────────────────────────────────
@@ -158,6 +190,7 @@ test('signed in without a profile: asks for a name, FINISH makes the profile', a
 	await layoutFindsNoProfile();
 	expect(screen.getByText('Almost there!')).toBeTruthy();
 	expect(screen.queryByPlaceholderText('Email')).toBeNull();
+	expect(screen.queryByText('Sign up here')).toBeNull(); // no mode switching on this step
 	await type('First Name', 'Ana');
 	await type('Last Name', 'Ruiz');
 	await agree();
@@ -189,7 +222,7 @@ test('a sign-up whose profile step fails lands on finish, names kept', async () 
 		return {};
 	});
 	await render(<Login />);
-	await tap('SIGN UP');
+	await goToSignUp();
 	await type('First Name', 'Ana');
 	await type('Last Name', 'Ruiz');
 	await type('Email', 'ana@example.com');
@@ -216,7 +249,7 @@ test('signing in never flashes the finish step while the profile check runs', as
 	await tap('SIGN IN');
 	await flush();
 	expect(screen.queryByText('Almost there!')).toBeNull();
-	expect(screen.getByText('Welcome Back!')).toBeTruthy();
+	expect(screen.getByText('Welcome back!')).toBeTruthy();
 });
 
 // ── agreeing to the Terms ────────────────────────────────────────────────────
@@ -225,7 +258,7 @@ const AGREE_MSG = "Please confirm you're 18 or older and agree to the Terms and 
 
 test("sign up won't go ahead until you confirm you're 18+ and agree", async () => {
 	await render(<Login />);
-	await tap('SIGN UP');
+	await goToSignUp();
 	await type('First Name', 'Ana');
 	await type('Last Name', 'Ruiz');
 	await type('Email', 'ana@example.com');
@@ -253,7 +286,7 @@ test('finishing setting up needs the agreement too', async () => {
 test('the Terms and Privacy Policy links open them; signing in needs no agreement', async () => {
 	await render(<Login />);
 	expect(screen.queryByTestId('agree')).toBeNull(); // sign-in mode
-	await tap('SIGN UP');
+	await goToSignUp();
 	await fireEvent.press(screen.getByText('Terms'));
 	await fireEvent.press(screen.getByText('Privacy Policy'));
 	expect(mockPush.mock.calls).toEqual([['/legal?doc=terms'], ['/legal?doc=privacy']]);

@@ -32,5 +32,9 @@ jobs:
         run: npm run lint
       - name: Type-check
         run: npx tsc --noEmit
+      # Catches app.json problems (e.g. a plugin whose package isn't
+      # installed) that would stop `expo start` and every build.
+      - name: App config loads
+        run: npx expo config --type public > /dev/null
       - name: Run tests
         run: npx jest --ci

@@ -240,6 +240,7 @@ export default function FeedScreen() {
 			<View key={item.id} style={styles.cardWrapper}>
 				<TouchableOpacity
 					style={styles.card}
+					testID={`feed-post-${item.id}`}
 					accessibilityRole="button"
 					accessibilityLabel={item.title ? `Open ${item.title}` : 'Open post'}
 					onPress={() => {

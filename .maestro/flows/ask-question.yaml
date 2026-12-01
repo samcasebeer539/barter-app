@@ -6,6 +6,7 @@ appId: digital.samart.winwin
     file: find-post.yaml
     env:
       TITLE: ${output.guitar}
+      POST_ID: ${output.guitarId}
 - repeat:
     while:
       notVisible:

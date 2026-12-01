@@ -1,4 +1,5 @@
-# Search the feed for a post and open it. Pass TITLE.
+# Search the feed for a post and open it. Pass TITLE and POST_ID (its id:
+# each feed item has the id feed-post-<post id>).
 appId: digital.samart.winwin
 ---
 - tapOn:
@@ -9,9 +10,11 @@ appId: digital.samart.winwin
 - inputText: ${TITLE}
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: Open ${TITLE}
+    visible:
+      id: feed-post-${POST_ID}
     timeout: 20000
-- tapOn: Open ${TITLE}
+- tapOn:
+    id: feed-post-${POST_ID}
 - extendedWaitUntil:
     visible:
       id: wheel-next

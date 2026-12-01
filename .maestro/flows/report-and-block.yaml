@@ -6,6 +6,7 @@ appId: digital.samart.winwin
     file: find-post.yaml
     env:
       TITLE: ${output.lamp}
+      POST_ID: ${output.lampId}
 - tapOn:
     id: post-report
 - tapOn: Spam

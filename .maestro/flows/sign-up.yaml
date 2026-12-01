@@ -27,7 +27,9 @@ appId: digital.samart.winwin
 - tapOn:
     id: password
 - inputText: ${output.password}
-- hideKeyboard
+# Close the keyboard by tapping the heading (Maestro can't hide the iOS
+# keyboard here directly).
+- tapOn: Welcome to Win-Win!
 # Without the box ticked, sign-up is refused.
 - tapOn:
     id: sign-up

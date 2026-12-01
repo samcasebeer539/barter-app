@@ -137,7 +137,7 @@ test('spaces around the email are ignored', async () => {
 	);
 });
 
-test("an email Firebase itself rejects as invalid says to enter a valid one", async () => {
+test('an email Firebase itself rejects as invalid says to enter a valid one', async () => {
 	(signInWithEmailAndPassword as jest.Mock).mockRejectedValueOnce(
 		Object.assign(new Error('Firebase: Error (auth/invalid-email).'), { code: 'auth/invalid-email' }),
 	);
@@ -256,7 +256,9 @@ test('a failed profile step explains that the account exists and points to FINIS
 	await fillSignUp();
 	await tap('SIGN UP');
 	await flush();
-	expect(alertMock).toHaveBeenCalledWith("Your account was created, but setting up your profile failed. Please tap FINISH to try again.");
+	expect(alertMock).toHaveBeenCalledWith(
+		'Your account was created, but setting up your profile failed. Please tap FINISH to try again.',
+	);
 });
 
 test('spaces around the email are ignored when signing up', async () => {
@@ -331,7 +333,9 @@ test('finishing needs both names; LOG OUT signs you out instead', async () => {
 });
 
 test('a sign-up whose profile step fails lands on finish, names kept', async () => {
-	(apiJson as jest.Mock).mockRejectedValueOnce(new Error('Your account was created, but setting up your profile failed. Please tap FINISH to try again."'));
+	(apiJson as jest.Mock).mockRejectedValueOnce(
+		new Error('Your account was created, but setting up your profile failed. Please tap FINISH to try again."'),
+	);
 	(createUserWithEmailAndPassword as jest.Mock).mockImplementationOnce(async () => {
 		require('@/lib/firebase').auth.currentUser = { uid: 'new' };
 		return {};
@@ -345,7 +349,9 @@ test('a sign-up whose profile step fails lands on finish, names kept', async () 
 	await agree();
 	await tap('SIGN UP');
 	await flush();
-	expect(alertMock).toHaveBeenCalledWith('Your account was created, but setting up your profile failed. Please tap FINISH to try again.');
+	expect(alertMock).toHaveBeenCalledWith(
+		'Your account was created, but setting up your profile failed. Please tap FINISH to try again.',
+	);
 	expect(require('@/lib/profileStatus').isSigningUp()).toBe(false); // so the layout checks
 	await layoutFindsNoProfile();
 	expect(screen.getByText('Almost there!')).toBeTruthy();

@@ -21,6 +21,9 @@ appId: digital.samart.winwin
 - tapOn:
     id: query-input
 - inputText: Does it stay in tune?
+# Return closes the keyboard (the box's Done key), which otherwise covers
+# the send arrow.
+- pressKey: Enter
 - tapOn:
     id: confirm-arrow
 - extendedWaitUntil:

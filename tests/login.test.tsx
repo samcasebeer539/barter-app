@@ -92,15 +92,71 @@ test('sign in: SIGN IN submits the email and password', async () => {
 	);
 });
 
-test('a failed sign in says why, and you can try again', async () => {
+test('wrong login info says the login information is incorrect, and you can try again', async () => {
 	(signInWithEmailAndPassword as jest.Mock).mockRejectedValueOnce(
-		new Error('Firebase: Error (auth/invalid-credential).'),
+		Object.assign(new Error('Firebase: Error (auth/invalid-credential).'), { code: 'auth/invalid-credential' }),
 	);
 	await render(<Login />);
+	await type('Email', 'alice@example.com');
+	await type('Password', 'wrong-password');
 	await tap('SIGN IN');
 	await flush();
-	expect(alertMock).toHaveBeenCalledWith('Sign In Failed: Firebase: Error (auth/invalid-credential).');
+	expect(alertMock).toHaveBeenCalledWith('The login information is incorrect.');
 	expect(screen.getByText('SIGN IN')).toBeTruthy(); // button back, not stuck loading
+});
+
+test.each([
+	['no email', '', 'hunter22', 'Please enter an email.'],
+	['a blank email', '   ', 'hunter22', 'Please enter an email.'],
+	['an email with no @', 'alice', 'hunter22', 'Please enter a valid email.'],
+	['an email with no domain', 'alice@', 'hunter22', 'Please enter a valid email.'],
+	['an email with no dot in the domain', 'alice@example', 'hunter22', 'Please enter a valid email.'],
+	['no password', 'alice@example.com', '', 'Please enter a password.'],
+	['neither email nor password', '', '', 'Please enter an email.'],
+])('sign in with %s is refused with a clear message', async (_label, emailText, passwordText, message) => {
+	await render(<Login />);
+	await type('Email', emailText);
+	await type('Password', passwordText);
+	await tap('SIGN IN');
+	await flush();
+	expect(alertMock).toHaveBeenCalledWith(message);
+	expect(signInWithEmailAndPassword).not.toHaveBeenCalled(); // never reaches Firebase
+	expect(screen.getByText('SIGN IN')).toBeTruthy(); // not stuck loading
+});
+
+test('spaces around the email are ignored', async () => {
+	await render(<Login />);
+	await type('Email', '  alice@example.com ');
+	await type('Password', 'hunter22');
+	await tap('SIGN IN');
+	await flush();
+	expect(signInWithEmailAndPassword).toHaveBeenCalledWith(
+		expect.objectContaining({ name: 'test-auth' }),
+		'alice@example.com',
+		'hunter22',
+	);
+});
+
+test("an email Firebase itself rejects as invalid says to enter a valid one", async () => {
+	(signInWithEmailAndPassword as jest.Mock).mockRejectedValueOnce(
+		Object.assign(new Error('Firebase: Error (auth/invalid-email).'), { code: 'auth/invalid-email' }),
+	);
+	await render(<Login />);
+	await type('Email', 'alice@example.com');
+	await type('Password', 'hunter22');
+	await tap('SIGN IN');
+	await flush();
+	expect(alertMock).toHaveBeenCalledWith('Please enter a valid email.');
+});
+
+test('any other sign-in error still shows what went wrong', async () => {
+	(signInWithEmailAndPassword as jest.Mock).mockRejectedValueOnce(new Error('Network request failed'));
+	await render(<Login />);
+	await type('Email', 'alice@example.com');
+	await type('Password', 'hunter22');
+	await tap('SIGN IN');
+	await flush();
+	expect(alertMock).toHaveBeenCalledWith('Sign In Failed: Please try again');
 });
 
 // ── signing up ───────────────────────────────────────────────────────────────
@@ -129,31 +185,90 @@ test('sign up: "Sign up here" switches modes (with name fields) without submitti
 	});
 });
 
-test("sign up needs both names; the form isn't left stuck loading", async () => {
+test.each([
+	['no first name', '', 'Ruiz', 'ana@example.com', 'hunter22', 'Please enter your first and last name.'],
+	['a blank first name', '   ', 'Ruiz', 'ana@example.com', 'hunter22', 'Please enter your first and last name.'],
+	['no last name', 'Ana', '', 'ana@example.com', 'hunter22', 'Please enter your first and last name.'],
+	['no email', 'Ana', 'Ruiz', '', 'hunter22', 'Please enter an email.'],
+	['an email with no domain', 'Ana', 'Ruiz', 'ana@', 'hunter22', 'Please enter a valid email.'],
+	['no password', 'Ana', 'Ruiz', 'ana@example.com', '', 'Please enter a password.'],
+])('sign up with %s is refused with a clear message', async (_label, first, last, emailText, passwordText, message) => {
+	await render(<Login />);
+	await goToSignUp();
+	await type('First Name', first);
+	await type('Last Name', last);
+	await type('Email', emailText);
+	await type('Password', passwordText);
+	await agree();
+	await tap('SIGN UP');
+	await flush();
+	expect(alertMock).toHaveBeenCalledWith(message);
+	expect(createUserWithEmailAndPassword).not.toHaveBeenCalled();
+	expect(screen.getByText('SIGN UP')).toBeTruthy(); // not stuck loading
+});
+
+test('after a refusal, fixing the field and tapping again works', async () => {
 	await render(<Login />);
 	await goToSignUp();
 	await type('First Name', 'Ana');
+	await type('Email', 'ana@example.com');
+	await type('Password', 'hunter22');
 	await agree();
 	await tap('SIGN UP');
 	await flush();
 	expect(alertMock).toHaveBeenCalledWith('Please enter your first and last name.');
-	expect(createUserWithEmailAndPassword).not.toHaveBeenCalled();
 	await type('Last Name', 'Ruiz');
 	await tap('SIGN UP'); // still tappable
 	await flush();
 	expect(createUserWithEmailAndPassword).toHaveBeenCalled();
 });
 
-test("if the account record can't be created on the server, says so", async () => {
-	(apiJson as jest.Mock).mockRejectedValueOnce(new Error('Missing name fields'));
-	await render(<Login />);
+const fillSignUp = async () => {
 	await goToSignUp();
 	await type('First Name', 'Ana');
 	await type('Last Name', 'Ruiz');
+	await type('Email', ' ana@example.com ');
+	await type('Password', 'hunter22');
 	await agree();
+};
+const authError = (code: string) => Object.assign(new Error(`Firebase: Error (${code}).`), { code });
+
+test.each([
+	['auth/email-already-in-use', 'An account with this email already exists. Try signing in instead.'],
+	['auth/invalid-email', 'Please enter a valid email.'],
+	['auth/weak-password', 'Please choose a stronger password (at least 6 characters).'],
+	['auth/network-request-failed', "Couldn't connect. Check your internet connection and try again."],
+	['auth/something-new', 'Sign Up Failed: Please try again'],
+])('sign up error %s shows a clear message', async (code, message) => {
+	(createUserWithEmailAndPassword as jest.Mock).mockRejectedValueOnce(authError(code));
+	await render(<Login />);
+	await fillSignUp();
 	await tap('SIGN UP');
 	await flush();
-	expect(alertMock).toHaveBeenCalledWith('Sign Up Failed: Missing name fields');
+	expect(alertMock).toHaveBeenCalledWith(message);
+	expect(screen.getByText('SIGN UP')).toBeTruthy(); // button back, not stuck loading
+	expect(apiJson).not.toHaveBeenCalled(); // no profile for an account that wasn't made
+});
+
+test('a failed profile step explains that the account exists and points to FINISH', async () => {
+	(apiJson as jest.Mock).mockRejectedValueOnce(new Error('Server down'));
+	await render(<Login />);
+	await fillSignUp();
+	await tap('SIGN UP');
+	await flush();
+	expect(alertMock).toHaveBeenCalledWith("Your account was created, but setting up your profile failed. Please tap FINISH to try again.");
+});
+
+test('spaces around the email are ignored when signing up', async () => {
+	await render(<Login />);
+	await fillSignUp();
+	await tap('SIGN UP');
+	await flush();
+	expect(createUserWithEmailAndPassword).toHaveBeenCalledWith(
+		expect.objectContaining({ name: 'test-auth' }),
+		'ana@example.com',
+		'hunter22',
+	);
 });
 
 test('switching back to sign in hides the name fields and submits nothing', async () => {
@@ -216,7 +331,7 @@ test('finishing needs both names; LOG OUT signs you out instead', async () => {
 });
 
 test('a sign-up whose profile step fails lands on finish, names kept', async () => {
-	(apiJson as jest.Mock).mockRejectedValueOnce(new Error('Server down'));
+	(apiJson as jest.Mock).mockRejectedValueOnce(new Error('Your account was created, but setting up your profile failed. Please tap FINISH to try again."'));
 	(createUserWithEmailAndPassword as jest.Mock).mockImplementationOnce(async () => {
 		require('@/lib/firebase').auth.currentUser = { uid: 'new' };
 		return {};
@@ -230,7 +345,7 @@ test('a sign-up whose profile step fails lands on finish, names kept', async () 
 	await agree();
 	await tap('SIGN UP');
 	await flush();
-	expect(alertMock).toHaveBeenCalledWith('Sign Up Failed: Server down');
+	expect(alertMock).toHaveBeenCalledWith('Your account was created, but setting up your profile failed. Please tap FINISH to try again.');
 	expect(require('@/lib/profileStatus').isSigningUp()).toBe(false); // so the layout checks
 	await layoutFindsNoProfile();
 	expect(screen.getByText('Almost there!')).toBeTruthy();

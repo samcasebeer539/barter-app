@@ -49,63 +49,86 @@ export default function HandleLogin() {
 	// The server address comes from EXPO_PUBLIC_API_URL in .env (your IP
 	// address); lib/api adds it and the sign-in token to every request.
 
-	const signUp = async () => {
-		// If there is currently a sign in happening, stop the extra sign in
-		if (loading) return;
-		// Checked before loading starts (it used to leave the form stuck on
-		// the spinner after this alert).
-		if (!firstName.trim() || !lastName.trim()) {
-			alert('Please enter your first and last name.');
-			return;
-		}
-		if (!agreed) {
-			alert("Please confirm you're 18 or older and agree to the Terms and Privacy Policy.");
-			return;
-		}
-		setLoading(true);
-		beginSignUp();
-		try {
-			await createUserWithEmailAndPassword(auth, email, password);
-			// Creates the account's record on the server, with first and last
-			// name. If this fails you're signed in with no profile: the alert
-			// says so, and FINISH (below) tries again with the same name.
-			await apiJson('/dev/create_user', {
-				method: 'POST',
-				body: { firstName, lastName, acceptedTermsVersion: legal.version },
-			});
-		} catch (e: any) {
-			// If the account was made but its profile wasn't, the root layout's
-			// check (after endSignUp) finds no profile and the finish step shows.
-			alert('Sign Up Failed: ' + e.message);
-		} finally {
-			setLoading(false);
-			endSignUp();
-		}
-	};
+    const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const AGREE_MESSAGE = "Please confirm you're 18 or older and agree to the Terms and Privacy Policy.";
 
-	const finishProfile = async () => {
-		if (loading) return;
-		if (!firstName.trim() || !lastName.trim()) {
-			alert('Please enter your first and last name.');
-			return;
-		}
-		if (!agreed) {
-			alert("Please confirm you're 18 or older and agree to the Terms and Privacy Policy.");
-			return;
-		}
-		setLoading(true);
-		try {
-			await apiJson('/dev/create_user', {
-				method: 'POST',
-				body: { firstName, lastName, acceptedTermsVersion: legal.version },
-			});
-			profileCreated(); // the root layout checks again and opens the app
-		} catch (e: any) {
-			alert("Couldn't finish setting up: " + e.message);
-		} finally {
-			setLoading(false);
-		}
-	};
+    // First and last name checks, shared by SIGN UP and FINISH.
+    const nameProblem = (first: string, last: string): string | null => {
+        if (!first.trim() || !last.trim()) return 'Please enter your first and last name.';
+        return null;
+    };
+
+    // The server half of sign-up. SIGN UP and FINISH both end here.
+    const createProfile = () =>
+        apiJson('/dev/create_user', {
+            method: 'POST',
+            body: { firstName, lastName, acceptedTermsVersion: legal.version },
+        });
+
+    const signUp = async () => {
+        if (loading) return;
+
+        // Checked in the same order as the fields on screen, and before loading
+        // starts, so the form never sticks on the spinner.
+        const nameIssue = nameProblem(firstName, lastName);
+        if (nameIssue) {
+            alert(nameIssue);
+            return;
+        }
+        const trimmedEmail = email.trim();
+        if (!trimmedEmail) {
+            alert('Please enter an email.');
+            return;
+        }
+        if (!EMAIL_PATTERN.test(trimmedEmail)) {
+            alert('Please enter a valid email.');
+            return;
+        }
+        if (!password) {
+            alert('Please enter a password.');
+            return;
+        }
+        if (!agreed) {
+            alert(AGREE_MESSAGE);
+            return;
+        }
+
+        setLoading(true);
+        beginSignUp();
+        try {
+            await createUserWithEmailAndPassword(auth, trimmedEmail, password);
+            // If this fails you're signed in with no profile: the alert says so, and
+            // FINISH (the "Almost there!" step) tries again with the same name.
+            await createProfile();
+        } catch (e: any) {
+            alert(getSignUpErrorMessage(e));
+        } finally {
+            setLoading(false);
+            endSignUp();
+        }
+    };
+
+    const finishProfile = async () => {
+        if (loading) return;
+        const nameIssue = nameProblem(firstName, lastName);
+        if (nameIssue) {
+            alert(nameIssue);
+            return;
+        }
+        if (!agreed) {
+            alert(AGREE_MESSAGE);
+            return;
+        }
+        setLoading(true);
+        try {
+            await createProfile();
+            profileCreated(); // the root layout checks again and opens the app
+        } catch (e: any) {
+            alert("Couldn't finish setting up: " + e.message);
+        } finally {
+            setLoading(false);
+        }
+    };
 
 	const logOut = async () => {
 		try {
@@ -117,16 +140,67 @@ export default function HandleLogin() {
 		}
 	};
 
+    const getSignUpErrorMessage = (e: any): string => {
+        switch (e?.code) {
+            case 'auth/email-already-in-use':
+                return 'An account with this email already exists. Try signing in instead.';
+            case 'auth/invalid-email':
+                return 'Please enter a valid email.';
+            case 'auth/weak-password':
+            case 'auth/password-does-not-meet-requirements':
+                return 'Please choose a stronger password (at least 6 characters).';
+            case 'auth/network-request-failed':
+                return "Couldn't connect. Check your internet connection and try again.";
+            default:
+                // Firebase errors carry an 'auth/...' code. Anything else came from our
+                // server after the account was made; the "Almost there!" step takes over.
+                return e?.code?.startsWith?.('auth/')
+                    ? 'Sign Up Failed: Please try again'
+                    : "Your account was created, but setting up your profile failed. Please tap FINISH to try again.";
+        }
+    };
+
+    const getSignInErrorMessage = (e: any) => {
+        switch (e?.code) {
+            case 'auth/invalid-credential': 
+            case 'auth/wrong-password': 
+            case 'auth/user-not-found':
+                return 'The login information is incorrect.';
+            case 'auth/invalid-email':
+                return 'Please enter a valid email.';
+            default:
+                return 'Sign In Failed: Please try again' // anything unexpected
+        }
+    }
+
 	const signIn = async () => {
 		// If there is currently a sign in happening, stop the extra sign in
 		if (loading) {
 			return;
 		}
-		setLoading(true);
+		
+        const trimmedEmail = email.trim();
+        if (!trimmedEmail){
+            alert("Please enter an email.");
+            return;
+        }
+
+        if (!password) {
+            alert("Please enter a password.");
+            return;
+        }
+
+        const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!EMAIL_PATTERN.test(trimmedEmail)) {
+            alert('Please enter a valid email.');
+            return;
+        }
+
+        setLoading(true);
 		try {
-			await signInWithEmailAndPassword(auth, email, password);
+			await signInWithEmailAndPassword(auth, trimmedEmail, password);
 		} catch (e: any) {
-			alert('Sign In Failed: ' + e.message);
+			alert(getSignInErrorMessage(e));
 		} finally {
 			setLoading(false);
 		}

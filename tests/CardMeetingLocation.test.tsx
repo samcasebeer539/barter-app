@@ -92,7 +92,7 @@ test('adding one: drop a pin, name it (description optional), save the whole lis
 	await render(<CardMeetingLocation initialLocations={[spot('a', 'Library')]} onConfirm={onConfirm} />);
 	await tapMap(37.25, -122.75);
 	await fireEvent.press(screen.getByText('Location'));
-	const name = screen.getByPlaceholderText('Name');
+	const name = screen.getByPlaceholderText('Name (required)');
 	expect(name.props.maxLength).toBe(TEXT_LIMITS.locationName);
 	expect(screen.getByPlaceholderText('Description (optional)').props.maxLength).toBe(TEXT_LIMITS.locationDescription);
 	// Saved locations are public: warn people off saving their home.
@@ -109,7 +109,7 @@ test('adding one: drop a pin, name it (description optional), save the whole lis
 		spot('a', 'Library'),
 		{ id: expect.any(String), name: 'Park', description: 'by the fountain', latitude: 37.25, longitude: -122.75 },
 	]);
-	expect(screen.queryByPlaceholderText('Name')).toBeNull();
+	expect(screen.queryByPlaceholderText('Name (required)')).toBeNull();
 	expect(screen.getByText('Park')).toBeTruthy();
 });
 
@@ -118,10 +118,10 @@ test('cancelling the name saves nothing', async () => {
 	await render(<CardMeetingLocation initialLocations={[]} onConfirm={onConfirm} />);
 	await tapMap();
 	await fireEvent.press(screen.getByText('Location'));
-	await fireEvent.changeText(screen.getByPlaceholderText('Name'), 'Park');
+	await fireEvent.changeText(screen.getByPlaceholderText('Name (required)'), 'Park');
 	await fireEvent.press(icons('circle-xmark')[0]);
 	expect(onConfirm).not.toHaveBeenCalled();
-	expect(screen.queryByPlaceholderText('Name')).toBeNull();
+	expect(screen.queryByPlaceholderText('Name (required)')).toBeNull();
 });
 
 test('removing one saves the list without it', async () => {
@@ -144,7 +144,7 @@ test('if saving fails and the screen puts the old list back, the card shows it t
 	const { rerender } = await render(<CardMeetingLocation initialLocations={[]} onConfirm={onConfirm} />);
 	await tapMap();
 	await fireEvent.press(screen.getByText('Location'));
-	await fireEvent.changeText(screen.getByPlaceholderText('Name'), 'Park');
+	await fireEvent.changeText(screen.getByPlaceholderText('Name (required)'), 'Park');
 	await fireEvent.press(icons('circle-check')[0]);
 	expect(screen.getByText('Park')).toBeTruthy();
 	// The screen showed it optimistically, then the save failed: back to none.
@@ -291,7 +291,7 @@ test('tells the deck while a new location is being named (so it stops swiping)',
 
 	await tapMap();
 	await fireEvent.press(screen.getByText('Location'));
-	await fireEvent.changeText(screen.getByPlaceholderText('Name'), 'Park');
+	await fireEvent.changeText(screen.getByPlaceholderText('Name (required)'), 'Park');
 	await fireEvent.press(icons('circle-check')[0]); // save
 	expect(onNamingChange).toHaveBeenLastCalledWith(false);
 	expect(onNamingChange).toHaveBeenCalledTimes(4);

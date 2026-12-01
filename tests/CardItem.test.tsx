@@ -76,9 +76,9 @@ const edit = (post: any, extra: Partial<Props> = {}) =>
 test('save needs a title and a photo', async () => {
 	await edit({ ...newPost, photos: photos(1) });
 	expect(screen.getByTestId('post-save')).toBeDisabled(); // no title
-	await fireEvent.changeText(screen.getByPlaceholderText('Item title'), '   ');
+	await fireEvent.changeText(screen.getByPlaceholderText('Title (required)'), '   ');
 	expect(screen.getByTestId('post-save')).toBeDisabled(); // spaces don't count
-	await fireEvent.changeText(screen.getByPlaceholderText('Item title'), 'Desk');
+	await fireEvent.changeText(screen.getByPlaceholderText('Title (required)'), 'Desk');
 	expect(screen.getByTestId('post-save')).toBeEnabled();
 
 	await screen.unmount();
@@ -90,7 +90,7 @@ test('saving sends the edited post and leaves edit mode', async () => {
 	const onSave = jest.fn(),
 		onExitEdit = jest.fn();
 	await edit(lamp, { onSave, onExitEdit });
-	await fireEvent.changeText(screen.getByPlaceholderText('Item title'), 'Desk lamp');
+	await fireEvent.changeText(screen.getByPlaceholderText('Title (required)'), 'Desk lamp');
 	await fireEvent.press(screen.getByTestId('post-save'));
 	expect(onSave).toHaveBeenCalledWith({ ...lamp, name: 'Desk lamp' });
 	expect(onExitEdit).toHaveBeenCalled();
@@ -100,11 +100,11 @@ test('a post the server refuses (e.g. its language) stays in edit mode with what
 	const onSave = jest.fn(async () => false),
 		onExitEdit = jest.fn();
 	await edit({ ...newPost, photos: photos(1) }, { onSave, onExitEdit });
-	await fireEvent.changeText(screen.getByPlaceholderText('Item title'), 'Rude title');
+	await fireEvent.changeText(screen.getByPlaceholderText('Title (required)'), 'Rude title');
 	await fireEvent.press(screen.getByTestId('post-save'));
 	expect(onSave).toHaveBeenCalled();
 	expect(onExitEdit).not.toHaveBeenCalled();
-	expect(screen.getByPlaceholderText('Item title').props.value).toBe('Rude title');
+	expect(screen.getByPlaceholderText('Title (required)').props.value).toBe('Rude title');
 	expect(screen.getByTestId('post-save')).toBeEnabled(); // can fix it and try again
 });
 
@@ -122,14 +122,14 @@ test('cancelling an edit keeps the post and saves nothing', async () => {
 		onSave = jest.fn(),
 		onExitEdit = jest.fn();
 	await edit(lamp, { onDiscard, onSave, onExitEdit });
-	await fireEvent.changeText(screen.getByPlaceholderText('Item title'), 'Changed my mind');
+	await fireEvent.changeText(screen.getByPlaceholderText('Title (required)'), 'Changed my mind');
 	await fireEvent.press(screen.getByTestId('post-cancel'));
 	expect([onDiscard.mock.calls.length, onSave.mock.calls.length, onExitEdit.mock.calls.length]).toEqual([0, 0, 1]);
 });
 
 test('the title stops at the length limit', async () => {
 	await edit(lamp);
-	expect(screen.getByPlaceholderText('Item title').props.maxLength).toBe(TEXT_LIMITS.postTitle);
+	expect(screen.getByPlaceholderText('Title (required)').props.maxLength).toBe(TEXT_LIMITS.postTitle);
 });
 
 test('adding a photo from the picker', async () => {

@@ -1,61 +1,61 @@
 {
-  "expo": {
-    "name": "Win-Win",
-    "slug": "barter-app",
-    "version": "1.0.0",
-    "orientation": "portrait",
-    "userInterfaceStyle": "light",
-    "ios": {
-      "supportsTablet": false,
-      "bundleIdentifier": "digital.samart.winwin",
-      "config": {
-        "usesNonExemptEncryption": false
-      },
-      "infoPlist": {
-        "UIStatusBarStyle": "UIStatusBarStyleLightContent"
-      }
-    },
-    "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/images/icon.png",
-        "backgroundColor": "#000000"
-      },
-      "package": "digital.samart.winwin",
-      "permissions": ["android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"]
-    },
-    "web": {},
-    "scheme": "barterapp",
-    "plugins": [
-      "expo-font",
-      "expo-router",
-      "expo-status-bar",
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "Win-Win uses your photos so you can add pictures to your profile and the items you list. Only the photos you choose are uploaded, without their location data.",
-          "cameraPermission": false,
-          "microphonePermission": false
-        }
-      ],
-      "expo-notifications",
-      [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "Win-Win uses your location to center maps on your area."
-        }
-      ]
-    ],
-    "icon": "./assets/images/icon.png",
-    "extra": {
-      "router": {
-        "asyncRoutes": {
-          "web": true
-        }
-      },
-      "eas": {
-        "projectId": "e5858a1f-7dc7-41d2-ad6d-c9d45b83f946"
-      }
-    },
-    "owner": "sam539"
-  }
+	"expo": {
+		"name": "Win-Win",
+		"slug": "barter-app",
+		"version": "1.0.0",
+		"orientation": "portrait",
+		"userInterfaceStyle": "light",
+		"ios": {
+			"supportsTablet": false,
+			"bundleIdentifier": "digital.samart.winwin",
+			"config": {
+				"usesNonExemptEncryption": false
+			},
+			"infoPlist": {
+				"UIStatusBarStyle": "UIStatusBarStyleLightContent"
+			}
+		},
+		"android": {
+			"adaptiveIcon": {
+				"foregroundImage": "./assets/images/icon.png",
+				"backgroundColor": "#000000"
+			},
+			"package": "digital.samart.winwin",
+			"permissions": ["android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"]
+		},
+		"web": {},
+		"scheme": "barterapp",
+		"plugins": [
+			"expo-font",
+			"expo-router",
+			"expo-status-bar",
+			[
+				"expo-image-picker",
+				{
+					"photosPermission": "Win-Win uses your photos so you can add pictures to your profile and the items you list. Only the photos you choose are uploaded, without their location data.",
+					"cameraPermission": false,
+					"microphonePermission": false
+				}
+			],
+			"expo-notifications",
+			[
+				"expo-location",
+				{
+					"locationWhenInUsePermission": "Win-Win uses your location to center maps on your area."
+				}
+			]
+		],
+		"icon": "./assets/images/icon.png",
+		"extra": {
+			"router": {
+				"asyncRoutes": {
+					"web": true
+				}
+			},
+			"eas": {
+				"projectId": "e5858a1f-7dc7-41d2-ad6d-c9d45b83f946"
+			}
+		},
+		"owner": "sam539"
+	}
 }

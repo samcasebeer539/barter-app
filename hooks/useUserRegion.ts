@@ -9,24 +9,24 @@ import { getSettings, onSettingsChange, updateSettingsCache } from '@/lib/settin
 
 /** Whether the user has Location Services turned on in settings. */
 export async function getLocationAllowed(): Promise<boolean> {
-  try {
-    return (await getSettings()).locationAllowed;
-  } catch (err) {
-    console.error('Failed to load location setting:', err);
-    return false;
-  }
+	try {
+		return (await getSettings()).locationAllowed;
+	} catch (err) {
+		console.error('Failed to load location setting:', err);
+		return false;
+	}
 }
 
 /** Called by the settings screen whenever the toggle changes. */
 export function setLocationAllowedCache(value: boolean) {
-  updateSettingsCache({ locationAllowed: value });
+	updateSettingsCache({ locationAllowed: value });
 }
 
 export interface Region {
-  latitude: number;
-  longitude: number;
-  latitudeDelta: number;
-  longitudeDelta: number;
+	latitude: number;
+	longitude: number;
+	latitudeDelta: number;
+	longitudeDelta: number;
 }
 
 /**
@@ -36,41 +36,41 @@ export interface Region {
  * again when the setting changes, so turning it on reaches maps already open.
  */
 export function useUserRegion(enabled = true): Region | null {
-  const [region, setRegion] = useState<Region | null>(null);
-  const [settingsVersion, setSettingsVersion] = useState(0);
-  useEffect(() => onSettingsChange(() => setSettingsVersion(v => v + 1)), []);
+	const [region, setRegion] = useState<Region | null>(null);
+	const [settingsVersion, setSettingsVersion] = useState(0);
+	useEffect(() => onSettingsChange(() => setSettingsVersion(v => v + 1)), []);
 
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        if (!(await getLocationAllowed())) {
-          if (!cancelled) setRegion(null);
-          return;
-        }
-        const { status } = await Location.getForegroundPermissionsAsync();
-        if (status !== 'granted') return;
-        // A recent cached fix is instant; fall back to a fresh one.
-        const pos =
-          (await Location.getLastKnownPositionAsync({ maxAge: 10 * 60 * 1000 })) ??
-          (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
-        if (!cancelled && pos) {
-          setRegion({
-            latitude: pos.coords.latitude,
-            longitude: pos.coords.longitude,
-            latitudeDelta: 0.05,
-            longitudeDelta: 0.05,
-          });
-        }
-      } catch (err) {
-        console.error('Failed to get device location:', err);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled, settingsVersion]);
+	useEffect(() => {
+		if (!enabled) return;
+		let cancelled = false;
+		(async () => {
+			try {
+				if (!(await getLocationAllowed())) {
+					if (!cancelled) setRegion(null);
+					return;
+				}
+				const { status } = await Location.getForegroundPermissionsAsync();
+				if (status !== 'granted') return;
+				// A recent cached fix is instant; fall back to a fresh one.
+				const pos =
+					(await Location.getLastKnownPositionAsync({ maxAge: 10 * 60 * 1000 })) ??
+					(await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+				if (!cancelled && pos) {
+					setRegion({
+						latitude: pos.coords.latitude,
+						longitude: pos.coords.longitude,
+						latitudeDelta: 0.05,
+						longitudeDelta: 0.05,
+					});
+				}
+			} catch (err) {
+				console.error('Failed to get device location:', err);
+			}
+		})();
+		return () => {
+			cancelled = true;
+		};
+	}, [enabled, settingsVersion]);
 
-  return region;
+	return region;
 }

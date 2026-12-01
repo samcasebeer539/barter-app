@@ -3,5 +3,5 @@
 // every machine, and catch code that ignores the phone's time zone (CI
 // machines are in UTC, where that mistake would go unnoticed).
 module.exports = async () => {
-  process.env.TZ = 'America/Los_Angeles';
+	process.env.TZ = 'America/Los_Angeles';
 };

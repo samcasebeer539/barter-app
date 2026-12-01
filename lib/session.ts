@@ -9,7 +9,7 @@ import { clearBlockedCache } from './safety';
 import { clearReviewsCache } from '@/services/userService';
 
 export function clearSessionCaches() {
-  clearSettingsCache();
-  clearBlockedCache();
-  clearReviewsCache();
+	clearSettingsCache();
+	clearBlockedCache();
+	clearReviewsCache();
 }

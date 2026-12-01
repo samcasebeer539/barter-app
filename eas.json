@@ -1,27 +1,27 @@
 {
-  "cli": {
-    "version": ">= 16.0.0",
-    "appVersionSource": "remote"
-  },
-  "build": {
-    "preview": {
-      "distribution": "internal",
-      "environment": "preview"
-    },
-    "production": {
-      "environment": "production",
-      "autoIncrement": true
-    },
-    "e2e-test": {
-      "withoutCredentials": true,
-      "environment": "development",
-      "ios": {
-        "simulator": true,
-        "image": "latest"
-      }
-    }
-  },
-  "submit": {
-    "production": {}
-  }
+	"cli": {
+		"version": ">= 16.0.0",
+		"appVersionSource": "remote"
+	},
+	"build": {
+		"preview": {
+			"distribution": "internal",
+			"environment": "preview"
+		},
+		"production": {
+			"environment": "production",
+			"autoIncrement": true
+		},
+		"e2e-test": {
+			"withoutCredentials": true,
+			"environment": "development",
+			"ios": {
+				"simulator": true,
+				"image": "latest"
+			}
+		}
+	},
+	"submit": {
+		"production": {}
+	}
 }

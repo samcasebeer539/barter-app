@@ -17,40 +17,40 @@ import { resetRecorders, wheel, press, confirm, typeQuestion } from './helpers/d
 const question = { type: 'turnQuery' as const, user: 'Bob', item: 'Size?', isUser: false };
 let alert: jest.SpyInstance;
 beforeEach(() => {
-  resetRecorders();
-  alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  jest.spyOn(console, 'warn').mockImplementation(() => {});
+	resetRecorders();
+	alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+	jest.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
 async function answer(text: string) {
-  await press('answer');
-  await typeQuestion(text);
-  await confirm('answer');
+	await press('answer');
+	await typeQuestion(text);
+	await confirm('answer');
 }
 
 test('sends the answer, then clears the box', async () => {
-  const onAnswered = jest.fn();
-  await render(<QueryAnswer queryId="q1" questionTurn={question} onAnswered={onAnswered} />);
-  await answer('Large');
-  expect(answerQuery).toHaveBeenCalledWith('q1', 'Large');
-  expect(onAnswered).toHaveBeenCalled();
-  expect(wheel().activeActionType).toBeNull();
+	const onAnswered = jest.fn();
+	await render(<QueryAnswer queryId="q1" questionTurn={question} onAnswered={onAnswered} />);
+	await answer('Large');
+	expect(answerQuery).toHaveBeenCalledWith('q1', 'Large');
+	expect(onAnswered).toHaveBeenCalled();
+	expect(wheel().activeActionType).toBeNull();
 });
 
 test('in the QUERIES drawer, a failed answer says why and keeps your answer', async () => {
-  (answerQuery as jest.Mock).mockRejectedValueOnce(new ApiError('This trade has ended', 409));
-  await render(<QueryAnswer queryId="q1" questionTurn={question} />);
-  await answer('Large');
-  expect(alert).toHaveBeenCalledWith("Your answer didn't go through", 'This trade has ended');
-  expect(wheel()).toMatchObject({ activeActionType: 'answer', isReady: true });
+	(answerQuery as jest.Mock).mockRejectedValueOnce(new ApiError('This trade has ended', 409));
+	await render(<QueryAnswer queryId="q1" questionTurn={question} />);
+	await answer('Large');
+	expect(alert).toHaveBeenCalledWith("Your answer didn't go through", 'This trade has ended');
+	expect(wheel()).toMatchObject({ activeActionType: 'answer', isReady: true });
 });
 
 test('in a trade, the trade deck is told instead (it shows the alert and reloads)', async () => {
-  const err = new ApiError('This trade has ended', 409);
-  (answerQuery as jest.Mock).mockRejectedValueOnce(err);
-  const onFailed = jest.fn();
-  await render(<QueryAnswer queryId="q1" questionTurn={question} onFailed={onFailed} />);
-  await answer('Large');
-  expect(onFailed).toHaveBeenCalledWith(err);
-  expect(alert).not.toHaveBeenCalled();
+	const err = new ApiError('This trade has ended', 409);
+	(answerQuery as jest.Mock).mockRejectedValueOnce(err);
+	const onFailed = jest.fn();
+	await render(<QueryAnswer queryId="q1" questionTurn={question} onFailed={onFailed} />);
+	await answer('Large');
+	expect(onFailed).toHaveBeenCalledWith(err);
+	expect(alert).not.toHaveBeenCalled();
 });

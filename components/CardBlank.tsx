@@ -2,34 +2,34 @@ import React from 'react';
 import { View, StyleSheet, Dimensions } from 'react-native';
 
 interface UserCardProps {
-  scale?: number;
-  cardWidth?: number;
+	scale?: number;
+	cardWidth?: number;
 }
 
 const UserCard: React.FC<UserCardProps> = ({ scale = 1, cardWidth }) => {
-  const screenWidth = Dimensions.get('window').width;
-  const defaultCardWidth = Math.min(screenWidth - 64, 400);
-  const finalCardWidth = cardWidth ?? defaultCardWidth;
-  const cardHeight = finalCardWidth * (3.5 / 2.5);
+	const screenWidth = Dimensions.get('window').width;
+	const defaultCardWidth = Math.min(screenWidth - 64, 400);
+	const finalCardWidth = cardWidth ?? defaultCardWidth;
+	const cardHeight = finalCardWidth * (3.5 / 2.5);
 
-  return (
-    <View style={[styles.container, { transform: [{ scale }] }]}>
-      <View style={[styles.card, { width: finalCardWidth, height: cardHeight }]}></View>
-    </View>
-  );
+	return (
+		<View style={[styles.container, { transform: [{ scale }] }]}>
+			<View style={[styles.card, { width: finalCardWidth, height: cardHeight }]}></View>
+		</View>
+	);
 };
 
 const styles = StyleSheet.create({
-  container: {
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    backgroundColor: 'transparent',
-  },
-  card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 2,
-    position: 'relative',
-  },
+	container: {
+		alignItems: 'center',
+		justifyContent: 'flex-start',
+		backgroundColor: 'transparent',
+	},
+	card: {
+		backgroundColor: '#ffffff',
+		borderRadius: 2,
+		position: 'relative',
+	},
 });
 
 export default UserCard;

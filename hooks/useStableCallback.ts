@@ -8,12 +8,12 @@ import { useCallback, useRef } from 'react';
 
 export function useStableCallback<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R;
 export function useStableCallback<A extends unknown[], R>(
-  fn: ((...args: A) => R) | undefined,
+	fn: ((...args: A) => R) | undefined,
 ): ((...args: A) => R) | undefined;
 export function useStableCallback<A extends unknown[], R>(fn: ((...args: A) => R) | undefined) {
-  const ref = useRef(fn);
-  ref.current = fn;
-  const stable = useCallback((...args: A) => ref.current!(...args), []);
-  // Stays undefined when no function is given (some cards check for one).
-  return fn ? stable : undefined;
+	const ref = useRef(fn);
+	ref.current = fn;
+	const stable = useCallback((...args: A) => ref.current!(...args), []);
+	// Stays undefined when no function is given (some cards check for one).
+	return fn ? stable : undefined;
 }

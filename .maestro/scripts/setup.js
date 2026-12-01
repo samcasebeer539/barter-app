@@ -1,7 +1,7 @@
 // Makes this run's partner (two posts) and the test account's email.
 const res = http.post(`${API}/e2e/partner`, {
-  headers: { 'Content-Type': 'application/json', 'X-E2E-Token': TOKEN },
-  body: JSON.stringify({}),
+	headers: { 'Content-Type': 'application/json', 'X-E2E-Token': TOKEN },
+	body: JSON.stringify({}),
 });
 if (res.status !== 201) throw new Error(`Couldn't make the partner (${res.status}): ${res.body}`);
 const partner = json(res.body);

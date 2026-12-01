@@ -21,44 +21,44 @@ let missing = false;
 const missingListeners = new Set<() => void>();
 
 export function setProfileMissing(value: boolean) {
-  if (value === missing) return;
-  missing = value;
-  missingListeners.forEach(listener => listener());
+	if (value === missing) return;
+	missing = value;
+	missingListeners.forEach(listener => listener());
 }
 
 export function isProfileMissing() {
-  return missing;
+	return missing;
 }
 
 export function onProfileMissingChange(listener: () => void): () => void {
-  missingListeners.add(listener);
-  return () => {
-    missingListeners.delete(listener);
-  };
+	missingListeners.add(listener);
+	return () => {
+		missingListeners.delete(listener);
+	};
 }
 
 export function beginSignUp() {
-  signingUp = true;
+	signingUp = true;
 }
 
 /** Sign-up finished (or failed): check the profile again. */
 export function endSignUp() {
-  signingUp = false;
-  notify();
+	signingUp = false;
+	notify();
 }
 
 export function isSigningUp() {
-  return signingUp;
+	return signingUp;
 }
 
 /** A profile was just made (finishing sign-up): check again. */
 export function profileCreated() {
-  notify();
+	notify();
 }
 
 export function onProfileChange(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+	listeners.add(listener);
+	return () => {
+		listeners.delete(listener);
+	};
 }

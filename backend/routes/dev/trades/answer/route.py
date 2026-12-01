@@ -1,9 +1,8 @@
 from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
-from bson import ObjectId
 from bson.errors import InvalidId
 from backend import trades_collection
-from helpers import get_uid_from_request, current_user, text_too_long
+from helpers import get_uid_from_request, current_user, text_too_long, object_id, text_arg
 from models.game import Game
 from push import notify_answer
 
@@ -24,7 +23,7 @@ def answer_query():
         return jsonify({"error": "User not found"}), 404
 
     data = request.json or {}
-    message = (data.get("message") or "").strip()
+    message = text_arg(data, "message").strip()
     if not data.get("queryId") or not message:
         return jsonify({"error": "Missing queryId or message"}), 400
     err = text_too_long({"message": message})
@@ -32,7 +31,7 @@ def answer_query():
         return err
 
     try:
-        query_id = ObjectId(data["queryId"])
+        query_id = object_id(data.get("queryId"), "queryId")
     except InvalidId:
         return jsonify({"error": "Invalid queryId"}), 400
 

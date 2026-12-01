@@ -4,7 +4,7 @@ from backend import user_data_collection, posts_collection
 from bson import ObjectId
 from bson.errors import InvalidId
 from pymongo.errors import DuplicateKeyError
-from helpers import server_error, get_uid_from_request, serialize_post, current_user, text_too_long, bad_post_fields, MAX_POSTS, pass_through_errors
+from helpers import server_error, get_uid_from_request, serialize_post, current_user, text_too_long, bad_post_fields, MAX_POSTS, pass_through_errors, object_id
 from models.game import Game
 from rate_limits import limiter, NEW_POSTS
 
@@ -45,7 +45,7 @@ def create_post():
         # The app picks the post's id itself, so it can upload the photos
         # (stored under the id) before the post exists. Otherwise make one.
         try:
-            post_id = ObjectId(data["_id"]) if data.get("_id") else ObjectId()
+            post_id = object_id(data["_id"], "_id") if data.get("_id") else ObjectId()
         except (InvalidId, TypeError):
             return jsonify({"error": "Invalid post id"}), 400
 

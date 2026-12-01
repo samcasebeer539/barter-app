@@ -1,9 +1,8 @@
 from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
-from bson import ObjectId
 from bson.errors import InvalidId
 from backend import posts_collection
-from helpers import get_uid_from_request, current_user
+from helpers import get_uid_from_request, current_user, object_id
 from models.game import Game, NotYourTurnError
 
 trades_add_bp = Blueprint("trades_add", __name__)
@@ -26,8 +25,8 @@ def add_post():
         return jsonify({"error": "Missing gameId or postId"}), 400
 
     try:
-        game = Game.get(ObjectId(data["gameId"]))
-        post_id = ObjectId(data["postId"])
+        game = Game.get(object_id(data.get("gameId"), "gameId"))
+        post_id = object_id(data.get("postId"), "postId")
     except InvalidId:
         return jsonify({"error": "Invalid gameId or postId"}), 400
     if not game:

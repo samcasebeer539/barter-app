@@ -6,7 +6,7 @@ import re
 from urllib.parse import urlparse, unquote
 
 from content_filter import is_objectionable
-from flask import jsonify, request, Response, g
+from flask import jsonify, request, Response, g, abort, make_response
 from werkzeug.exceptions import HTTPException
 from bson.errors import InvalidId
 from firebase_admin import auth as firebase_auth
@@ -364,3 +364,31 @@ def game_histories(game_ids, user):
         }
         for gid, g in games.items()
     }
+
+# ── reading request values safely ────────────────────────────────────────────
+# A value of the wrong type (an object or list where an id or text should
+# be) gets a plain 400, never a crash or a database query built from it.
+
+def bad_request(message):
+    """Stop the request with a 400 and this message."""
+    abort(make_response(jsonify({"error": message}), 400))
+
+
+def object_id(value, name="id"):
+    """An ObjectId from a request value, or a 400 if it isn't one."""
+    if isinstance(value, ObjectId):
+        return value
+    if not isinstance(value, str) or not ObjectId.is_valid(value):
+        bad_request(f"Invalid {name}")
+    return ObjectId(value)
+
+
+def text_arg(data, key):
+    """data[key] as text ("" if missing or null), or a 400 if it isn't text."""
+    value = data.get(key)
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        bad_request(f"{key} must be text")
+    return value
+

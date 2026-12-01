@@ -3,7 +3,7 @@ from flask import Blueprint, request, jsonify
 from bson import ObjectId
 from bson.errors import InvalidId
 from backend import user_data_collection, posts_collection, games_collection, reports_collection
-from helpers import get_uid_from_request, current_user, public_user
+from helpers import get_uid_from_request, current_user, public_user, text_arg, object_id
 from models.game import Game
 from rate_limits import limiter, REPORTS
 from report_email import email_report
@@ -101,12 +101,13 @@ def report():
 
     data = request.json or {}
     reason = data.get("reason")
-    if reason not in REPORT_REASONS:
+    if not isinstance(reason, str) or reason not in REPORT_REASONS:
         return jsonify({"error": f"reason must be one of {sorted(REPORT_REASONS)}"}), 400
 
     post = None
-    post_id = _object_id(data.get("postId")) if data.get("postId") else None
-    reported_id = _object_id(data.get("userId")) if data.get("userId") else None
+    # Given ids must be real ids (not silently ignored).
+    post_id = object_id(data["postId"], "postId") if data.get("postId") else None
+    reported_id = object_id(data["userId"], "userId") if data.get("userId") else None
     if post_id:
         post = posts_collection.find_one({"_id": post_id}, {"user_id": 1, "post_title": 1})
         if not post:
@@ -118,7 +119,7 @@ def report():
     if reported_id == user["_id"]:
         return jsonify({"error": "You can't report yourself"}), 400
 
-    note = (data.get("note") or "").strip()[:MAX_NOTE]
+    note = text_arg(data, "note").strip()[:MAX_NOTE]
     result = reports_collection.insert_one({
         "reporter_id": user["_id"],
         "reported_user_id": reported_id,

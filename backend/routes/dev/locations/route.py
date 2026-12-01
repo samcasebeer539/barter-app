@@ -47,8 +47,12 @@ def save_my_locations():
         # Validate required keys; default description to "" if omitted
         required_keys = {"id", "latitude", "longitude", "name"}
         for loc in locations:
-            if not required_keys.issubset(loc.keys()):
+            if not isinstance(loc, dict) or not required_keys.issubset(loc.keys()):
                 return jsonify({"error": f"Each location requires: {required_keys}"}), 400
+            coords_ok = all(isinstance(loc[k], (int, float)) and not isinstance(loc[k], bool)
+                            for k in ("latitude", "longitude"))
+            if not isinstance(loc["id"], str) or not coords_ok:
+                return jsonify({"error": "A location needs a text id and number coordinates"}), 400
             loc.setdefault("description", "")
             err = text_too_long({"location_name": loc["name"], "location_description": loc["description"]})
             if err: return err

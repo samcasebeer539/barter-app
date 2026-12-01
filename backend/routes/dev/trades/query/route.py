@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
 from bson import ObjectId
 from backend import posts_collection, trades_collection, games_collection
-from helpers import get_uid_from_request, serialize_post, serialize_trade, current_user, blocked_ids_for, text_too_long, game_histories
+from helpers import get_uid_from_request, serialize_post, serialize_trade, current_user, blocked_ids_for, text_too_long, game_histories, object_id, text_arg
 from models.game import Game, NotYourTurnError
 from rate_limits import limiter, MESSAGES
 from push import notify_question
@@ -70,7 +70,7 @@ def create_query():
     if err:
         return err
 
-    target_post_id = ObjectId(target_post_id)
+    target_post_id = object_id(target_post_id, "targetPostId")
     target_post = posts_collection.find_one({"_id": target_post_id})
 
     if not target_post:
@@ -138,14 +138,14 @@ def _query_in_game(user, data):
     """A query played as a turn in barter/close: it's turn-gated, and passes
     the turn so the other player can respond. targetPostId is optional and,
     if given, must be one of the other player's cards in this game."""
-    message = (data.get("message") or "").strip()
+    message = text_arg(data, "message").strip()
     if not message:
         return jsonify({"error": "Missing message"}), 400
     err = text_too_long({"message": message})
     if err:
         return err
 
-    game = Game.get(ObjectId(data["gameId"]))
+    game = Game.get(object_id(data.get("gameId"), "gameId"))
     if not game:
         return jsonify({"error": "Game not found"}), 404
     if not game.is_participant(user["_id"]):
@@ -160,7 +160,7 @@ def _query_in_game(user, data):
 
     target_post_id = None
     if data.get("targetPostId"):
-        target_post_id = ObjectId(data["targetPostId"])
+        target_post_id = object_id(data.get("targetPostId"), "targetPostId")
         my_cards = game.cards[game.role_of(user["_id"])]
         if target_post_id not in game.post_ids() or target_post_id in my_cards:
             return jsonify({"error": "That post isn't one of the other player's cards in this trade"}), 400
@@ -206,7 +206,7 @@ def _query_before_barter(user, game, message, target_post_id):
         return jsonify({"error": str(e)}), 400
     if not target_post_id:
         return jsonify({"error": "Pick one of their posts to ask about"}), 400
-    target_post_id = ObjectId(target_post_id)
+    target_post_id = object_id(target_post_id, "targetPostId")
     post = posts_collection.find_one({"_id": target_post_id}, {"user_id": 1, "post_title": 1})
     if not post or post.get("user_id") != game.other_user(user["_id"]):
         return jsonify({"error": "That post isn't one of the other player's"}), 400

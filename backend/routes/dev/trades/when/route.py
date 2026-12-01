@@ -1,8 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from flask import Blueprint, request, jsonify
-from bson import ObjectId
 from bson.errors import InvalidId
-from helpers import get_uid_from_request, current_user
+from helpers import get_uid_from_request, current_user, object_id, text_arg
 from models.game import Game, NotYourTurnError
 
 trades_when_bp = Blueprint("trades_when", __name__)
@@ -27,7 +26,7 @@ def propose_time():
         return jsonify({"error": "User not found"}), 404
 
     data = request.json or {}
-    label = (data.get("label") or "").strip()
+    label = text_arg(data, "label").strip()
     if not data.get("gameId") or not data.get("proposedAt") or not label:
         return jsonify({"error": "Missing gameId, proposedAt or label"}), 400
     if len(label) > MAX_LABEL_LENGTH:
@@ -45,7 +44,7 @@ def propose_time():
         return jsonify({"error": "Pick a time at least 2 days from now"}), 400
 
     try:
-        game = Game.get(ObjectId(data["gameId"]))
+        game = Game.get(object_id(data.get("gameId"), "gameId"))
     except InvalidId:
         return jsonify({"error": "Invalid gameId"}), 400
     if not game:

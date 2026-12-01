@@ -1,8 +1,7 @@
 from datetime import datetime, timezone
 from flask import jsonify, request, Blueprint
-from bson import ObjectId
 from backend import posts_collection, trades_collection
-from helpers import server_error, get_uid_from_request, current_user, blocked_ids_for, pass_through_errors
+from helpers import server_error, get_uid_from_request, current_user, blocked_ids_for, pass_through_errors, object_id
 from models.game import Game
 from rate_limits import limiter, MESSAGES
 
@@ -22,7 +21,7 @@ def send_offer():
         data = request.json or {}
         if not data.get("targetPostId"):
             return jsonify({"error": "Missing targetPostId"}), 400
-        target_post_id = ObjectId(data["targetPostId"])
+        target_post_id = object_id(data.get("targetPostId"), "targetPostId")
 
         target_post = posts_collection.find_one({"_id": target_post_id})
         if not target_post:

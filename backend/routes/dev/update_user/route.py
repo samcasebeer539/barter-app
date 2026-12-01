@@ -11,12 +11,19 @@ def update_user():
         uid, err = get_uid_from_request()
         if err: return err
 
-        data = request.json
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return jsonify({"error": "Expected a JSON object"}), 400
         allowed_fields = {'pronouns', 'bio', 'phone', 'profile_photo', 'email_visible', 'phone_visible', 'is_location_allowed', 'is_notifications_allowed'}
         update = {k: v for k, v in data.items() if k in allowed_fields}
 
         if not update:
             return jsonify({"error": "No valid fields to update"}), 400
+        # Yes/no settings are true or false, nothing else (anything else would
+        # count as "yes": a non-empty email_visible would show your email).
+        for key in ("email_visible", "phone_visible", "is_location_allowed", "is_notifications_allowed"):
+            if key in update and not isinstance(update[key], bool):
+                return jsonify({"error": f"{key} must be true or false"}), 400
         err = text_too_long({k: update[k] for k in ("bio", "pronouns", "phone") if k in update})
         if err: return err
         # Your own upload, or "" / null for no photo. The profile screen sends

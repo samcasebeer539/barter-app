@@ -109,6 +109,28 @@ def refuse_oversized_requests():
     return None
 
 
+def _has_operator(value, depth=0):
+    """Whether a JSON body holds a key starting with "$" (a MongoDB operator
+    like {"$ne": null}), at any depth."""
+    if depth > 32:
+        return True  # nothing the app sends is this deep
+    if isinstance(value, dict):
+        return any(str(k).startswith("$") or _has_operator(v, depth + 1) for k, v in value.items())
+    if isinstance(value, list):
+        return any(_has_operator(v, depth + 1) for v in value)
+    return False
+
+
+@app.before_request
+def refuse_database_operators():
+    """No request body may carry MongoDB operators ({"$ne": null}, {"$gt": ""}):
+    the app never sends them, and one reaching a query could match records it
+    shouldn't. Refused before any route sees it (tests/test_injection.py)."""
+    if request.is_json and _has_operator(request.get_json(silent=True)):
+        return jsonify({"error": "Invalid request"}), 400
+    return None
+
+
 @app.errorhandler(413)
 def too_big(e):
     return jsonify({"error": "That request is too big"}), 413

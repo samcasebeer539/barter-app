@@ -1,11 +1,10 @@
 from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
-from bson import ObjectId
 from bson.errors import InvalidId
 from pymongo import ReturnDocument
 from backend import user_data_collection, trades_collection, games_collection
 from content_filter import is_objectionable
-from helpers import get_uid_from_request, current_user, OBJECTIONABLE_MESSAGE
+from helpers import get_uid_from_request, current_user, OBJECTIONABLE_MESSAGE, object_id, text_arg
 from models.game import Game
 
 trades_review_bp = Blueprint("trades_review", __name__)
@@ -28,7 +27,7 @@ def review_trade():
 
     data = request.json or {}
     rating = data.get("rating")
-    text = (data.get("text") or "").strip()
+    text = text_arg(data, "text").strip()
     if not data.get("gameId"):
         return jsonify({"error": "Missing gameId"}), 400
     if not isinstance(rating, int) or isinstance(rating, bool) or not 1 <= rating <= 5:
@@ -39,7 +38,7 @@ def review_trade():
         return jsonify({"error": f"Your review {OBJECTIONABLE_MESSAGE}"}), 400
 
     try:
-        game = Game.get(ObjectId(data["gameId"]))
+        game = Game.get(object_id(data.get("gameId"), "gameId"))
     except InvalidId:
         return jsonify({"error": "Invalid gameId"}), 400
     if not game:

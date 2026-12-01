@@ -1,8 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from flask import Blueprint, request, jsonify
-from bson import ObjectId
 from backend import trades_collection
-from helpers import get_uid_from_request, current_user
+from helpers import get_uid_from_request, current_user, object_id
 from models.game import Game, GameConflictError, NotYourTurnError
 
 trades_detail_accept_bp = Blueprint("trades_detail_accept", __name__)
@@ -34,7 +33,7 @@ def accept_trade():
     if not game_id:
         return jsonify({"error": "Missing gameId"}), 400
 
-    game = Game.get(ObjectId(game_id))
+    game = Game.get(object_id(game_id, "gameId"))
     if not game:
         return jsonify({"error": "Game not found"}), 404
 

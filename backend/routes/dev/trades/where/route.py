@@ -1,8 +1,7 @@
 from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
-from bson import ObjectId
 from bson.errors import InvalidId
-from helpers import get_uid_from_request, current_user
+from helpers import get_uid_from_request, current_user, object_id
 from models.game import Game, NotYourTurnError
 
 trades_where_bp = Blueprint("trades_where", __name__)
@@ -26,7 +25,7 @@ def propose_location():
         return jsonify({"error": "Missing gameId or locationId"}), 400
 
     try:
-        game = Game.get(ObjectId(data["gameId"]))
+        game = Game.get(object_id(data.get("gameId"), "gameId"))
     except InvalidId:
         return jsonify({"error": "Invalid gameId"}), 400
     if not game:

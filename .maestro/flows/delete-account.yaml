@@ -15,11 +15,12 @@ appId: digital.samart.winwin
       id: delete-account
 - tapOn:
     id: delete-account
-# The confirmation's button (the row above it says the same).
+# The confirmation's button, next to its Cancel. (The Settings row says the
+# same words but is never to the right of Cancel.)
 - tapOn:
     text: Delete Account
-    below:
-      text: Delete your account\?
+    rightOf:
+      text: Cancel
 # Back at the sign-in screen (its email field shows either way).
 - extendedWaitUntil:
     visible:

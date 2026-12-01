@@ -1,12 +1,13 @@
-# Report the partner's lamp (reason, skip details), then block them from
-# the "Thanks" prompt. Their posts leave the feed.
+# Report the partner's guitar (reason, skip details), then block them from
+# the "Thanks" prompt. Their posts leave the feed. (Not the lamp: the test
+# made an offer on it, and the feed hides posts in your own trades.)
 appId: digital.samart.winwin
 ---
 - runFlow:
     file: find-post.yaml
     env:
-      TITLE: ${output.lamp}
-      POST_ID: ${output.lampId}
+      TITLE: ${output.guitar}
+      POST_ID: ${output.guitarId}
 - tapOn:
     id: post-report
 - tapOn: Spam
@@ -22,7 +23,7 @@ appId: digital.samart.winwin
 - tapOn:
     id: feed-search
 - eraseText: 60
-- inputText: ${output.lamp}
+- inputText: ${output.guitar}
 - pressKey: Enter
 - extendedWaitUntil:
     visible: .*no posts found.*

@@ -16,6 +16,13 @@ appId: digital.samart.winwin
     commands:
       - tapOn:
           id: wheel-next
+# Usable once the deck has jumped to the post (it's disabled on the
+# owner's card, which shows first).
+- extendedWaitUntil:
+    visible:
+      id: wheel-button
+      enabled: true
+    timeout: 10000
 - tapOn:
     id: wheel-button
 - tapOn:

@@ -20,6 +20,7 @@ appId: digital.samart.winwin
 - tapOn:
     id: deck-toggle
     index: 0 # QUERIES
-- extendedWaitUntil:
-    visible: '${output.partnerName} answered: Yes, it works great.'
+- scrollUntilVisible:
+    element:
+      text: '${output.partnerName} answered: Yes, it works great.'
     timeout: 20000

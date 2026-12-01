@@ -29,6 +29,7 @@ export type TradeTurnType =
 	| 'turnAcceptFinal'
 	| 'turnStall'
 	| 'turnDecline'
+	| 'turnDeclineAuto'
 	| 'turnWhere'
 	| 'turnWhen';
 
@@ -242,6 +243,14 @@ export const TURN_DISPLAY: Record<TradeTurnType, TurnDisplayConfig> = {
 		colorStyle: { color: colors.actions.decline, fontFamily: globalFonts.extrabold },
 		templateUser: 'You declined',
 		templatePartner: '{user} declined',
+		isSent: true,
+	},
+	// Declined by the app, not a person: the line says why (tradeService).
+	turnDeclineAuto: {
+		actionText: 'DECLINED',
+		colorStyle: { color: colors.actions.decline, fontFamily: globalFonts.extrabold },
+		templateUser: '{item}',
+		templatePartner: '{item}',
 		isSent: true,
 	},
 	turnWhere: {

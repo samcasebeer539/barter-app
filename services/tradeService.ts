@@ -271,6 +271,23 @@ export function resolvePostName(postId: string | undefined, posts: Post[]): stri
 	return posts.find(p => p._id === postId)?.name ?? '';
 }
 
+/** The line for a trade the app declined by itself, or null for a
+ *  person's own decline (and blocks, which read like one). */
+export function autoDeclineReason(reason: unknown, byMe: boolean, partnerName: string): string | null {
+	switch (reason) {
+		case 'post_traded':
+			return 'Declined: an item in this trade was traded in another deal';
+		case 'account_deleted':
+			return 'Declined: the other member deleted their account';
+		case 'turn_timeout':
+			return byMe
+				? 'Declined: your turn ran out'
+				: `Declined: ${partnerName || 'their'}${partnerName ? "'s" : ''} turn ran out`;
+		default:
+			return null;
+	}
+}
+
 export function buildTradeTurns(
 	rawTurns: any[],
 	currentUserId: string,
@@ -347,8 +364,13 @@ export function buildTradeTurns(
 				case 'acceptFinal':
 					return { type: 'turnAcceptFinal', user, isUser };
 
-				case 'decline':
-					return { type: 'turnDecline', user, isUser };
+				case 'decline': {
+					// Declined automatically: say why, not "Bob declined".
+					// (A block reads as an ordinary decline, so the blocked
+					// person isn't told.)
+					const why = autoDeclineReason(t.reason, isUser, partnerFirstName);
+					return why ? { type: 'turnDeclineAuto', item: why, isUser } : { type: 'turnDecline', user, isUser };
+				}
 
 				case 'where':
 					return { type: 'turnWhere', user, item: t.location_name ?? '', isUser };

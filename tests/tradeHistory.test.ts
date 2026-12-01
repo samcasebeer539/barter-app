@@ -182,3 +182,26 @@ test('close tab: asks for history only when wanted, defaults the rest', async ()
 	await getCloseTab(true);
 	expect((apiJson as jest.Mock).mock.calls[1][0]).toBe('/dev/trades/close_tab?history=1');
 });
+
+test('a trade the app declined says why, not "Bob declined"', () => {
+	const line = (t: object) => build([{ type: 'decline', ...t }])[0];
+	expect(line({ actor_id: THEM, auto: true, reason: 'post_traded' })).toEqual({
+		type: 'turnDeclineAuto',
+		item: 'Declined: an item in this trade was traded in another deal',
+		isUser: false,
+	});
+	expect(line({ actor_id: ME, auto: true, reason: 'post_traded' }).item).toBe(
+		'Declined: an item in this trade was traded in another deal',
+	);
+	expect(line({ actor_id: THEM, auto: true, reason: 'account_deleted' }).item).toBe(
+		'Declined: the other member deleted their account',
+	);
+	expect(line({ actor_id: ME, auto: true, reason: 'turn_timeout' }).item).toBe('Declined: your turn ran out');
+	expect(line({ actor_id: THEM, auto: true, reason: 'turn_timeout' }).item).toBe("Declined: Bob's turn ran out");
+	// A block reads like an ordinary decline (the blocked person isn't told).
+	expect(line({ actor_id: THEM, auto: true, reason: 'blocked' })).toEqual({
+		type: 'turnDecline',
+		user: 'Bob',
+		isUser: false,
+	});
+});

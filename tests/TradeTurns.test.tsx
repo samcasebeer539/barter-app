@@ -117,3 +117,12 @@ test('the box focuses itself when it opens', async () => {
 	expect(focus).toHaveBeenCalled();
 	jest.useRealTimers();
 });
+
+test('an automatic decline shows its reason as the line', async () => {
+	await render(
+		<TradeTurns
+			turns={[{ type: 'turnDeclineAuto', item: 'Declined: the other member deleted their account', isUser: false }]}
+		/>,
+	);
+	expect(screen.getByText('Declined: the other member deleted their account')).toBeTruthy();
+});

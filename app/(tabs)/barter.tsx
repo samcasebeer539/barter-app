@@ -17,7 +17,7 @@ import {
 } from '@/services/tradeService';
 import { OpenTradeItem } from '@/types';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { onBlockChange } from '@/lib/safety';
 import { useKeyboardLift, KeyboardLiftContext } from '@/hooks/useKeyboardLift';
 import { showError, logBackgroundError } from '@/lib/errors';
@@ -43,6 +43,12 @@ export default function BarterScreen() {
   const scrollY = useRef(0);
   const [resetKey, setResetKey] = useState(0);
   const [tab, setTab] = useState<'open' | 'barter' | 'close'>('open');
+  // A notification can open this screen on a tab (?tab=close&at=<time>; at
+  // makes each tap count, even for the tab already showing).
+  const { tab: tabParam, at: tabAt } = useLocalSearchParams<{ tab?: string; at?: string }>();
+  useEffect(() => {
+    if (tabParam === 'open' || tabParam === 'barter' || tabParam === 'close') setTab(tabParam);
+  }, [tabParam, tabAt]);
   const [scrollEnabled, setScrollEnabled] = useState(true);
   const [trades, setTrades] = useState<OpenTradeItem[]>([]);
   const [queries, setQueries] = useState<OpenTradeItem[]>([]);
@@ -373,6 +379,7 @@ export default function BarterScreen() {
       <View style={styles.container}>
         <OffersTradesDealsBar
           counts={tabCounts}
+          active={tab}
           onOffersPress={() => setTab('open')}
           onTradesPress={() => setTab('barter')}
           onDealsPress={() => setTab('close')}

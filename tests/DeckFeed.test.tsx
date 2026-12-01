@@ -144,7 +144,7 @@ test('query: about the post on top, sendable once something is typed', async () 
   await confirm('query');
   expect(sendQuery).toHaveBeenCalledWith('lamp', 'Does it work?');
   expect(onQuerySubmit).toHaveBeenCalledWith({ postIndex: 0, question: 'Does it work?' });
-  expect(shownTurns()).toEqual([{ type: 'turnQuery', item: 'Does it work?', isUser: true }]);
+  expect(shownTurns()).toEqual([{ type: 'turnQuery', item: 'Does it work?', about: expect.any(String), isUser: true }]);
 });
 
 test('the question follows the post on top as you swipe', async () => {

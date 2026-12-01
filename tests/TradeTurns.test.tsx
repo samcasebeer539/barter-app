@@ -38,12 +38,16 @@ test('a question and its answer', async () => {
   await render(
     <TradeTurns
       turns={[
-        { type: 'turnQuery', item: 'Dimmable? (Lamp)', isUser: true },
+        { type: 'turnQuery', item: 'Dimmable?', about: 'Lamp', isUser: true },
+        { type: 'turnQuery', user: 'Bob', item: 'Scratches?', about: 'Chair', isUser: false },
+        { type: 'turnQuery', user: 'Bob', item: 'Still on for Saturday?', isUser: false }, // about the trade, no item
         { type: 'turnAnswer', user: 'Bob', item: 'Yes', isUser: false },
       ]}
     />,
   );
-  expect(screen.getByText('You asked: Dimmable? (Lamp)')).toBeTruthy();
+  expect(screen.getByText('You asked about Lamp: Dimmable?')).toBeTruthy();
+  expect(screen.getByText('Bob asked about Chair: Scratches?')).toBeTruthy();
+  expect(screen.getByText('Bob asked: Still on for Saturday?')).toBeTruthy();
   expect(screen.getByText('Bob answered: Yes')).toBeTruthy();
 });
 

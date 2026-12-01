@@ -182,7 +182,7 @@ export default function ProfileDeck({
         const questions: TradeTurn[] = [...(offer.myQueries ?? [])]
           .reverse()
           .flatMap(q => [
-            { type: 'turnQuery' as const, item: q.question, isUser: true },
+            { type: 'turnQuery' as const, item: q.question, about: q.itemName || undefined, isUser: true },
             ...(q.answer != null
               ? [{ type: 'turnAnswer' as const, user: offer.fromUserName, item: q.answer, isUser: false }]
               : []),
@@ -689,7 +689,13 @@ export default function ProfileDeck({
                   <QueryAnswer
                     key={q.tradeId}
                     queryId={q.tradeId}
-                    questionTurn={{ type: 'turnQuery', user: q.fromUserName, item: q.question, isUser: false }}
+                    questionTurn={{
+                      type: 'turnQuery',
+                      user: q.fromUserName,
+                      item: q.question,
+                      about: q.itemName || undefined,
+                      isUser: false,
+                    }}
                     onAnswered={() => onQueryAnswered?.(q)}
                   />
                 ))}

@@ -11,6 +11,14 @@
     "production": {
       "environment": "production",
       "autoIncrement": true
+    },
+    "e2e-test": {
+      "withoutCredentials": true,
+      "environment": "development",
+      "ios": {
+        "simulator": true,
+        "image": "latest"
+      }
     }
   },
   "submit": {

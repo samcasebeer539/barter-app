@@ -40,6 +40,11 @@ class _SkipHealthChecks(logging.Filter):
 
 def post_worker_init(worker):
     logging.getLogger("gunicorn.access").addFilter(_SkipHealthChecks())
+    # Each worker also checks for turns about to run out (turn_reminders.py).
+    # Only under gunicorn, so tests and the dev server don't start it.
+    from turn_reminders import start_reminder_loop
+
+    start_reminder_loop()
 
 # The host's proxy terminates HTTPS and forwards requests; trust its headers
 # (the app's ProxyFix handles X-Forwarded-For, see TRUSTED_PROXIES).

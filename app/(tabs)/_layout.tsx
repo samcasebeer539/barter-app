@@ -81,12 +81,16 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="feed"
           options={{
+            tabBarButtonTestID: 'tab-feed',
+            tabBarAccessibilityLabel: 'Feed',
             tabBarIcon: ({ color }) => <FontAwesome6 name="circle" size={22} color={color} style={{ marginTop: 0 }} />,
           }}
         />
         <Tabs.Screen
           name="barter"
           options={{
+            tabBarButtonTestID: 'tab-barter',
+            tabBarAccessibilityLabel: 'Barter',
             tabBarIcon: ({ color }) => (
               <FontAwesome6 name="arrow-right-arrow-left" size={22} color={color} style={{ marginTop: 0 }} />
             ),
@@ -95,6 +99,8 @@ export default function TabsLayout() {
         <Tabs.Screen
           name="profile"
           options={{
+            tabBarButtonTestID: 'tab-profile',
+            tabBarAccessibilityLabel: 'Profile',
             tabBarIcon: ({ color }) => (
               <FontAwesome6 name="user-circle" size={22} color={color} style={{ marginTop: 0 }} />
             ),

@@ -45,6 +45,9 @@ export interface TurnDisplayConfig {
   colorStyle: { color: string; fontFamily: string };
   templateUser: string;
   templatePartner: string;
+  /** Used instead when the turn says what it's about (questions). */
+  templateUserAbout?: string;
+  templatePartnerAbout?: string;
   isSent: boolean;
 }
 
@@ -181,13 +184,15 @@ export const TURN_DISPLAY: Record<TradeTurnType, TurnDisplayConfig> = {
     colorStyle: { color: colors.actions.query, fontFamily: globalFonts.extrabold },
     templateUser: 'You asked: {item}',
     templatePartner: '{user} asked: {item}',
+    templateUserAbout: 'You asked about {about}: {item}',
+    templatePartnerAbout: '{user} asked about {about}: {item}',
     isSent: false,
   },
   turnReview: {
     actionText: 'REVIEW',
     colorStyle: { color: colors.actions.review, fontFamily: globalFonts.extrabold },
-    templateUser: 'You reviewed: {item}',
-    templatePartner: '{user} reviewed: {item}',
+    templateUser: 'You rated trade {item}',
+    templatePartner: '{user} rated trade {item}',
     isSent: true,
   },
   turnAdd: {

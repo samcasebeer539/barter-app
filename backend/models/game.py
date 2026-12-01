@@ -1,4 +1,3 @@
-import logging
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from bson import ObjectId
@@ -234,7 +233,9 @@ class Game:
             return None
 
         move_id = run_in_transaction(write)
-        turn_notice(self, move)
+        from trade_notices import after_move  # (imports models.game's neighbours)
+
+        after_move(self, move, *self._saved_turn)
         self._saved_turn = (self.phase, self.turn_user_id)
         return move_id
 
@@ -637,37 +638,3 @@ class Game:
             "completed_at": self.completed_at.isoformat() if self.completed_at else None,
             "turn_deadline": iso_utc(self.turn_deadline()),
         }
-
-
-# Phases where a turn means the player has something to do.
-NOTIFY_PHASES = {"offer_pending", "barter", "close"}
-
-
-def turn_notice(game, move):
-    """After a move: if it made it someone else's turn (a new offer, or the
-    turn passing in barter or close), push them a notification. Never
-    raises: a notification problem mustn't undo a saved move."""
-    try:
-        phase, turn_user = game.phase, game.turn_user_id
-        if phase not in NOTIFY_PHASES or (phase, turn_user) == game._saved_turn:
-            return
-        actor_id = (move or {}).get("actor_id")
-        if actor_id is None or actor_id == turn_user:
-            return
-        from backend import posts_collection, user_data_collection
-        from push import notify_user
-
-        actor = user_data_collection.find_one({"_id": actor_id}, {"first_name": 1}) or {}
-        post = posts_collection.find_one({"_id": game.target_post_id}, {"post_title": 1}) or {}
-        name = actor.get("first_name") or "Someone"
-        item = post.get("post_title") or "your trade"
-        kind = (move or {}).get("type")
-        if phase == "offer_pending":
-            body = f"{name} made an offer on \u201c{item}\u201d."
-        elif kind == "query":
-            body = f"{name} asked a question in your trade for \u201c{item}\u201d."
-        else:
-            body = f"{name} made a move in your trade for \u201c{item}\u201d."
-        notify_user(turn_user, "Your turn", body, {"screen": "barter", "gameId": str(game._id)})
-    except Exception:
-        logging.getLogger(__name__).exception("Couldn't send turn notification")

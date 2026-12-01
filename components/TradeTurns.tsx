@@ -10,6 +10,8 @@ export interface TradeTurn {
   user?: string;
   item?: string;
   question?: string;
+  /** For a question: the item it's about ("asked about {about}: …"). */
+  about?: string;
   isUser?: boolean;
 }
 
@@ -64,7 +66,17 @@ const TradeTurns: React.FC<TradeTurnsProps> = ({
     const config = getTurnConfig(turn.type);
     if (!config) return null;
 
-    let line = (turn.isUser ? config.templateUser : config.templatePartner)
+    // A question names its item when there is one: "asked about Lamp: …".
+    const template =
+      turn.about && config.templateUserAbout && config.templatePartnerAbout
+        ? turn.isUser
+          ? config.templateUserAbout
+          : config.templatePartnerAbout
+        : turn.isUser
+          ? config.templateUser
+          : config.templatePartner;
+    let line = template
+      .replace('{about}', turn.about ?? '')
       .replace('{user}', turn.user ?? '{user}')
       .replace('{item}', turn.item ?? '{item}')
       .replace('{question}', turn.question ?? '{question}');
@@ -126,6 +138,7 @@ const TradeTurns: React.FC<TradeTurnsProps> = ({
           <TextInput
             ref={activeQueryInputRef}
             style={[styles.answerInput, { color: queryColor }]}
+            testID="query-input"
             placeholder={queryPlaceholder}
             maxLength={TEXT_LIMITS.message}
             placeholderTextColor={queryColor}

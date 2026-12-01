@@ -12,6 +12,14 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*', 'backend/*', 'coverage/*', '.expo/*', 'node_modules/*'],
   },
+  // Maestro's scripts (.maestro/scripts) run in Maestro, which provides
+  // these, plus the env values each flow passes in.
+  {
+    files: ['.maestro/**/*.js'],
+    languageOptions: {
+      globals: { http: 'readonly', json: 'readonly', output: 'writable', API: 'readonly', TOKEN: 'readonly' },
+    },
+  },
   {
     rules: {
       // These check code for the React Compiler, which this app doesn't use

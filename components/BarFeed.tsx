@@ -50,6 +50,7 @@ export default function FeedBar({ headerTranslateY, onSearchSubmit, onSearchClea
             keyboardAppearance="dark"
             ref={searchInputRef}
             style={styles.searchInput}
+            testID="feed-search"
             placeholder="Search"
             maxLength={TEXT_LIMITS.search}
             placeholderTextColor={colors.ui.secondarydisabled}

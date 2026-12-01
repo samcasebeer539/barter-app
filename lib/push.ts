@@ -87,3 +87,16 @@ export async function unregisterPush(): Promise<void> {
     console.warn('Could not unregister notifications:', err);
   }
 }
+
+/** Where tapping a notification goes (the server says, in its data):
+ *  offers and questions on your posts open your profile; everything else
+ *  the barter screen, on the trade's tab. Null for anything unknown. */
+export function notificationRoute(data: unknown): string | null {
+  const d = (data ?? {}) as { screen?: unknown; tab?: unknown };
+  if (d.screen === 'profile') return '/profile';
+  if (d.screen === 'barter') {
+    const tab = d.tab === 'barter' || d.tab === 'close' ? d.tab : 'open';
+    return `/barter?tab=${tab}&at=${Date.now()}`;
+  }
+  return null;
+}

@@ -1,0 +1,32 @@
+# Win-Win's main paths, end to end, against the test server
+# (docs/E2E_TESTS.md). Run in order; the test account carries through.
+# The test server's address and token come in as MAESTRO_E2E_API and
+# MAESTRO_E2E_TOKEN (see .eas/workflows/e2e-tests.yml).
+appId: digital.samart.winwin
+name: Main paths
+onFlowStart:
+  # A partner to trade with (two posts), and a fresh email for this run.
+  - runScript:
+      file: scripts/setup.js
+      env:
+        API: ${MAESTRO_E2E_API}
+        TOKEN: ${MAESTRO_E2E_TOKEN}
+onFlowComplete:
+  # Even if a step failed: remove the partner, and the test account if the
+  # run didn't get as far as deleting it.
+  - runScript:
+      file: scripts/cleanup.js
+      env:
+        API: ${MAESTRO_E2E_API}
+        TOKEN: ${MAESTRO_E2E_TOKEN}
+---
+- runFlow: flows/sign-up.yaml
+- runFlow: flows/ask-question.yaml
+- runFlow: flows/make-offer.yaml
+- runFlow:
+    file: flows/answer-arrives.yaml
+    env:
+      API: ${MAESTRO_E2E_API}
+      TOKEN: ${MAESTRO_E2E_TOKEN}
+- runFlow: flows/report-and-block.yaml
+- runFlow: flows/delete-account.yaml

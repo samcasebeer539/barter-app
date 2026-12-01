@@ -1,0 +1,28 @@
+# Report the partner's lamp (reason, skip details), then block them from
+# the "Thanks" prompt. Their posts leave the feed.
+appId: digital.samart.winwin
+---
+- runFlow:
+    file: find-post.yaml
+    env:
+      TITLE: ${output.lamp}
+- tapOn:
+    id: post-report
+- tapOn: Spam
+- tapOn: Skip
+- extendedWaitUntil:
+    visible: Thanks for reporting
+    timeout: 20000
+- tapOn: Block ${output.partnerName}
+- tapOn: Block # "Block Pat?" confirmed
+- tapOn:
+    text: Close
+    optional: true # the deck may already have closed
+- tapOn:
+    id: feed-search
+- eraseText: 60
+- inputText: ${output.lamp}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: .*no posts found.*
+    timeout: 20000

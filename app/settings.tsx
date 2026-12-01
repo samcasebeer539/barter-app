@@ -430,7 +430,11 @@ export default function SettingsScreen() {
         {/* Account: deleting it (Apple requires this in the app). */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Account</Text>
-          <TouchableOpacity style={styles.settingItem} onPress={() => setDeleteExpanded(!deleteExpanded)}>
+          <TouchableOpacity
+            testID="delete-account-row"
+            style={styles.settingItem}
+            onPress={() => setDeleteExpanded(!deleteExpanded)}
+          >
             <View style={styles.settingLeft}>
               <Text style={styles.settingText}>Delete Account</Text>
             </View>
@@ -451,6 +455,7 @@ export default function SettingsScreen() {
                 hitSlop={12}
                 onPress={handleDeleteAccount}
                 disabled={deleting}
+                testID="delete-account"
                 accessibilityRole="button"
               >
                 <Text style={[styles.deleteAccountText, deleting && styles.deleteAccountTextBusy]}>

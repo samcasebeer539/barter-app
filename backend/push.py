@@ -75,3 +75,44 @@ def notify_user(user_id, title, body, data=None):
     messages = [{"to": t, "title": title, "body": body, "data": data or {}, "sound": "default"} for t in tokens]
     _in_background(lambda: _send(messages))
     return len(tokens)
+
+
+def first_name_of(user_id):
+    user = backend.user_data_collection.find_one({"_id": user_id}, {"first_name": 1}) or {}
+    return user.get("first_name") or "Someone"
+
+
+def post_title_of(post_id):
+    post = backend.posts_collection.find_one({"_id": post_id}, {"post_title": 1}) if post_id else None
+    return (post or {}).get("post_title") or "your trade"
+
+
+def short(text, limit=120):
+    text = " ".join((text or "").split())
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def notify_question(game, asker_id, post_id, message):
+    """A question asked outside a turn (before bartering): tell the other
+    player. It's always about one of their posts, whichever of you started
+    the trade, so it opens their profile, where it's listed under that post.
+    Never raises."""
+    try:
+        to = game.other_user(asker_id)
+        body = f"{first_name_of(asker_id)} asked about \u201c{post_title_of(post_id)}\u201d: {short(message)}"
+        notify_user(to, "New question", body, {"screen": "profile", "gameId": str(game._id)})
+    except Exception:
+        log.exception("Couldn't send question notification")
+
+
+def notify_answer(game, query, answerer_id, message):
+    """An answer to someone's question: tell the one who asked. Never raises."""
+    from trade_notices import destination
+
+    try:
+        to = query["actor_id"]
+        about = query.get("target_post_id") or game.target_post_id
+        body = f"{first_name_of(answerer_id)} answered your question about \u201c{post_title_of(about)}\u201d: {short(message)}"
+        notify_user(to, "Question answered", body, destination(game, to))
+    except Exception:
+        log.exception("Couldn't send answer notification")

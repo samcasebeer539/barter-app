@@ -1,0 +1,18 @@
+# Search the feed for a post and open it. Pass TITLE.
+appId: digital.samart.winwin
+---
+- tapOn:
+    id: tab-feed
+- tapOn:
+    id: feed-search
+- eraseText: 60
+- inputText: ${TITLE}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: Open ${TITLE}
+    timeout: 20000
+- tapOn: Open ${TITLE}
+- extendedWaitUntil:
+    visible:
+      id: wheel-next
+    timeout: 20000

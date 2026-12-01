@@ -40,17 +40,30 @@ test('an answered question shows its answer directly under it', () => {
     },
     { type: 'stall', actor_id: THEM },
   ]);
-  expect(turns.map(t => [t.type, t.item])).toEqual([
-    ['turnStall', undefined],
-    ['turnQuery', 'Scratches? (Chair)'],
-    ['turnAnswer', 'None'],
+  expect(turns.map(t => [t.type, t.item, t.about])).toEqual([
+    ['turnStall', undefined, undefined],
+    ['turnQuery', 'Scratches?', 'Chair'],
+    ['turnAnswer', 'None', undefined],
   ]);
   expect(turns[2]).toMatchObject({ user: 'Bob', isUser: false });
 });
 
 test('an unanswered question is just the question', () => {
   const turns = build([{ type: 'query', actor_id: THEM, messages: [{ message: 'Size?', sender_id: THEM }] }]);
-  expect(turns).toEqual([{ type: 'turnQuery', user: 'Bob', item: 'Size?', isUser: false }]);
+  expect(turns).toEqual([{ type: 'turnQuery', user: 'Bob', item: 'Size?', about: undefined, isUser: false }]);
+});
+
+test('a question names its item from the question itself, even if the post is gone', () => {
+  const [turn] = build([
+    {
+      type: 'query',
+      actor_id: THEM,
+      target_post_id: 'deleted',
+      post_name: 'Old guitar',
+      messages: [{ message: 'Strings?', sender_id: THEM }],
+    },
+  ]);
+  expect(turn).toMatchObject({ item: 'Strings?', about: 'Old guitar' });
 });
 
 test("the close-phase accept is the final one; barter's isn't", () => {
@@ -62,8 +75,9 @@ test("the close-phase accept is the final one; barter's isn't", () => {
 });
 
 test('reviews show stars and the text', () => {
-  expect(build([{ type: 'review', actor_id: THEM, rating: 4, text: 'Great' }])[0].item).toBe('★★★★☆ "Great"');
-  expect(build([{ type: 'review', actor_id: THEM, rating: 2 }])[0].item).toBe('★★☆☆☆');
+  expect(build([{ type: 'review', actor_id: THEM, rating: 4, text: 'Great' }])[0].item).toBe('4 stars: Great');
+  expect(build([{ type: 'review', actor_id: THEM, rating: 2 }])[0].item).toBe('2 stars');
+  expect(build([{ type: 'review', actor_id: THEM, rating: 1, text: '  ' }])[0].item).toBe('1 star');
 });
 
 test('where, when, add and subtract use the names saved on the turn', () => {

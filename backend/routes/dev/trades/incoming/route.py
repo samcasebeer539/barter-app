@@ -35,10 +35,12 @@ def incoming_offers_for(user):
     offerers = {u["_id"]: u for u in user_data_collection.find(
         {"_id": {"$in": [g["initiator_user_id"] for g in games]}}, {"first_name": 1})}
     my_queries = {gid: [] for gid in game_ids}
-    for q in trades_collection.find({
+    mine = list(trades_collection.find({
         "game_id": {"$in": game_ids}, "type": "query", "actor_id": user["_id"],
-    }).sort("created_at", 1):
-        my_queries[q["game_id"]].append(_query_summary(q))
+    }).sort("created_at", 1))
+    names = _post_names(mine)
+    for q in mine:
+        my_queries[q["game_id"]].append(_query_summary(q, names))
 
     results = []
     for game in games:
@@ -111,18 +113,31 @@ def incoming_queries_for(user):
             "targetPostId": str(q.get("target_post_id")),
             "fromUserId": str(q["actor_id"]),
             "fromUserName": asker.get("first_name", "") if asker else "",
-            "itemName": target_post.get("post_title", target_post.get("name", "")) if target_post else "",
+            "itemName": q.get("post_name") or (target_post.get("post_title", "") if target_post else ""),
             "question": q.get("messages", [{}])[0].get("message", ""),
         })
 
     return results
 
 
-def _query_summary(q):
-    """A question and its answer (the first reply), if any."""
+def _post_names(queries):
+    """{post id: title} for the posts these questions are about (questions
+    saved since post_name was kept carry their own, in case the post is gone)."""
+    ids = [q.get("target_post_id") for q in queries if q.get("target_post_id")]
+    return {p["_id"]: p.get("post_title", "") for p in posts_collection.find({"_id": {"$in": ids}}, {"post_title": 1})}
+
+
+def question_about(q, names):
+    """The title of the post a question is about, or "" if none."""
+    return q.get("post_name") or names.get(q.get("target_post_id"), "")
+
+
+def _query_summary(q, names):
+    """A question, what it's about, and its answer (the first reply), if any."""
     messages = q.get("messages") or []
     return {
         "tradeId": str(q["_id"]),
         "question": messages[0].get("message", "") if messages else "",
+        "itemName": question_about(q, names),
         "answer": messages[1].get("message", "") if len(messages) > 1 else None,
     }

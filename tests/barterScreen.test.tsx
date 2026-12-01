@@ -12,6 +12,7 @@ const mockSeen: {
   bar: any;
   focusCleanup?: () => void;
   onBlock?: () => void;
+  params?: Record<string, string>;
 } = { trade: {}, offer: {}, bar: null };
 jest.mock('@/components/DeckTrade', () => ({
   __esModule: true,
@@ -47,6 +48,7 @@ jest.mock('expo-router', () => {
         mockSeen.focusCleanup = cleanup ?? undefined;
         return cleanup;
       }, [cb]),
+    useLocalSearchParams: () => mockSeen.params ?? {},
   };
 });
 jest.mock('@/lib/safety', () => ({
@@ -106,6 +108,7 @@ const goTo = async (tab: 'open' | 'barter' | 'close') => {
 
 beforeEach(() => {
   jest.useFakeTimers();
+  mockSeen.params = {};
   mockSeen.trade = {};
   mockSeen.offer = {};
   svc.getOpenTab.mockResolvedValue({ queries: [], offers: [], declined: [] });
@@ -352,4 +355,12 @@ test("history with a player who deleted their account shows them as 'Former memb
   await fireEvent.press(screen.getByText('DECLINED TRADES'));
   await flush();
   expect(mockSeen.trade.gone.partnerUser.first_name).toBe('Former member');
+});
+
+test('a notification can open the screen on a tab', async () => {
+  svc.getCloseTab.mockResolvedValue(closeTab([game('c1', { phase: 'close' })]));
+  mockSeen.params = { tab: 'close', at: '1' };
+  await open();
+  expect(mockSeen.bar.active).toBe('close');
+  expect(Object.keys(mockSeen.trade)).toEqual(['c1']);
 });

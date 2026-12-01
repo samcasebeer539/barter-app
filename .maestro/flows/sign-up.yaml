@@ -1,0 +1,42 @@
+# Sign up: names, email, password, the 18+/Terms box (refused without it),
+# then the feed. (The Terms links are covered by tests/login.test.tsx.)
+appId: digital.samart.winwin
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+# The test server may be asleep; the first screen waits on nothing, but
+# signing up waits on it.
+- extendedWaitUntil:
+    visible:
+      id: sign-up
+    timeout: 30000
+- tapOn:
+    id: sign-up # switches to signing up
+- tapOn:
+    id: first-name
+- inputText: Ellie
+- tapOn:
+    id: last-name
+- inputText: Tester
+- tapOn:
+    id: email
+- inputText: ${output.email}
+- tapOn:
+    id: password
+- inputText: ${output.password}
+- hideKeyboard
+# Without the box ticked, sign-up is refused.
+- tapOn:
+    id: sign-up
+- assertVisible: Please confirm you're 18 or older.*
+- tapOn: OK
+- tapOn:
+    id: agree
+- tapOn:
+    id: sign-up
+- extendedWaitUntil:
+    visible:
+      id: feed-search
+    timeout: 90000 # the test server waking up

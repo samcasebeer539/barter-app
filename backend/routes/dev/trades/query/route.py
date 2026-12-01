@@ -5,6 +5,7 @@ from backend import posts_collection, trades_collection, games_collection
 from helpers import get_uid_from_request, serialize_post, serialize_trade, current_user, blocked_ids_for, text_too_long, game_histories
 from models.game import Game, NotYourTurnError
 from rate_limits import limiter, MESSAGES
+from push import notify_question
 
 trades_query_bp = Blueprint("trades_query", __name__)
 
@@ -104,6 +105,7 @@ def create_query():
         "type": "query",
         "actor_id": user["_id"],
         "target_post_id": target_post_id,
+        "post_name": target_post.get("post_title", ""),  # shown even if the post goes
         "created_at": datetime.now(timezone.utc),
         "messages": [
             {
@@ -115,12 +117,21 @@ def create_query():
     }
 
     result = trades_collection.insert_one(trade)
+    notify_question(game, user["_id"], target_post_id, message)
 
     return jsonify({
         "success": True,
         "tradeId": str(result.inserted_id),
         "gameId": str(game._id),
     }), 201
+
+
+def _title(post_id):
+    """A post's title, or "" (no post, or it's gone)."""
+    if not post_id:
+        return ""
+    post = posts_collection.find_one({"_id": post_id}, {"post_title": 1})
+    return (post or {}).get("post_title", "")
 
 
 def _query_in_game(user, data):
@@ -171,6 +182,7 @@ def _query_in_game(user, data):
         "type": "query",
         "actor_id": user["_id"],
         "target_post_id": target_post_id,
+        "post_name": _title(target_post_id),
         "in_turn": True,  # the other player must answer before their turn begins
         "created_at": now,
         "messages": [{"sender_id": user["_id"], "message": message, "created_at": now}],
@@ -195,7 +207,7 @@ def _query_before_barter(user, game, message, target_post_id):
     if not target_post_id:
         return jsonify({"error": "Pick one of their posts to ask about"}), 400
     target_post_id = ObjectId(target_post_id)
-    post = posts_collection.find_one({"_id": target_post_id}, {"user_id": 1})
+    post = posts_collection.find_one({"_id": target_post_id}, {"user_id": 1, "post_title": 1})
     if not post or post.get("user_id") != game.other_user(user["_id"]):
         return jsonify({"error": "That post isn't one of the other player's"}), 400
 
@@ -205,9 +217,11 @@ def _query_before_barter(user, game, message, target_post_id):
         "type": "query",
         "actor_id": user["_id"],
         "target_post_id": target_post_id,
+        "post_name": post.get("post_title", ""),
         "created_at": now,
         "messages": [{"sender_id": user["_id"], "message": message, "created_at": now}],
     })
+    notify_question(game, user["_id"], target_post_id, message)
     return jsonify({
         "success": True,
         "tradeId": str(result.inserted_id),

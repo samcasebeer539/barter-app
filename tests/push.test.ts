@@ -75,3 +75,13 @@ test('knows when only the phone settings can turn them back on', async () => {
   N.getPermissionsAsync.mockResolvedValue(perms('undetermined', true));
   await expect(notificationsBlockedByPhone()).resolves.toBe(false);
 });
+
+test('a tap opens the right place: your profile, or the trade tab', () => {
+  const { notificationRoute } = require('@/lib/push');
+  expect(notificationRoute({ screen: 'profile', gameId: 'g' })).toBe('/profile');
+  expect(notificationRoute({ screen: 'barter', tab: 'close' })).toMatch(/^\/barter\?tab=close&at=\d+$/);
+  expect(notificationRoute({ screen: 'barter', tab: 'barter' })).toMatch(/^\/barter\?tab=barter&/);
+  expect(notificationRoute({ screen: 'barter' })).toMatch(/^\/barter\?tab=open&/);
+  expect(notificationRoute({ screen: 'elsewhere' })).toBeNull();
+  expect(notificationRoute(undefined)).toBeNull();
+});

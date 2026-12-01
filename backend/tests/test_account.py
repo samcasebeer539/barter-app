@@ -93,7 +93,8 @@ def test_an_agreed_deal_you_reviewed_completes_when_you_leave(api, user, post, g
     assert api.post("/dev/trades/review", as_="bob", json={"gameId": str(met), "rating": 5})[0] == 201
     assert api.delete("/dev/account", as_="bob")[0] == 200
     assert phase_of(met) == "completed" and phase_of(not_yet) == "declined"
-    mine = {p["post_title"]: p["traded"] for p in api.get("/dev/posts", as_="alice")[1]}
-    assert mine == {"Lamp": True, "Vase": False}
+    # The completed trade's lamp leaves her profile; the vase is back.
+    mine = {p["post_title"]: p["in_trade"] for p in api.get("/dev/posts", as_="alice")[1]}
+    assert mine == {"Vase": False}
     reviews = api.get(f"/dev/users/{alice['_id']}/reviews", as_="alice")[1]
     assert [r["reviewerName"] for r in reviews] == ["Former member"]

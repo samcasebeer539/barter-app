@@ -32,7 +32,9 @@ export async function getProfilePage(knownVersion = ''): Promise<ProfilePage | n
 	const data = result.data;
 	return {
 		user: toUser(data.user),
-		posts: (data.posts ?? []).map(toPost),
+		// Traded posts show only in your trade history, not on your profile
+		// (the server leaves them out; this covers older servers).
+		posts: (data.posts ?? []).map(toPost).filter((p: Post) => !p.traded),
 		locations: data.locations ?? [],
 		incomingOffers: data.incomingOffers ?? [],
 		incomingQueries: data.incomingQueries ?? [],

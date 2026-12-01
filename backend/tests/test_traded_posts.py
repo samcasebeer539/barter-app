@@ -80,22 +80,25 @@ def test_a_deal_called_off_after_agreeing_frees_its_posts(api, user, post, game,
 
 # ── on your own profile ──────────────────────────────────────────────────────
 
-def test_completed_trades_stay_on_your_profile_marked_and_locked(api, user, post, game, db):
+def test_completed_trades_leave_your_profile_but_stay_in_history(api, user, post, game, db):
     alice, bob = user("alice"), user("bob")
     lamp, vase, chair = post(alice, "Lamp"), post(alice, "Vase"), post(bob, "Chair")
     post(alice, "Desk")
-    game(bob, alice, lamp, phase="completed", initiator_cards=[chair])
-    game(bob, alice, vase, phase="agreed")       # meetup still to come
+    done = game(bob, alice, lamp, phase="completed", initiator_cards=[chair])
+    game(bob, alice, vase, phase="agreed")       # meetup still to come: stays, locked
     mine = {p["post_title"]: p for p in api.get("/dev/posts", as_="alice")[1]}
-    assert (mine["Lamp"]["traded"], mine["Lamp"]["in_trade"]) == (True, True)
-    assert (mine["Vase"]["traded"], mine["Vase"]["in_trade"]) == (False, True)
-    assert (mine["Desk"]["traded"], mine["Desk"]["in_trade"]) == (False, False)
-    # Can't be edited or deleted.
+    assert set(mine) == {"Vase", "Desk"}
+    assert (mine["Vase"]["in_trade"], mine["Desk"]["in_trade"]) == (True, False)
+    page = api.get("/dev/profile_page", as_="alice")[1]
+    assert {p["post_title"] for p in page["posts"]} == {"Vase", "Desk"}
+    # Still can't be edited or deleted (by id).
     assert api.patch(f"/dev/posts/{lamp}", as_="alice", json={"post_title": "x"})[0] == 409
     assert api.delete(f"/dev/posts/{lamp}", as_="alice")[0] == 409
-    # Shows on the profile page too.
-    page = api.get("/dev/profile_page", as_="alice")[1]
-    assert any(p["post_title"] == "Lamp" and p["traded"] for p in page["posts"])
+    # ACCEPTED TRADES still shows it.
+    tab = api.get("/dev/trades/close_tab?history=1", as_="alice")[1]
+    [accepted] = tab["completed"]
+    assert accepted["gameId"] == str(done)
+    assert "Lamp" in {p["name"] for p in accepted["player"]["posts"]}
 
 
 def test_traded_posts_dont_count_toward_the_post_limit(api, user, post, game, db, monkeypatch):

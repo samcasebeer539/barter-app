@@ -93,13 +93,13 @@ def create_post():
 
 def my_posts_for(user):
     """Your posts as GET /dev/posts sends them. in_trade: locked (in an
-    active or completed trade, so not editable). traded: went in a
-    completed trade (stays on your profile, marked as traded)."""
+    active or agreed trade, so not editable). Posts that went in a completed
+    trade aren't listed: they're gone from your profile, and show only in
+    your trade history (ACCEPTED TRADES). An agreed deal's posts stay until
+    it's completed, since it can still fall through before the meetup.
+    traded is always false (kept for app builds that read it)."""
     user_id = user["_id"]
-    posts = list(posts_collection.find({"user_id": user_id}))
-    locked = Game.locked_post_ids_for(user_id)
     completed = Game.completed_post_ids_for(user_id)
-    return [
-        {**serialize_post(p), "in_trade": p["_id"] in locked, "traded": p["_id"] in completed}
-        for p in posts
-    ]
+    posts = list(posts_collection.find({"user_id": user_id, "_id": {"$nin": list(completed)}}))
+    locked = Game.locked_post_ids_for(user_id)
+    return [{**serialize_post(p), "in_trade": p["_id"] in locked, "traded": False} for p in posts]

@@ -203,7 +203,7 @@ test('delete account: asks first; Cancel does nothing', async () => {
 	expect(message).toMatch(/permanently deletes your profile, posts and photos/);
 	expect(buttons.map((b: any) => [b.text, b.style])).toEqual([
 		['Cancel', 'cancel'],
-		['Delete Account', 'destructive'],
+		['Delete', 'destructive'],
 	]);
 	expect(api).not.toHaveBeenCalledWith('/dev/account', expect.anything());
 });
@@ -211,7 +211,7 @@ test('delete account: asks first; Cancel does nothing', async () => {
 test('confirming deletes it on the server, then signs out', async () => {
 	await open();
 	await openDelete();
-	const confirm = alert.mock.calls[0][2].find((b: any) => b.text === 'Delete Account');
+	const confirm = alert.mock.calls[0][2].find((b: any) => b.text === 'Delete');
 	await act(async () => {
 		await confirm.onPress();
 	});
@@ -228,7 +228,7 @@ test("if it can't be deleted, says why and stays signed in", async () => {
 		return {};
 	});
 	await openDelete();
-	const confirm = alert.mock.calls[0][2].find((b: any) => b.text === 'Delete Account');
+	const confirm = alert.mock.calls[0][2].find((b: any) => b.text === 'Delete');
 	await act(async () => {
 		await confirm.onPress();
 	});

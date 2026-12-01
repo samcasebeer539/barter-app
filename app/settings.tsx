@@ -129,7 +129,7 @@ export default function SettingsScreen() {
 			[
 				{ text: 'Cancel', style: 'cancel' },
 				{
-					text: 'Delete Account',
+					text: 'Delete',
 					style: 'destructive',
 					onPress: async () => {
 						setDeleting(true);

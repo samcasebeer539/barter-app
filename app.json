@@ -44,7 +44,7 @@
 					"locationWhenInUsePermission": "Win-Win uses your location to center maps on your area."
 				}
 			],
-            "@react-native-google-signin/google-signin"
+			"@react-native-google-signin/google-signin"
 		],
 		"icon": "./assets/images/icon.png",
 		"extra": {

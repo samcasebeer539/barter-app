@@ -249,7 +249,7 @@ const PostCard: React.FC<PostCardProps> = ({
 											updateDraft('name', v);
 											kbField.requestLift();
 										}}
-										placeholder="Item title"
+										placeholder="Title (required)"
 										maxLength={TEXT_LIMITS.postTitle}
 										returnKeyType="done"
 										placeholderTextColor={colors.ui.cardsecondary}

@@ -388,7 +388,7 @@ const CardLocation: React.FC<CardLocationProps> = ({
 										setNameInput(v);
 										kbField.requestLift();
 									}}
-									placeholder="Name"
+									placeholder="Name (required)"
 									maxLength={TEXT_LIMITS.locationName}
 									placeholderTextColor={colors.ui.cardsecondary}
 									autoFocus

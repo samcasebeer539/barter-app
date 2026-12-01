@@ -20,7 +20,8 @@ appId: digital.samart.winwin
     text: Delete Account
     below:
       text: Delete your account\?
+# Back at the sign-in screen (its email field shows either way).
 - extendedWaitUntil:
     visible:
-      id: sign-in
+      id: email
     timeout: 30000

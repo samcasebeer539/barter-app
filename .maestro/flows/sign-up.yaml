@@ -8,12 +8,13 @@ appId: digital.samart.winwin
       all: allow
 # The test server may be asleep; the first screen waits on nothing, but
 # signing up waits on it.
+# Opens on signing in; the link below the button switches to signing up.
 - extendedWaitUntil:
     visible:
-      id: sign-up
+      id: switch-to-sign-up
     timeout: 30000
 - tapOn:
-    id: sign-up # switches to signing up
+    id: switch-to-sign-up
 - tapOn:
     id: first-name
 - inputText: Ellie

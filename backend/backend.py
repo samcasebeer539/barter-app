@@ -32,6 +32,12 @@ def _firebase_credentials():
     if raw:
         return credentials.Certificate(json.loads(raw))
     path = os.getenv("FIREBASE_CREDENTIALS") or os.path.join(BASE_DIR, "..", "firebase-adminsdk.json")
+    if not os.path.exists(path):
+        raise RuntimeError(
+            "No Firebase key: set FIREBASE_CREDENTIALS_JSON to the key file's contents "
+            "(on Render: the service's Environment settings), or put firebase-adminsdk.json "
+            "at the repo root when running on your computer."
+        )
     return credentials.Certificate(path)
 
 

@@ -1,8 +1,8 @@
 # End-to-end tests
 
 Automated tests that drive the real app in an iPhone Simulator, against a
-test server, using [Maestro](https://maestro.dev). They run in the cloud on
-Expo's servers (EAS Workflows), only when you ask.
+test server, using [Maestro](https://maestro.dev). They run on your Mac,
+when you ask (see Running them).
 
 ## What they cover
 
@@ -69,30 +69,39 @@ On expo.dev, in the project's **Environment variables**, environment
 Then, in the project's settings on expo.dev, connect it to the GitHub
 repository (workflows run from the repo).
 
-## Running them
+## Running them (on your Mac)
 
-From the repo folder:
+Needs Xcode (for the iPhone Simulator), Java 17+ and Maestro
+(`curl -fsSL "https://get.maestro.mobile.dev" | bash`).
 
-```sh
-eas workflow:run .eas/workflows/e2e-tests.yml
-```
-
-It builds the app for the Simulator (about 15 minutes), then runs the
-flows. Results, with a screen recording of each run, are on expo.dev under
-the project's **Workflows**. Each run uses build credits, so it isn't run
-automatically on every push.
-
-To run them on your Mac instead: install Maestro
-(`curl -fsSL "https://get.maestro.mobile.dev" | bash`), build once with
-`eas build --platform ios --profile e2e-test` and install it on a Simulator,
-then:
-
-```sh
-maestro test .maestro/main.yaml -e MAESTRO_E2E_API=https://win-win-e2e.onrender.com -e MAESTRO_E2E_TOKEN=<token>
-```
+1. Build the test app and install it on the Simulator. Only needed when the
+   app's code changes (flows, scripts and server changes don't need it):
+   ```sh
+   eas build --platform ios --profile e2e-test
+   eas build:run --platform ios --latest --profile e2e-test
+   ```
+2. Run the flows:
+   ```sh
+   maestro test .maestro/main.yaml -e MAESTRO_E2E_API=https://win-win-e2e.onrender.com -e MAESTRO_E2E_TOKEN=<token>
+   ```
+   No slash at the end of the address. The first run after a while waits
+   about a minute while the free test server wakes up.
 
 `maestro studio` shows the screen and lets you try steps one at a time,
-which helps when a step needs adjusting.
+which helps when a step needs adjusting. A failed run leaves screenshots
+and logs in `~/.maestro/tests/`.
+
+`.eas/workflows/e2e-tests.yml` runs the same thing on Expo's servers, but
+Expo's Maestro jobs need a paid plan.
+
+Things that tripped the first runs, in case they come back:
+
+- **The app talks to the wrong server**: `EXPO_PUBLIC_API_URL` in the
+  Development environment on expo.dev must be the test server, then rebuild.
+- **iOS's "Save Password?" prompt**: the sign-up flow taps Not Now. Or turn
+  off AutoFill Passwords in the Simulator's Settings.
+- **The keyboard covering a button**: flows close it (Return, or tapping a
+  heading) before tapping what's under it.
 
 ## When something changes
 

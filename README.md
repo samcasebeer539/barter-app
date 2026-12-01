@@ -90,3 +90,17 @@ eas build --platform ios
 eas build --platform android
 ```
 
+
+## Code style
+
+The app's code is indented with tabs and formatted by Prettier (settings in
+`.prettierrc`; `.editorconfig` tells editors the same). The server's Python
+keeps 4 spaces and is checked by Ruff.
+
+- **Before each commit** a hook formats the files you're committing
+  (`.husky/pre-commit`, set up by `npm install`), so they always pass the
+  formatting check on GitHub.
+- `npm run format` formats everything; `npm run format:check`, `npm run lint`
+  and `npx tsc --noEmit` run the same checks as GitHub (the App tests
+  workflow).
+- To commit without the hook (rarely needed): `git commit --no-verify`.

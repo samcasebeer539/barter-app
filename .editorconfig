@@ -1,0 +1,18 @@
+# Editors that read this (VS Code with the EditorConfig extension, and most
+# others) use the same indentation as Prettier: tabs. Python keeps 4 spaces,
+# as Python style expects (Ruff checks the server code).
+root = true
+
+[*]
+indent_style = tab
+end_of_line = lf
+insert_final_newline = true
+charset = utf-8
+
+[*.py]
+indent_style = space
+indent_size = 4
+
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2

@@ -1,0 +1,3 @@
+# Before each commit: Prettier formats the files being committed
+# (lint-staged, configured in package.json), so they pass the CI check.
+npx lint-staged

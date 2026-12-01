@@ -144,6 +144,10 @@ PUBLIC_PATHS = {"/health"}
 def require_firebase_token():
     if request.method == "OPTIONS" or request.path in PUBLIC_PATHS:
         return None
+    # The end-to-end tests' own routes (test server only) check E2E_TOKEN
+    # themselves; they have no app sign-in (routes/e2e/route.py).
+    if request.path.startswith("/e2e/") and e2e_enabled():
+        return None
     header = request.headers.get("Authorization", "")
     if not header.startswith("Bearer "):
         return jsonify({"error": "Missing token"}), 401

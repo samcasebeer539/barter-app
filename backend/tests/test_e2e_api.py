@@ -75,3 +75,21 @@ def test_cleanup_removes_a_leftover_test_account_but_never_a_real_one(e2e, api, 
     _, partner = e2e("/e2e/partner")
     assert e2e("/e2e/cleanup", {"partnerId": partner["partnerId"], "testerEmail": "sam@example.com"})[1]["removedTester"] is False
     assert db.user_data_collection.find_one({"_id": real["_id"]}) is not None
+
+
+def test_the_real_servers_sign_in_check_lets_test_routes_through_only_on_a_test_server(monkeypatch):
+    # The app checks every request for a Firebase sign-in first; the test
+    # routes have none (they use E2E_TOKEN), so on a test server they must
+    # get past it, and everywhere else they mustn't.
+    with init.app.test_request_context("/e2e/partner", method="POST"):
+        monkeypatch.setenv("E2E_TOKEN", "secret")
+        monkeypatch.setenv("MONGO_DB_NAME", "e2e")
+        assert init.require_firebase_token() is None
+        monkeypatch.setenv("MONGO_DB_NAME", "prod")
+        assert init.require_firebase_token()[1] == 401
+        monkeypatch.delenv("E2E_TOKEN")
+        monkeypatch.setenv("MONGO_DB_NAME", "e2e")
+        assert init.require_firebase_token()[1] == 401
+    with init.app.test_request_context("/dev/feed"):
+        monkeypatch.setenv("E2E_TOKEN", "secret")
+        assert init.require_firebase_token()[1] == 401  # everything else still needs a sign-in

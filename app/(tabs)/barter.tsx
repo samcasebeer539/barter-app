@@ -361,8 +361,18 @@ export default function BarterScreen() {
 			{/* Same row + pill bar as the decks' headers. */}
 			<View style={[deckStyles.itemCountRow, styles.historyBarRow]}>
 				<TouchableOpacity style={styles.historyBar} onPress={onToggle} disabled={count === 0} activeOpacity={0.8}>
-					<Text style={[deckStyles.actionButtonText, { marginRight: 'auto', color }]}>{label}</Text>
-					<Text style={deckStyles.countText}>{String(count).padStart(2, '0')}</Text>
+					{/* Label and count in the bar's color when there's something in it, grey at zero. */}
+					<Text
+						style={[
+							deckStyles.actionButtonText,
+							{ marginRight: 'auto', color: count > 0 ? color : colors.ui.secondarydisabled },
+						]}
+					>
+						{label}
+					</Text>
+					<Text style={[deckStyles.countText, { color: count > 0 ? color : colors.ui.secondarydisabled }]}>
+						{String(count).padStart(2, '0')}
+					</Text>
 					<FontAwesome6
 						name={isOpen ? 'angle-up' : 'angle-down'}
 						size={26}
@@ -546,7 +556,8 @@ const styles = StyleSheet.create({
 	// Same height and bottom margin as the arrow bars under the decks, so
 	// every gap in the tab is DECK_GAP + 6.
 	historyBarRow: { marginBottom: 6 },
-	historyBar: { ...makeCountBar('pill1', 'flex-end'), height: 44 },
+	// gap: the count sits close to the chevron, as icons and counts do on the other deck bars.
+	historyBar: { ...makeCountBar('pill1', 'flex-end'), height: 44, gap: 4 },
 	emptyBar: { justifyContent: 'center' },
 	emptyBarText: { color: colors.ui.secondarydisabled, textAlign: 'center' },
 });

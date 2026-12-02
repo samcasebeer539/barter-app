@@ -245,7 +245,7 @@ export default function FeedScreen() {
 					accessibilityLabel={item.title ? `Open ${item.title}` : 'Open post'}
 					onPress={() => {
 						setLoadingPostId(item.id);
-						getFeedProfile(item.id)
+						getFeedProfile(item.id, { hideInPlay: true })
 							.then(profile => {
 								setPrefetchedProfile(profile);
 								setSelectedPostId(item.id);
@@ -272,7 +272,7 @@ export default function FeedScreen() {
 				<TouchableOpacity
 					onPress={() => {
 						setLoadingPostId(item.id);
-						getFeedProfile(item.id)
+						getFeedProfile(item.id, { hideInPlay: true })
 							.then(profile => {
 								setPrefetchedProfile(profile);
 								setSelectedPostId(item.id);
@@ -449,6 +449,9 @@ const styles = StyleSheet.create({
 	scrollContent: {
 		paddingLeft: 12,
 		paddingRight: 12,
+		// The tab bar floats over the bottom of the screen (72 tall), so leave
+		// room for it plus a gap, or the last row of posts hides behind it.
+		paddingBottom: 72 + 16,
 	},
 	columnsContainer: {
 		flexDirection: 'row',

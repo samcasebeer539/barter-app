@@ -117,6 +117,21 @@ export default function OfferDeck({
 		[posts],
 	);
 	const itemCount = itemsWithPost.length;
+	// The header's count: questions asked for MY QUERIES (a card holds every
+	// question to one person, so it can stand for several), cards otherwise
+	// (one offer or decline each).
+	const headerCount = useMemo(
+		() =>
+			isQueryDeck
+				? itemsWithPost.reduce(
+						(n, item) => n + Math.max(1, (item.messages ?? []).filter(m => m.senderId === item.actorId).length),
+						0,
+					)
+				: itemCount,
+		[isQueryDeck, itemsWithPost, itemCount],
+	);
+	// Label and count in the deck's color when there's something in it, grey at zero.
+	const headerColor = headerCount > 0 ? label.color : colors.ui.secondarydisabled;
 
 	useEffect(() => {
 		setTopPostIndex(prev => {
@@ -250,10 +265,11 @@ export default function OfferDeck({
 			<View style={deckStyles.column}>
 				<View style={deckStyles.itemCountRow}>
 					<View style={styles.statusBar}>
-						<Text style={[deckStyles.actionButtonText, { marginRight: 'auto', color: label.color }]}>{label.text}</Text>
+						<Text style={[deckStyles.actionButtonText, { marginRight: 'auto', color: headerColor }]}>{label.text}</Text>
 						<View style={deckStyles.cardLineup}>
-							<Text style={deckStyles.countText}>{pad2(itemCount)}</Text>
-							<FontAwesome6 name="arrows-rotate" size={24} color={colors.ui.secondarydisabled} />
+							<Text testID="deck-count" style={[deckStyles.countText, { color: headerColor }]}>
+								{pad2(headerCount)}
+							</Text>
 						</View>
 					</View>
 				</View>

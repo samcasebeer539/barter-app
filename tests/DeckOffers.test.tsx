@@ -239,3 +239,35 @@ test("MY OFFERS: RESCIND's timer is the offer on top's", async () => {
 	await swipeTo(null);
 	expect(wheel().rescindDeadline).toBeNull();
 });
+
+describe('header count', () => {
+	const { colors } = require('@/styles/globalStyles');
+	const asked = (...texts: string[]) => texts.map(message => ({ message, senderId: 'alice', createdAt: '' }));
+
+	test('MY QUERIES counts questions asked, not cards (answers left out)', async () => {
+		const posts = [
+			card({
+				type: 'query',
+				messages: [...asked('Dimmable?', 'Bulb?'), { message: 'Yes', senderId: 'bob', createdAt: '' }],
+			}),
+			card({ gameId: 'g2', type: 'query', post: chair, messages: asked('Scratches?') }),
+		];
+		await render(<DeckOffers posts={posts as any} deckType="queries" />);
+		expect(screen.getByTestId('deck-count')).toHaveTextContent('03');
+		expect(screen.getByTestId('deck-count')).toHaveStyle({ color: colors.actions.query });
+		expect(screen.getByText('MY QUERIES')).toHaveStyle({ color: colors.actions.query });
+	});
+
+	test('MY OFFERS counts cards, one per offer', async () => {
+		await render(<DeckOffers posts={[card(), card({ gameId: 'g2', post: chair })] as any} deckType="offers" />);
+		expect(screen.getByTestId('deck-count')).toHaveTextContent('02');
+		expect(screen.getByText('MY OFFERS')).toHaveStyle({ color: colors.actions.offer });
+	});
+
+	test('an empty deck greys out its label and count', async () => {
+		await render(<DeckOffers posts={[]} deckType="declined" />);
+		expect(screen.getByTestId('deck-count')).toHaveTextContent('00');
+		expect(screen.getByTestId('deck-count')).toHaveStyle({ color: colors.ui.secondarydisabled });
+		expect(screen.getByText('DECLINED OFFERS')).toHaveStyle({ color: colors.ui.secondarydisabled });
+	});
+});

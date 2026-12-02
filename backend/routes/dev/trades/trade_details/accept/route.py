@@ -61,10 +61,10 @@ def accept_trade():
 
     try:
         advanced = game.accept(user["_id"])
-    except NotYourTurnError as e:
-        return jsonify({"error": str(e)}), 403
-    except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+    except NotYourTurnError:
+        return jsonify({"error": "Not your turn"}), 403
+    except ValueError:
+        return jsonify({"error": "Value error"}), 400
 
     # Deal is final: its posts are spoken for. They're claimed before the
     # deal is saved, so if another deal with one of the same posts agreed a

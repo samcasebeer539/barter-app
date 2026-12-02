@@ -47,10 +47,10 @@ def add_post():
 
     try:
         game.apply_transition("add", next_turn_user_id=partner_id, actor_id=user["_id"])
-    except NotYourTurnError as e:
-        return jsonify({"error": str(e)}), 403
-    except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+    except NotYourTurnError:
+        return jsonify({"error": "Not your turn"}), 403
+    except ValueError:
+        return jsonify({"error": "Value error"}), 400
 
     game.add_card(game.role_of(partner_id), post_id)
     move_id = game.save_move({

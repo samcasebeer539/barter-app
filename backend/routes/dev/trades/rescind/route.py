@@ -45,8 +45,8 @@ def rescind_offer():
 
         try:
             game.rescind_offer(offer)
-        except ValueError as e:
-            return jsonify({"error": str(e)}), 400
+        except ValueError:
+            return jsonify({"error": "Value error"}), 400
 
         return jsonify({"success": True, "gameId": str(game._id)}), 200
     except pass_through_errors():

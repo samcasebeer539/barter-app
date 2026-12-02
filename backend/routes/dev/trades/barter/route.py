@@ -55,8 +55,8 @@ def send_barter():
 
     try:
         game.apply_transition("barter", next_turn_user_id=game.initiator_user_id)
-    except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+    except ValueError:
+        return jsonify({"error": "Value error"}), 400
 
     for pid in selected_post_ids:
         game.add_card("initiator", pid)

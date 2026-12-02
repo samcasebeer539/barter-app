@@ -39,10 +39,10 @@ def stall_trade():
             next_turn_user_id=game.other_user(user["_id"]),
             actor_id=user["_id"],
         )
-    except NotYourTurnError as e:
-        return jsonify({"error": str(e)}), 403
-    except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+    except NotYourTurnError:
+        return jsonify({"error": "Not your turn"}), 403
+    except ValueError:
+        return jsonify({"error": "Value error"}), 400
 
     game.save_move({
         "game_id": game._id,

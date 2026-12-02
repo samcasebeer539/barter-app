@@ -58,7 +58,7 @@ export default function OffersTradesDealsBar({
 		counts && (
 			<Text
 				testID={`tab-count-${tab}`}
-				style={[styles.buttonText, { color: active === tab ? '#fff' : colors.ui.secondarydisabled }]}
+				style={[styles.buttonText, { color: counts[tab] > 0 ? '#fff' : colors.ui.secondarydisabled }]}
 			>
 				{pad2(counts[tab])}
 			</Text>

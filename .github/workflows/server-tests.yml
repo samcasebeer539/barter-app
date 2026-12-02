@@ -17,9 +17,13 @@ on:
       - 'backend/**'
       - '.github/workflows/server-tests.yml'
   workflow_dispatch:
+permissions: 
+    contents: read
 
 jobs:
   lint:
+    permissions: 
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     defaults:
@@ -36,6 +40,8 @@ jobs:
         run: ruff check .
 
   fake-mongo:
+    permissions: 
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -58,6 +64,8 @@ jobs:
   real-mongo:
     # A one-member replica set (not a plain mongod), like Atlas, so moves
     # really run in transactions here (see backend/txn.py).
+    permissions: 
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

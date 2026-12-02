@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 import mongomock
 import pytest
 from bson import ObjectId
-from pymong.uri_parser import parse_uri
+from pymongo.uri_parser import parse_uri
 
 # Photo URLs must come from this bucket (helpers.storage_path).
 os.environ["FIREBASE_STORAGE_BUCKET"] = "test-bucket"

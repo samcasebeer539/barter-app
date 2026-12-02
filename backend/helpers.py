@@ -169,6 +169,7 @@ def text_too_long(fields):
     its limit, isn't text at all, or contains objectionable language
     (content_filter.py), else None. Every route that takes text people
     write checks it through here."""
+    _HIDDEN_CHARS = re.compile("[\u200b\u2060\ufeff\u202a-\u202e\u2066-\u2069\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
     for key, value in fields.items():
         if value is None:
             continue
@@ -177,6 +178,8 @@ def text_too_long(fields):
             return jsonify({"error": f"{label} must be text"}), 400
         if len(value) > TEXT_LIMITS[key]:
             return jsonify({"error": f"{label} is too long (max {TEXT_LIMITS[key]} characters)"}), 400
+        if _HIDDEN_CHARS.search(value):
+            return jsonify({"error": f"{label} contains characters that aren't allowed"}), 400
         if key not in _NOT_FILTERED and is_objectionable(value):
             return jsonify({"error": f"{label} {OBJECTIONABLE_MESSAGE}"}), 400
     return None

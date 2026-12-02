@@ -53,7 +53,7 @@ _PHRASE_FORMS = [" ".join(_squash(w.translate(_LOOKALIKES)) for w in p.split()) 
 def _words(text):
     # Accents off (fück -> fuck), lower case, look-alikes swapped.
     plain = unicodedata.normalize("NFKD", text)
-    plain = "".join(c for c in plain if not unicodedata.combining(c)).lower()
+    plain = "".join(c for c in plain if not unicodedata.combining(c) and unicodedata.category(c) not in ("Mn", "Me", "Cf")).lower()
     plain = plain.translate(_LOOKALIKES)
     # Letters split by symbols or spaces one at a time (f*ck, f.u.c.k, f u c k):
     # join single letters and drop symbols inside words.

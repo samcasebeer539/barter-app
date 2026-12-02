@@ -109,15 +109,28 @@ def refuse_oversized_requests():
     return None
 
 
-def _has_operator(value, depth=0):
-    """Whether a JSON body holds a key starting with "$" (a MongoDB operator
-    like {"$ne": null}), at any depth."""
-    if depth > 32:
-        return True  # nothing the app sends is this deep
-    if isinstance(value, dict):
-        return any(str(k).startswith("$") or _has_operator(v, depth + 1) for k, v in value.items())
-    if isinstance(value, list):
-        return any(_has_operator(v, depth + 1) for v in value)
+def _has_operator(value, max_nodes: int = 10_000) -> bool:
+    """True if any object in a JSON body, at any depth, has a key that starts
+    with '$' or contains '.'.
+
+    Those are MongoDB operators ({"$ne": ...}) and field paths ("a.b"), and no
+    legitimate request from this app has them. Also True for a body with an
+    absurd number of values. Written with a loop instead of recursion so a
+    deeply nested body can't overflow the stack.
+    """
+    stack, seen = [value], 0
+    while stack:
+        item = stack.pop()
+        seen += 1
+        if seen > max_nodes:
+            return True
+        if isinstance(item, dict):
+            for key, child in item.items():
+                if isinstance(key, str) and (key.startswith("$") or "." in key):
+                    return True
+                stack.append(child)
+        elif isinstance(item, list):
+            stack.extend(item)
     return False
 
 

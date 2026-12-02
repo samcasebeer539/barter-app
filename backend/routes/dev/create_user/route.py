@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from pymongo.errors import DuplicateKeyError
 from flask import jsonify, request, Blueprint
 from backend import user_data_collection
-from helpers import server_error, current_user, current_token, text_too_long, pass_through_errors, TERMS_VERSION, text_arg
+from helpers import server_error, current_user, current_token, text_too_long, pass_through_errors, TERMS_VERSION, text_arg, bad_request
 from rate_limits import limiter, SIGN_UP, by_ip
 
 create_user_bp = Blueprint('create_user', __name__)
@@ -18,9 +18,11 @@ def create_user():
         uid = decoded_token['uid']
         email = decoded_token['email']
 
-        data = request.json or {}
-        first_name = text_arg(data, "firstName").strip()
-        last_name = text_arg(data, "lastName").strip()
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            bad_request("Expected a JSON object")
+        first_name = " ".join(text_arg(data, "firstName").split())
+        last_name = " ".join(text_arg(data, "lastName").split())
 
         if not first_name or not last_name:
             return jsonify({"error": "Missing name fields"}), 400

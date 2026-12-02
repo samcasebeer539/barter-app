@@ -59,7 +59,7 @@ def send_offer():
             game.add_card("receiver", target_post_id)
             try:
                 game.apply_transition("offer", next_turn_user_id=target_post["user_id"])
-            except ValueError as e:
+            except ValueError:
                 return jsonify({"Error with applying transition to game"}), 400
 
         trade = {

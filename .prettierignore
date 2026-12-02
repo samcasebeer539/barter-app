@@ -10,3 +10,4 @@ dist/
 ios/
 android/
 package-lock.json
+*.yml

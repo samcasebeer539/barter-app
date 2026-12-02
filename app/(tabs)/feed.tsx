@@ -245,7 +245,7 @@ export default function FeedScreen() {
 					accessibilityLabel={item.title ? `Open ${item.title}` : 'Open post'}
 					onPress={() => {
 						setLoadingPostId(item.id);
-						getFeedProfile(item.id)
+						getFeedProfile(item.id, { hideInPlay: true })
 							.then(profile => {
 								setPrefetchedProfile(profile);
 								setSelectedPostId(item.id);
@@ -272,7 +272,7 @@ export default function FeedScreen() {
 				<TouchableOpacity
 					onPress={() => {
 						setLoadingPostId(item.id);
-						getFeedProfile(item.id)
+						getFeedProfile(item.id, { hideInPlay: true })
 							.then(profile => {
 								setPrefetchedProfile(profile);
 								setSelectedPostId(item.id);

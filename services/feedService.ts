@@ -44,8 +44,10 @@ export async function getFeedPage({
 
 // ─── Profile for a tapped post ───────────────────────────────────────────────
 
-export async function getFeedProfile(postId: string): Promise<FeedProfile> {
-	const data = await apiJson(`/dev/feed/${postId}`);
+// hideInPlay: leave out the owner's posts in a trade you're in, as the feed
+// does (the feed deck). The ADD deck in a trade shows them all.
+export async function getFeedProfile(postId: string, { hideInPlay = false } = {}): Promise<FeedProfile> {
+	const data = await apiJson(`/dev/feed/${postId}${hideInPlay ? '?hide_in_play=1' : ''}`);
 	return { ...toFeedProfile(data), tappedPostId: data.tapped_post_id };
 }
 

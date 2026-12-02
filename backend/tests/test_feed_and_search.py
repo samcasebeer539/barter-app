@@ -123,6 +123,20 @@ def test_posts_in_your_active_trades_are_hidden(api, user, post, game, phase):
     assert sorted(titles(api.get("/dev/feed", as_="cara")[1])) == ["Chair", "Lamp", "Mine", "Rug"]
 
 
+def test_feed_deck_hides_posts_in_your_trades_but_add_deck_doesnt(api, user, post, game):
+    alice, bob = user("alice"), user("bob")
+    lamp, rug = post(bob, "Lamp"), post(bob, "Rug")
+    post(bob, "Chair")
+    game(alice, bob, lamp, phase="offer_pending", initiator_cards=[post(alice, "Mine")], receiver_cards=[lamp])
+    # The feed deck (tapping Bob's rug in the feed) leaves the lamp out...
+    status, deck = api.get(f"/dev/feed/{rug}?hide_in_play=1", as_="alice")
+    assert status == 200 and sorted(titles(deck["posts"])) == ["Chair", "Rug"]
+    # ...the trade's ADD deck shows everything.
+    assert sorted(titles(api.get(f"/dev/feed/{rug}", as_="alice")[1]["posts"])) == ["Chair", "Lamp", "Rug"]
+    # The tapped post itself always shows.
+    assert "Lamp" in titles(api.get(f"/dev/feed/{lamp}?hide_in_play=1", as_="alice")[1]["posts"])
+
+
 @pytest.mark.parametrize("phase", ["open", "declined", "completed"])
 def test_questions_and_finished_trades_dont_hide_posts(api, user, post, game, phase):
     alice, bob = user("alice"), user("bob")

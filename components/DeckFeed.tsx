@@ -162,7 +162,7 @@ export default function FeedDeck({
 		} else {
 			setIsLoading(true);
 			setProfile(null);
-			getFeedProfile(postId)
+			getFeedProfile(postId, { hideInPlay: !addGameId })
 				.then(applyProfile)
 				.catch(err => console.error('FeedDeck profile load error:', err))
 				.finally(() => setIsLoading(false));

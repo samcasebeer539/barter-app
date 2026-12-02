@@ -288,7 +288,7 @@ const UserCard: React.FC<UserCardProps> = ({
 									{isUploadingPhoto ? (
 										<ActivityIndicator color="#fff" size="small" />
 									) : (
-										<FontAwesome6 name="camera" size={24} color="#fff" />
+										<FontAwesome6 name="circle-plus" size={24} color="#fff" />
 									)}
 								</View>
 							)}
@@ -599,13 +599,14 @@ const styles = StyleSheet.create({
 		width: '100%',
 		height: '100%',
 	},
+	// Just the icon (24, like the card's other icons), on a dark circle of
+	// its own size so it shows on any photo.
 	photoEditOverlay: {
 		position: 'absolute',
 		bottom: 8,
 		right: 8,
 		backgroundColor: 'rgba(0,0,0,0.45)',
-		borderRadius: 20,
-		padding: 6,
+		borderRadius: 12,
 	},
 	infoSection: {
 		flex: 1,

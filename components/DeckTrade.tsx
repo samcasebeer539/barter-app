@@ -285,6 +285,9 @@ export default function TradeDeck({
 		setShowingPlayer(toPlayer);
 	};
 	const handleSwitchDecks = () => slideToDeck(!showingPlayer);
+	// The bar of the deck being shown lights up, every icon and its count.
+	const partnerBarColor = !showingPlayer ? colors.actions.trade : colors.ui.secondarydisabled;
+	const playerBarColor = showingPlayer ? colors.actions.trade : colors.ui.secondarydisabled;
 	// Tapping a deck's bar while the trade is collapsed opens it on that
 	// deck; while it's open, either bar switches decks as before.
 	const handleBarPress = (toPlayer: boolean) => {
@@ -579,30 +582,20 @@ export default function TradeDeck({
               time and location cards when the deck has them, then the posts. */}
 					<TouchableOpacity testID="partner-bar" style={styles.partnerBar} onPress={() => handleBarPress(false)}>
 						<View style={deckStyles.cardLineup}>
-							<FontAwesome6 name="circle-user" size={24} color={colors.ui.secondarydisabled} />
-							{partnerShowsDateTime && <FontAwesome6 name="clock" size={24} color={colors.ui.secondarydisabled} />}
-							{partnerShowsLocation && <FontAwesome6 name="circle-dot" size={24} color={colors.ui.secondarydisabled} />}
-							<Text style={[deckStyles.countText, !showingPlayer && styles.activeText]}>
-								{pad2(partnerPosts.length)}
-							</Text>
-							<FontAwesome6
-								name="arrows-rotate"
-								size={24}
-								color={!showingPlayer ? colors.actions.trade : colors.ui.secondarydisabled}
-							/>
+							<FontAwesome6 name="circle-user" size={24} color={partnerBarColor} />
+							{partnerShowsDateTime && <FontAwesome6 name="clock" size={24} color={partnerBarColor} />}
+							{partnerShowsLocation && <FontAwesome6 name="circle-dot" size={24} color={partnerBarColor} />}
+							<Text style={[deckStyles.countText, { color: partnerBarColor }]}>{pad2(partnerPosts.length)}</Text>
+							<FontAwesome6 name="arrows-rotate" size={24} color={partnerBarColor} />
 						</View>
 					</TouchableOpacity>
 					<TouchableOpacity testID="player-bar" style={styles.playerBar} onPress={() => handleBarPress(true)}>
 						<View style={deckStyles.cardLineup}>
-							<FontAwesome6 name="circle-user" size={24} color={colors.ui.secondarydisabled} />
-							{playerShowsDateTime && <FontAwesome6 name="clock" size={24} color={colors.ui.secondarydisabled} />}
-							{playerShowsLocation && <FontAwesome6 name="circle-dot" size={24} color={colors.ui.secondarydisabled} />}
-							<Text style={[deckStyles.countText, showingPlayer && styles.activeText]}>{pad2(playerPosts.length)}</Text>
-							<FontAwesome6
-								name="arrows-rotate"
-								size={24}
-								color={showingPlayer ? colors.actions.trade : colors.ui.secondarydisabled}
-							/>
+							<FontAwesome6 name="circle-user" size={24} color={playerBarColor} />
+							{playerShowsDateTime && <FontAwesome6 name="clock" size={24} color={playerBarColor} />}
+							{playerShowsLocation && <FontAwesome6 name="circle-dot" size={24} color={playerBarColor} />}
+							<Text style={[deckStyles.countText, { color: playerBarColor }]}>{pad2(playerPosts.length)}</Text>
+							<FontAwesome6 name="arrows-rotate" size={24} color={playerBarColor} />
 						</View>
 					</TouchableOpacity>
 				</View>
@@ -820,9 +813,6 @@ const styles = StyleSheet.create({
 		...makeCountBar('rightCap', 'flex-end'),
 		flex: 0,
 		width: (DECK_BAR_WIDTH - 4) / 2,
-	},
-	activeText: {
-		color: colors.actions.trade,
 	},
 
 	deckClipWindow: {

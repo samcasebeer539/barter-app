@@ -60,7 +60,7 @@ def send_offer():
             try:
                 game.apply_transition("offer", next_turn_user_id=target_post["user_id"])
             except ValueError as e:
-                return jsonify({"error": str(e)}), 400
+                return jsonify({"Error with applying transition to game"}), 400
 
         trade = {
             "game_id": game._id,

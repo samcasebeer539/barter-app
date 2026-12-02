@@ -1,3 +1,6 @@
+import pytest
+from bson import ObjectId
+from helpers import TERMS_VERSION
 """MongoDB operator injection: a JSON value like {"$ne": null} or
 {"$gt": ""} sent where the server expects text, an id, a number or a
 yes/no. If one reached a query or an update as is, it could match or
@@ -6,8 +9,7 @@ them (4xx), never act on them (2xx) or crash (5xx).
 
 (There's no SQL: the server uses MongoDB. Search reads plain text from
 the address and escapes it, see test_feed_and_search.)"""
-import pytest
-from bson import ObjectId
+
 
 OPERATORS = [{"$ne": None}, {"$gt": ""}, {"$regex": ".*"}, {"$where": "1"}, ["$ne", 1], {"$in": [1]}]
 
@@ -126,13 +128,6 @@ def test_wrong_types_get_a_clear_message(api, user, post):
     status, body = api.post("/dev/create_user", as_="newbie", json={"firstName": 42, "lastName": "X", "acceptedTermsVersion": 2})
     assert (status, body) == (400, {"error": "firstName must be text"})
 
-"""create_user input checks that go beyond the basics: the body must be a JSON
-object, names can't hide characters, and ordinary names are kept as typed."""
-import pytest
-
-from helpers import TERMS_VERSION
-
-
 def sign_up(api, **fields):
     body = {"firstName": "Ana", "lastName": "Ruiz", "acceptedTermsVersion": TERMS_VERSION, **fields}
     return api.post("/dev/create_user", as_="newbie", json=body)
@@ -187,3 +182,4 @@ def test_extra_fields_in_the_body_are_never_stored(api, db):
     doc = db.user_data_collection.find_one({"firebase_uid": "newbie"})
     assert doc.get("is_admin") is None and doc.get("rating") is None
     assert doc["firebase_uid"] == "newbie"
+    

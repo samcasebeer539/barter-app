@@ -59,3 +59,4 @@ def test_extra_fields_in_the_body_are_never_stored(api, db):
     doc = db.user_data_collection.find_one({"firebase_uid": "newbie"})
     assert doc.get("is_admin") is None and doc.get("rating") is None
     assert doc["firebase_uid"] == "newbie"
+

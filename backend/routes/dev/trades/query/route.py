@@ -172,9 +172,9 @@ def _query_in_game(user, data):
             actor_id=user["_id"],
         )
     except NotYourTurnError:
-        return jsonify({"error: It is not your turn"}), 403
+        return jsonify({"error": "It is not your turn"}), 403
     except ValueError:
-        return jsonify({"error: Invalid Value"}), 400
+        return jsonify({"error": "Invalid Value"}), 400
 
     now = datetime.now(timezone.utc)
     move_id = game.save_move({
@@ -203,7 +203,7 @@ def _query_before_barter(user, game, message, target_post_id):
     try:
         game.next_phase("query")
     except ValueError:
-        return jsonify({"error: value error"}), 400
+        return jsonify({"error": "value error"}), 400
     if not target_post_id:
         return jsonify({"error": "Pick one of their posts to ask about"}), 400
     target_post_id = object_id(target_post_id, "targetPostId")

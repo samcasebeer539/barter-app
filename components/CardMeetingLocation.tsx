@@ -284,9 +284,7 @@ const CardLocation: React.FC<CardLocationProps> = ({
 
 				<View style={styles.footer} onLayout={e => setFooterHeight(e.nativeEvent.layout.height)}>
 					<View style={styles.titleRow}>
-						<Text style={styles.footerTitle}>
-							{showProposal ? 'Meetup Location' : isUser ? 'Your Safe Exchange Locations' : 'Safe Exchange Locations'}
-						</Text>
+						<Text style={styles.footerTitle}>{showProposal ? 'Meetup Location' : 'Safe Exchange Locations'}</Text>
 						<FontAwesome6 name="circle-dot" size={24} color={colors.ui.cardsecondary} />
 					</View>
 

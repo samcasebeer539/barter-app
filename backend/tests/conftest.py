@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 import mongomock
 import pytest
 from bson import ObjectId
+from pymong.uri_parser import parse_uri
 
 # Photo URLs must come from this bucket (helpers.storage_path).
 os.environ["FIREBASE_STORAGE_BUCKET"] = "test-bucket"
@@ -90,14 +91,17 @@ def _install_fake_firebase():
 # dropped first, so never point this at the real Atlas database.
 
 TEST_DB_NAME = "wwtest"
-
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 def _test_db():
     uri = os.environ.get("TEST_MONGO_URI")
     if not uri:
         return mongomock.MongoClient()[TEST_DB_NAME]
-    if "mongodb.net" in uri:
-        raise RuntimeError("TEST_MONGO_URI points at Atlas; use a throwaway local MongoDB")
+    if uri.startswith("mongodb+srv:"):
+        raise RuntimeError("TEST_MONGO_URI must be a local MongoDB, e.g. mongodb://localhost:27017")
+    hosts = {host.lower() for host, _port in parse_uri(uri)["nodelist"]}
+    if not hosts <= _LOCAL_HOSTS:
+        raise RuntimeError(f"TEST_MONGO_URI must be a local MongoDB, not {sorted(hosts - _LOCAL_HOSTS)}")
     from pymongo import MongoClient
     client = MongoClient(uri, serverSelectionTimeoutMS=5000)
     client.drop_database(TEST_DB_NAME)

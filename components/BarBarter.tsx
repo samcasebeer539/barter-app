@@ -8,8 +8,6 @@ export interface TabCounts {
 	close: number;
 }
 
-// Each tab's count, in its own color once there's something in it.
-const COUNT_COLORS = { open: colors.actions.offer, barter: colors.actions.trade, close: colors.actions.accept };
 // BARTER's fixed width, and the bar's side padding and gap between buttons.
 const MIDDLE_WIDTH = 126;
 const BAR_PADDING = 12;
@@ -60,7 +58,7 @@ export default function OffersTradesDealsBar({
 		counts && (
 			<Text
 				testID={`tab-count-${tab}`}
-				style={[styles.buttonText, { color: counts[tab] > 0 ? COUNT_COLORS[tab] : colors.ui.secondarydisabled }]}
+				style={[styles.buttonText, { color: active === tab ? '#fff' : colors.ui.secondarydisabled }]}
 			>
 				{pad2(counts[tab])}
 			</Text>

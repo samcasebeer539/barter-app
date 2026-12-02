@@ -556,7 +556,8 @@ const styles = StyleSheet.create({
 	// Same height and bottom margin as the arrow bars under the decks, so
 	// every gap in the tab is DECK_GAP + 6.
 	historyBarRow: { marginBottom: 6 },
-	historyBar: { ...makeCountBar('pill1', 'flex-end'), height: 44 },
+	// gap: the count and chevron as far apart as the bar's side padding.
+	historyBar: { ...makeCountBar('pill1', 'flex-end'), height: 44, gap: 16 },
 	emptyBar: { justifyContent: 'center' },
 	emptyBarText: { color: colors.ui.secondarydisabled, textAlign: 'center' },
 });

@@ -805,8 +805,8 @@ const styles = StyleSheet.create({
 	},
 	offerButton: {
 		flex: 1,
-		paddingLeft: 12,
-		paddingRight: 12,
+		// The same side padding as every other deck bar.
+		paddingHorizontal: 16,
 		height: 36,
 		...barRadius.rightCap,
 		flexDirection: 'row',
@@ -817,8 +817,8 @@ const styles = StyleSheet.create({
 	},
 	queryButton: {
 		flex: 1,
-		paddingLeft: 12,
-		paddingRight: 12,
+		// The same side padding as every other deck bar.
+		paddingHorizontal: 16,
 		height: 36,
 		...barRadius.leftCap,
 		flexDirection: 'row',

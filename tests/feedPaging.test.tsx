@@ -94,12 +94,15 @@ test('near the bottom it adds the next page, once, until there are no more', asy
 	expect(api).toHaveBeenCalledTimes(2);
 });
 
-test('the bottom says you are all caught up, only once every page is shown', async () => {
+test('once every post is shown, trying to scroll past the end fades in "You\'re all caught up"', async () => {
 	api.mockResolvedValueOnce(serverPage(0, 24, 24)).mockResolvedValueOnce(serverPage(24, 10, null));
 	await render(<FeedScreen />);
 	await flush();
 	expect(screen.queryByTestId('feed-end')).toBeNull(); // more to come
 	await scrollToBottom();
+	expect(screen.getByTestId('feed-end')).toHaveStyle({ opacity: 0 }); // there, but hidden
+	await fireEvent(screen.getByTestId('feed-scroll'), 'scrollBeginDrag'); // at the bottom, pulling again
+	expect(screen.getByTestId('feed-end')).toHaveStyle({ opacity: 1 });
 	expect(screen.getByText("You're all caught up")).toBeTruthy();
 });
 

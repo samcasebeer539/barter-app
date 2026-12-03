@@ -135,8 +135,14 @@ export default function FeedScreen() {
 	const nextOffset = useRef<number | null>(null);
 	const loadingMore = useRef(false);
 	const [isLoadingMore, setIsLoadingMore] = useState(false);
-	// Every page is shown: the bottom of the feed says so.
+	// Every page is shown. Scrolling on past the last post (or pulling up
+	// again once you're at the bottom) shows a line saying so.
 	const [reachedEnd, setReachedEnd] = useState(false);
+	const [endMessageShown, setEndMessageShown] = useState(false);
+	const atBottom = useRef(false);
+	const showEndMessage = () => {
+		if (reachedEnd && !endMessageShown) setEndMessageShown(true);
+	};
 
 	/** Load the first page (replacing what's shown). */
 	const loadFirstPage = useCallback(
@@ -150,6 +156,7 @@ export default function FeedScreen() {
 				if (loadId !== latestLoad.current) return; // a newer load replaced this one
 				nextOffset.current = page.nextOffset;
 				setReachedEnd(page.nextOffset === null);
+				setEndMessageShown(false);
 				setImageHeights(heights);
 				setFeedItems(page.items);
 			} catch (err) {
@@ -211,9 +218,13 @@ export default function FeedScreen() {
 	const handleScroll = (event: any) => {
 		// Near the bottom: start loading the next page.
 		const { contentOffset, layoutMeasurement, contentSize } = event.nativeEvent;
-		if (contentOffset.y + layoutMeasurement.height >= contentSize.height - LOAD_MORE_DISTANCE) {
+		const bottomGap = contentSize.height - (contentOffset.y + layoutMeasurement.height);
+		if (bottomGap <= LOAD_MORE_DISTANCE) {
 			loadNextPage();
 		}
+		atBottom.current = bottomGap <= 2;
+		// iOS bounces past the end: that's trying to scroll more.
+		if (bottomGap < -24) showEndMessage();
 
 		const currentScrollY = event.nativeEvent.contentOffset.y + HEADER_HEIGHT;
 		const scrollingDown = currentScrollY > scrollY.current && currentScrollY > 50;
@@ -367,6 +378,10 @@ export default function FeedScreen() {
 				}
 				showsVerticalScrollIndicator={false}
 				onScroll={handleScroll}
+				// Already at the bottom and dragging again (Android doesn't bounce).
+				onScrollBeginDrag={() => {
+					if (atBottom.current) showEndMessage();
+				}}
 				scrollEventThrottle={16}
 			>
 				{isInitialLoading && feedItems.length === 0 && (
@@ -402,12 +417,9 @@ export default function FeedScreen() {
 					</View>
 				)}
 				{reachedEnd && feedItems.length > 0 && (
-					<View testID="feed-end" style={styles.endOfFeed}>
-						<Text style={styles.endOfFeedTitle}>You're all caught up</Text>
+					<View testID="feed-end" style={[styles.endOfFeed, { opacity: endMessageShown ? 1 : 0 }]}>
 						<Text style={styles.noResultsText}>
-							{searchQuery.length > 0
-								? `That's every post for "${searchQuery}".`
-								: 'Check back soon for new posts, or list something of your own.'}
+							{searchQuery.length > 0 ? `That's every post for "${searchQuery}"` : "You're all caught up"}
 						</Text>
 					</View>
 				)}
@@ -543,17 +555,12 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 	},
 
+	// Its space is always kept, so showing it doesn't move the posts.
 	endOfFeed: {
-		paddingTop: 32,
-		paddingBottom: 16,
+		paddingTop: 24,
+		paddingBottom: 8,
 		paddingHorizontal: 16,
 		alignItems: 'center',
-		gap: 4,
-	},
-	endOfFeedTitle: {
-		color: '#fff',
-		fontSize: 20,
-		fontFamily: globalFonts.bold,
 	},
 	noResultsText: {
 		color: colors.ui.secondarydisabled,

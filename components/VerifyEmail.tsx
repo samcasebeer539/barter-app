@@ -138,7 +138,7 @@ export default function VerifyEmail({ onVerified }: { onVerified: () => void }) 
 					</TouchableOpacity>
 					<TouchableOpacity
 						activeOpacity={0.7}
-						style={styles.button}
+						style={[styles.button, styles.lastButton]}
 						onPress={logOut}
 						testID="verify-log-out"
 						accessibilityRole="button"
@@ -195,15 +195,18 @@ const styles = StyleSheet.create({
 		marginVertical: 8,
 		gap: 10,
 	},
+	// Square like the login screen's fields; the last button rounds off the
+	// bottom, as SIGN IN / SIGN UP do there.
 	button: {
 		height: 44,
-		borderTopLeftRadius: 25,
-		borderTopRightRadius: 25,
-		borderBottomLeftRadius: 25,
-		borderBottomRightRadius: 25,
+		borderRadius: 2,
 		backgroundColor: colors.ui.secondary,
 		justifyContent: 'center',
 		alignItems: 'center',
+	},
+	lastButton: {
+		borderBottomLeftRadius: 25,
+		borderBottomRightRadius: 25,
 	},
 	buttonText: {
 		color: '#fff',

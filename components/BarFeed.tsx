@@ -70,10 +70,10 @@ export default function FeedBar({ headerTranslateY, onSearchSubmit, onSearchClea
 							accessibilityRole="button"
 							accessibilityLabel="Clear search"
 						>
-							<FontAwesome6 name="circle-xmark" size={22} color={colors.ui.secondarydisabled} />
+							<FontAwesome6 name="circle-xmark" size={24} color={colors.ui.secondarydisabled} />
 						</TouchableOpacity>
 					) : (
-						<FontAwesome6 name="magnifying-glass" size={20} color={colors.ui.secondarydisabled} />
+						<FontAwesome6 name="magnifying-glass" size={24} color={colors.ui.secondarydisabled} />
 					)}
 				</TouchableOpacity>
 				{/* Sort: its own button on the right, like the other icon buttons. */}
@@ -160,7 +160,10 @@ const styles = StyleSheet.create({
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: 8,
-		paddingHorizontal: 16,
+		paddingLeft: 16,
+		// The icon sits as if centred in a 50-wide icon button, like sort's
+		// next to it: (50 - 24) / 2.
+		paddingRight: 13,
 	},
 
 	sortButton: {

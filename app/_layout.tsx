@@ -11,6 +11,7 @@ import { ApiError } from '@/lib/apiError';
 import { isSigningUp, onProfileChange, setProfileMissing } from '@/lib/profileStatus';
 import * as Notifications from 'expo-notifications';
 import { registerForPush, notificationRoute } from '@/lib/push';
+import VerifyEmail from '@/components/VerifyEmail';
 
 // Before anything renders, so a crash on the first screen is reported too.
 initMonitoring();
@@ -24,9 +25,11 @@ function RootLayout() {
 	// Tell the login screen (its finish step) what the check found.
 	useEffect(() => setProfileMissing(hasProfile === false), [hasProfile]);
 	const [profileCheck, setProfileCheck] = useState(0);
+    const [emailVerified, setEmailVerified] = useState(false);
 
 	const router = useRouter();
 	const segments = useSegments();
+
 
 	useEffect(() => {
 		let currentUid: string | null | undefined;
@@ -38,6 +41,7 @@ function RootLayout() {
 			setMonitoredAccount(uid);
 			setUser(user);
 			setInitializing(false);
+            setEmailVerified(!!user?.emailVerified);
 		});
 
 		return unsubscribe;
@@ -87,6 +91,9 @@ function RootLayout() {
 
 	useEffect(() => {
 		if (initializing) return;
+		if (user && !emailVerified) {
+			return;
+		}
 
 		const inAuthGroup = segments[0] === '(auth)';
 		// const inTabsGroup = segments[0] === '(tabs)';
@@ -104,7 +111,11 @@ function RootLayout() {
 		else if (user && hasProfile && (inAuthGroup || atRoot)) {
 			router.replace('/feed');
 		}
-	}, [user, hasProfile, initializing, segments, router]);
+	}, [user, hasProfile, initializing, segments, router, emailVerified]);
+
+	if (user && !emailVerified) {
+		return <VerifyEmail onVerified={() => setEmailVerified(true)} />;
+	}
 
 	if (initializing)
 		return (

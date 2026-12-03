@@ -7,6 +7,7 @@ jest.mock('@/lib/firebase', () => ({ auth: { name: 'test-auth', currentUser: nul
 jest.mock('firebase/auth', () => ({
 	createUserWithEmailAndPassword: jest.fn(async () => ({})),
 	signInWithEmailAndPassword: jest.fn(async () => ({})),
+    sendEmailVerification: jest.fn(async () => {}),
 	signOut: jest.fn(async () => {}),
 	onAuthStateChanged: jest.fn(() => () => {}),
 }));
@@ -15,7 +16,7 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 
 import Login from '@/app/(auth)/login';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { apiJson } from '@/lib/api';
 import { TEXT_LIMITS } from '@/config/textLimits';
 
@@ -259,6 +260,26 @@ test('a failed profile step explains that the account exists and points to FINIS
 	expect(alertMock).toHaveBeenCalledWith(
 		'Your account was created, but setting up your profile failed. Please tap FINISH to try again.',
 	);
+});
+
+test('sign up sends the verification email', async () => {
+	(createUserWithEmailAndPassword as jest.Mock).mockImplementationOnce(async () => ({ user: { uid: 'new' } }));
+	await render(<Login />);
+	await fillSignUp();
+	await tap('SIGN UP');
+	await flush();
+	expect(sendEmailVerification).toHaveBeenCalledWith({ uid: 'new' });
+});
+
+test("a verification email that fails to send doesn't stop sign-up", async () => {
+	(createUserWithEmailAndPassword as jest.Mock).mockImplementationOnce(async () => ({ user: { uid: 'new' } }));
+	(sendEmailVerification as jest.Mock).mockRejectedValueOnce(new Error('too many'));
+	await render(<Login />);
+	await fillSignUp();
+	await tap('SIGN UP');
+	await flush();
+	expect(alertMock).not.toHaveBeenCalled();
+	expect(apiJson).toHaveBeenCalledWith('/dev/create_user', expect.anything());
 });
 
 test('spaces around the email are ignored when signing up', async () => {

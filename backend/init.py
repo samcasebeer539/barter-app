@@ -150,7 +150,7 @@ def too_big(e):
 
 
 # Paths anyone can reach without signing in.
-PUBLIC_PATHS = {"/health"}
+PUBLIC_PATHS = {"/health", "/dev/create_user", "/dev/user_data", "/dev/account"}
 
 
 @app.before_request
@@ -173,6 +173,8 @@ def require_firebase_token():
     g.uid = decoded["uid"]
     g.firebase_token = decoded
     set_account(g.uid)
+    if not decoded.get("email_verified") and request.path not in PUBLIC_PATHS:
+        return jsonify({"error": "Please verify your email address to continue", "emailNotVerified": True}), 403
     return None
 
 

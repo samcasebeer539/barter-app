@@ -149,16 +149,6 @@ export default function VerifyEmail({ onVerified }: { onVerified: () => void }) 
 			) : (
 				<View style={styles.buttons}>
 					<TouchableOpacity
-						activeOpacity={0.7}
-						style={styles.button}
-						onPress={() => check(true)}
-						testID="verify-check"
-						accessibilityRole="button"
-						accessibilityLabel="I've verified my email"
-					>
-						<Text style={[styles.buttonText, styles.buttonTextActive]}>I'VE VERIFIED</Text>
-					</TouchableOpacity>
-					<TouchableOpacity
 						disabled={!canResend}
 						activeOpacity={0.7}
 						style={styles.button}
@@ -170,6 +160,16 @@ export default function VerifyEmail({ onVerified }: { onVerified: () => void }) 
 						<Text style={[styles.buttonText, canResend && styles.buttonTextActive]}>
 							{cooldown > 0 ? `RESEND IN ${cooldown}s` : sent ? 'RESEND EMAIL' : 'SEND EMAIL'}
 						</Text>
+					</TouchableOpacity>
+					<TouchableOpacity
+						activeOpacity={0.7}
+						style={styles.button}
+						onPress={() => check(true)}
+						testID="verify-check"
+						accessibilityRole="button"
+						accessibilityLabel="I've verified my email"
+					>
+						<Text style={[styles.buttonText, styles.buttonTextActive]}>I'VE VERIFIED</Text>
 					</TouchableOpacity>
 					<TouchableOpacity
 						activeOpacity={0.7}

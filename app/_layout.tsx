@@ -12,11 +12,20 @@ import { isSigningUp, onProfileChange, setProfileMissing } from '@/lib/profileSt
 import * as Notifications from 'expo-notifications';
 import { registerForPush, notificationRoute } from '@/lib/push';
 import VerifyEmail from '@/components/VerifyEmail';
+import { useFonts } from 'expo-font';
 
 // Before anything renders, so a crash on the first screen is reported too.
 initMonitoring();
 
 function RootLayout() {
+	// Loaded here, before any screen draws: loaded only in the tabs, the
+	// screens outside them (login, Check your email, settings) drew in the
+	// system font on a fresh launch until a reload.
+	const [fontsLoaded, fontError] = useFonts({
+		'YourFontName-Regular': require('@/assets/fonts/Roboto-Regular.ttf'),
+		'YourFontName-Bold': require('@/assets/fonts/RobotoCondensed-SemiBold.ttf'),
+		'YourFontName-ExtraBold': require('@/assets/fonts/michel.otf'),
+	});
 	const [initializing, setInitializing] = useState(true);
 	const [user, setUser] = useState<User | null>(null);
 	// Whether the signed-in account has a profile on the server: null while
@@ -111,6 +120,15 @@ function RootLayout() {
 			router.replace('/feed');
 		}
 	}, [user, hasProfile, initializing, segments, router, emailVerified]);
+
+	// A font that fails to load still lets the app open, in the system font.
+	if (!fontsLoaded && !fontError) {
+		return (
+			<View style={{ flex: 1, backgroundColor: '#000' }}>
+				<StatusBar style="light" />
+			</View>
+		);
+	}
 
 	if (user && !emailVerified) {
 		return <VerifyEmail onVerified={() => setEmailVerified(true)} />;

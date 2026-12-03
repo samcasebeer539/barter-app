@@ -2,7 +2,6 @@ import { Tabs } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
-import { useFonts } from 'expo-font';
 import { colors, globalFonts } from '@/styles/globalStyles';
 
 function TabBarBackground() {
@@ -10,17 +9,7 @@ function TabBarBackground() {
 }
 
 export default function TabsLayout() {
-	const [fontsLoaded] = useFonts({
-		'YourFontName-Regular': require('@/assets/fonts/Roboto-Regular.ttf'),
-		'YourFontName-Bold': require('@/assets/fonts/RobotoCondensed-SemiBold.ttf'),
-		// 'YourFontName-ExtraBold': require('@/assets/fonts/Oswald-Bold.ttf'),
-		'YourFontName-ExtraBold': require('@/assets/fonts/michel.otf'),
-	});
-
-	if (!fontsLoaded) {
-		return null;
-	}
-
+	// The fonts are loaded by the root layout (app/_layout.tsx) before anything shows.
 	return (
 		<SafeAreaProvider>
 			<Tabs

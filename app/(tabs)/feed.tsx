@@ -135,6 +135,8 @@ export default function FeedScreen() {
 	const nextOffset = useRef<number | null>(null);
 	const loadingMore = useRef(false);
 	const [isLoadingMore, setIsLoadingMore] = useState(false);
+	// Every page is shown: the bottom of the feed says so.
+	const [reachedEnd, setReachedEnd] = useState(false);
 
 	/** Load the first page (replacing what's shown). */
 	const loadFirstPage = useCallback(
@@ -147,6 +149,7 @@ export default function FeedScreen() {
 				const heights = await prepareFeedBatch(page.items, columnWidth);
 				if (loadId !== latestLoad.current) return; // a newer load replaced this one
 				nextOffset.current = page.nextOffset;
+				setReachedEnd(page.nextOffset === null);
 				setImageHeights(heights);
 				setFeedItems(page.items);
 			} catch (err) {
@@ -169,6 +172,7 @@ export default function FeedScreen() {
 			const heights = await prepareFeedBatch(page.items, columnWidth);
 			if (loadId !== latestLoad.current) return;
 			nextOffset.current = page.nextOffset;
+			setReachedEnd(page.nextOffset === null);
 			setImageHeights(prev => ({ ...prev, ...heights }));
 			// A post can shift pages if posts were added meanwhile: skip
 			// ones already shown.
@@ -397,6 +401,16 @@ export default function FeedScreen() {
 						<View style={styles.column}>{rightColumn.map(renderItem)}</View>
 					</View>
 				)}
+				{reachedEnd && feedItems.length > 0 && (
+					<View testID="feed-end" style={styles.endOfFeed}>
+						<Text style={styles.endOfFeedTitle}>You're all caught up</Text>
+						<Text style={styles.noResultsText}>
+							{searchQuery.length > 0
+								? `That's every post for "${searchQuery}".`
+								: 'Check back soon for new posts, or list something of your own.'}
+						</Text>
+					</View>
+				)}
 				{isLoadingMore && (
 					<ActivityIndicator
 						testID="feed-loading-more"
@@ -529,6 +543,18 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 	},
 
+	endOfFeed: {
+		paddingTop: 32,
+		paddingBottom: 16,
+		paddingHorizontal: 16,
+		alignItems: 'center',
+		gap: 4,
+	},
+	endOfFeedTitle: {
+		color: '#fff',
+		fontSize: 20,
+		fontFamily: globalFonts.bold,
+	},
 	noResultsText: {
 		color: colors.ui.secondarydisabled,
 		fontSize: 16,

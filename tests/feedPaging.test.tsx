@@ -94,6 +94,15 @@ test('near the bottom it adds the next page, once, until there are no more', asy
 	expect(api).toHaveBeenCalledTimes(2);
 });
 
+test('the bottom says you are all caught up, only once every page is shown', async () => {
+	api.mockResolvedValueOnce(serverPage(0, 24, 24)).mockResolvedValueOnce(serverPage(24, 10, null));
+	await render(<FeedScreen />);
+	await flush();
+	expect(screen.queryByTestId('feed-end')).toBeNull(); // more to come
+	await scrollToBottom();
+	expect(screen.getByText("You're all caught up")).toBeTruthy();
+});
+
 test('scrolling while a page is loading asks for it only once', async () => {
 	let release!: (v: unknown) => void;
 	api.mockResolvedValueOnce(serverPage(0, 24, 24)).mockImplementationOnce(

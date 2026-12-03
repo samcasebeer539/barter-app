@@ -13,9 +13,8 @@ import {
 import { Image } from 'expo-image';
 import { SafeAreaView, Edges, useSafeAreaInsets } from 'react-native-safe-area-context';
 import ProfileDeck from '@/components/DeckProfile';
-import { colors } from '@/styles/globalStyles';
+import { colors, globalFonts } from '@/styles/globalStyles';
 import { deckStyles, barRadius, DECK_BAR_WIDTH } from '@/styles/deckStyles';
-import { FontAwesome6 } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Post, User, Locations, FeedProfile, OffererGroup } from '@/types/index';
 import { updateUser } from '@/services/userService';
@@ -474,7 +473,7 @@ export default function ProfileScreen() {
 							router.push('/settings');
 						}}
 					>
-						<FontAwesome6 name="gear" size={22} color={colors.ui.secondarydisabled} />
+						<Text style={styles.settingsButtonText}>SETTINGS</Text>
 					</TouchableOpacity>
 				</View>
 			</SafeAreaView>
@@ -533,5 +532,10 @@ const styles = StyleSheet.create({
 		backgroundColor: colors.ui.secondary,
 		justifyContent: 'center',
 		alignItems: 'center',
+	},
+	settingsButtonText: {
+		color: colors.ui.secondarydisabled,
+		fontFamily: globalFonts.bold,
+		fontSize: 20,
 	},
 });

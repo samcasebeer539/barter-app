@@ -219,7 +219,7 @@ export default function SettingsScreen() {
 			<View style={[styles.topBarContainer, { paddingTop: insets.top, paddingBottom: HEADER_GAP }]}>
 				<TouchableOpacity style={styles.settingsButton} onPress={handleBackPress}>
 					<Text style={styles.headerTitle}>SETTINGS</Text>
-					<FontAwesome6 name="circle-chevron-left" size={22} color="#fff" />
+					<FontAwesome6 name="angle-left" size={26} color="#fff" />
 				</TouchableOpacity>
 			</View>
 
@@ -259,7 +259,7 @@ export default function SettingsScreen() {
                         </View>
                         <View style={styles.settingRight}>
                             <Text style={styles.settingValue}>English</Text>
-                            <FontAwesome6 name="circle-chevron-right" size={22} color={colors.ui.secondarydisabled} />
+                            <FontAwesome6 name="angle-down" size={26} color={colors.ui.secondarydisabled} />
                         </View>
                     </TouchableOpacity>
                     */}
@@ -273,8 +273,8 @@ export default function SettingsScreen() {
 							<Text style={styles.settingText}>Blocked Users</Text>
 						</View>
 						<FontAwesome6
-							name={blockedExpanded ? 'circle-chevron-up' : 'circle-chevron-right'}
-							size={22}
+							name={blockedExpanded ? 'angle-up' : 'angle-down'}
+							size={26}
 							color={blockedExpanded ? colors.text.primary : colors.ui.secondarydisabled}
 						/>
 					</TouchableOpacity>
@@ -318,8 +318,8 @@ export default function SettingsScreen() {
 						</View>
 
 						<FontAwesome6
-							name={helpExpanded ? 'circle-chevron-up' : 'circle-chevron-right'}
-							size={22}
+							name={helpExpanded ? 'angle-up' : 'angle-down'}
+							size={26}
 							color={helpExpanded ? colors.text.primary : colors.ui.secondarydisabled}
 						/>
 					</TouchableOpacity>
@@ -350,8 +350,8 @@ export default function SettingsScreen() {
 						</View>
 
 						<FontAwesome6
-							name={aboutExpanded ? 'circle-chevron-up' : 'circle-chevron-right'}
-							size={22}
+							name={aboutExpanded ? 'angle-up' : 'angle-down'}
+							size={26}
 							color={aboutExpanded ? colors.text.primary : colors.ui.secondarydisabled}
 						/>
 					</TouchableOpacity>
@@ -370,8 +370,8 @@ export default function SettingsScreen() {
 						</View>
 
 						<FontAwesome6
-							name={termsExpanded ? 'circle-chevron-up' : 'circle-chevron-right'}
-							size={22}
+							name={termsExpanded ? 'angle-up' : 'angle-down'}
+							size={26}
 							color={termsExpanded ? colors.text.primary : colors.ui.secondarydisabled}
 						/>
 					</TouchableOpacity>
@@ -392,8 +392,8 @@ export default function SettingsScreen() {
 							<Text style={styles.settingText}>Privacy Policy</Text>
 						</View>
 						<FontAwesome6
-							name={privacyExpanded ? 'circle-chevron-up' : 'circle-chevron-right'}
-							size={22}
+							name={privacyExpanded ? 'angle-up' : 'angle-down'}
+							size={26}
 							color={privacyExpanded ? colors.text.primary : colors.ui.secondarydisabled}
 						/>
 					</TouchableOpacity>
@@ -439,8 +439,8 @@ export default function SettingsScreen() {
 							<Text style={styles.settingText}>Delete Account</Text>
 						</View>
 						<FontAwesome6
-							name={deleteExpanded ? 'circle-chevron-up' : 'circle-chevron-right'}
-							size={22}
+							name={deleteExpanded ? 'angle-up' : 'angle-down'}
+							size={26}
 							color={deleteExpanded ? colors.text.primary : colors.ui.secondarydisabled}
 						/>
 					</TouchableOpacity>

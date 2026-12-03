@@ -10,12 +10,7 @@ import {
 	Platform,
 } from 'react-native';
 import { auth } from '@/lib/firebase';
-import {
-	createUserWithEmailAndPassword,
-	signInWithEmailAndPassword,
-	sendEmailVerification,
-	signOut,
-} from 'firebase/auth';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 // import {
 // 	GoogleSignin,
 // 	isSuccessResponse,
@@ -26,6 +21,7 @@ import { colors, globalFonts } from '../../styles/globalStyles';
 import { apiJson } from '@/lib/api';
 import { TEXT_LIMITS } from '@/config/textLimits';
 import { unregisterPush } from '@/lib/push';
+import { sendVerificationEmailOnOpen } from '@/components/VerifyEmail';
 import legal from '@/config/legal.json';
 import { useRouter } from 'expo-router';
 import { FontAwesome6 } from '@expo/vector-icons';
@@ -101,15 +97,15 @@ export default function HandleLogin() {
 		setLoading(true);
 		beginSignUp();
 		try {
-			const cred = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
-
-			if (cred.user) {
-				sendEmailVerification(cred.user).catch(() => {});
-			}
+			// The "Check your email" screen sends the verification email when it
+			// opens. It can open before createUser returns, so ask first.
+			sendVerificationEmailOnOpen(true);
+			await createUserWithEmailAndPassword(auth, trimmedEmail, password);
 			// If this fails you're signed in with no profile: the alert says so, and
 			// FINISH (the "Almost there!" step) tries again with the same name.
 			await createProfile();
 		} catch (e: any) {
+			sendVerificationEmailOnOpen(false); // no account was made (or the email went already)
 			alert(getSignUpErrorMessage(e));
 		} finally {
 			setLoading(false);

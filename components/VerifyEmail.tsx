@@ -14,10 +14,20 @@ import { colors, globalFonts } from '@/styles/globalStyles';
 // button waits between sends.
 const RESEND_COOLDOWN_SECONDS = 60;
 
+// Set by sign-up: this screen sends the first email itself when it opens,
+// awaited and with errors shown, the same way RESEND does. (Sent from the
+// sign-up screen, its errors were hidden and it raced this screen opening.)
+let sendOnOpen = false;
+export function sendVerificationEmailOnOpen(on: boolean) {
+	sendOnOpen = on;
+}
+
 export default function VerifyEmail({ onVerified }: { onVerified: () => void }) {
 	const [checking, setChecking] = useState(false);
 	const [sending, setSending] = useState(false);
 	const [cooldown, setCooldown] = useState(0);
+	// Whether an email went out from this screen; until then it says to tap SEND.
+	const [sent, setSent] = useState(false);
 	const email = auth.currentUser?.email ?? 'your email address';
 
 	// Always calls the latest onVerified without making `check` change on every render.
@@ -70,14 +80,15 @@ export default function VerifyEmail({ onVerified }: { onVerified: () => void }) 
 		check(false);
 	}, [check]);
 
-	const resend = async () => {
+	const send = useCallback(async (quiet = false) => {
 		const user = auth.currentUser;
-		if (!user || sending || cooldown > 0) return;
+		if (!user) return;
 		setSending(true);
 		try {
 			await sendEmailVerification(user);
+			setSent(true);
 			setCooldown(RESEND_COOLDOWN_SECONDS);
-			alert("Verification email sent. Check your spam folder if you don't see it.");
+			if (!quiet) alert("Verification email sent. Check your spam folder if you don't see it.");
 		} catch (e: any) {
 			alert(
 				e?.code === 'auth/too-many-requests'
@@ -87,6 +98,18 @@ export default function VerifyEmail({ onVerified }: { onVerified: () => void }) 
 		} finally {
 			setSending(false);
 		}
+	}, []);
+
+	// Just signed up: send the first email now.
+	useEffect(() => {
+		if (!sendOnOpen) return;
+		sendOnOpen = false;
+		send(true);
+	}, [send]);
+
+	const resend = () => {
+		if (sending || cooldown > 0) return;
+		send();
 	};
 
 	const logOut = async () => {
@@ -105,9 +128,21 @@ export default function VerifyEmail({ onVerified }: { onVerified: () => void }) 
 			<View style={styles.headerBanner}>
 				<Text style={styles.headerText}>Check your email</Text>
 			</View>
-			<Text style={styles.bodyText}>We sent a verification link to</Text>
-			<Text style={styles.emailText}>{email}</Text>
-			<Text style={styles.bodyText}>Tap the link, then come back here. Can't find it? Check your spam folder.</Text>
+			{sent || sending ? (
+				<>
+					<Text style={styles.bodyText}>
+						{sent ? 'We sent a verification link to' : 'Sending a verification link to'}
+					</Text>
+					<Text style={styles.emailText}>{email}</Text>
+					<Text style={styles.bodyText}>Tap the link, then come back here. Can't find it? Check your spam folder.</Text>
+				</>
+			) : (
+				<>
+					<Text style={styles.bodyText}>Verify your email to keep going:</Text>
+					<Text style={styles.emailText}>{email}</Text>
+					<Text style={styles.bodyText}>Tap SEND EMAIL for a verification link, then come back here.</Text>
+				</>
+			)}
 
 			{checking ? (
 				<ActivityIndicator size={'small'} color="#fff" style={{ margin: 28 }} />
@@ -133,7 +168,7 @@ export default function VerifyEmail({ onVerified }: { onVerified: () => void }) 
 						accessibilityLabel="Resend the verification email"
 					>
 						<Text style={[styles.buttonText, canResend && styles.buttonTextActive]}>
-							{cooldown > 0 ? `RESEND IN ${cooldown}s` : 'RESEND EMAIL'}
+							{cooldown > 0 ? `RESEND IN ${cooldown}s` : sent ? 'RESEND EMAIL' : 'SEND EMAIL'}
 						</Text>
 					</TouchableOpacity>
 					<TouchableOpacity

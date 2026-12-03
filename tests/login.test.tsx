@@ -7,16 +7,17 @@ jest.mock('@/lib/firebase', () => ({ auth: { name: 'test-auth', currentUser: nul
 jest.mock('firebase/auth', () => ({
 	createUserWithEmailAndPassword: jest.fn(async () => ({})),
 	signInWithEmailAndPassword: jest.fn(async () => ({})),
-	sendEmailVerification: jest.fn(async () => {}),
 	signOut: jest.fn(async () => {}),
 	onAuthStateChanged: jest.fn(() => () => {}),
 }));
+jest.mock('@/components/VerifyEmail', () => ({ sendVerificationEmailOnOpen: jest.fn() }));
 jest.mock('@/lib/api', () => ({ apiJson: jest.fn(async () => ({})) }));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 
 import Login from '@/app/(auth)/login';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { sendVerificationEmailOnOpen } from '@/components/VerifyEmail';
 import { apiJson } from '@/lib/api';
 import { TEXT_LIMITS } from '@/config/textLimits';
 
@@ -24,6 +25,7 @@ const alertMock = jest.fn();
 beforeEach(() => {
 	(globalThis as any).alert = alertMock;
 	alertMock.mockClear();
+	(sendVerificationEmailOnOpen as jest.Mock).mockClear();
 	require('@/lib/firebase').auth.currentUser = null;
 	require('@/lib/profileStatus').setProfileMissing(false);
 });
@@ -262,24 +264,24 @@ test('a failed profile step explains that the account exists and points to FINIS
 	);
 });
 
-test('sign up sends the verification email', async () => {
+test('sign up asks the "Check your email" screen to send the verification email', async () => {
 	(createUserWithEmailAndPassword as jest.Mock).mockImplementationOnce(async () => ({ user: { uid: 'new' } }));
 	await render(<Login />);
 	await fillSignUp();
 	await tap('SIGN UP');
 	await flush();
-	expect(sendEmailVerification).toHaveBeenCalledWith({ uid: 'new' });
+	expect(sendVerificationEmailOnOpen).toHaveBeenCalledWith(true);
+	expect(sendVerificationEmailOnOpen).not.toHaveBeenCalledWith(false);
+	expect(apiJson).toHaveBeenCalledWith('/dev/create_user', expect.anything());
 });
 
-test("a verification email that fails to send doesn't stop sign-up", async () => {
-	(createUserWithEmailAndPassword as jest.Mock).mockImplementationOnce(async () => ({ user: { uid: 'new' } }));
-	(sendEmailVerification as jest.Mock).mockRejectedValueOnce(new Error('too many'));
+test("a sign-up that fails doesn't leave an email waiting to send", async () => {
+	(createUserWithEmailAndPassword as jest.Mock).mockRejectedValueOnce({ code: 'auth/email-already-in-use' });
 	await render(<Login />);
 	await fillSignUp();
 	await tap('SIGN UP');
 	await flush();
-	expect(alertMock).not.toHaveBeenCalled();
-	expect(apiJson).toHaveBeenCalledWith('/dev/create_user', expect.anything());
+	expect(sendVerificationEmailOnOpen).toHaveBeenLastCalledWith(false);
 });
 
 test('spaces around the email are ignored when signing up', async () => {

@@ -23,7 +23,7 @@ jest.mock('firebase/auth', () => ({
 }));
 jest.mock('@/lib/push', () => ({ unregisterPush: jest.fn(async () => {}) }));
 
-import VerifyEmail from '@/components/VerifyEmail';
+import VerifyEmail, { sendVerificationEmailOnOpen } from '@/components/VerifyEmail';
 import { sendEmailVerification, signOut } from 'firebase/auth';
 
 const alertMock = jest.fn();
@@ -35,6 +35,7 @@ beforeEach(() => {
 	mockUser.getIdToken.mockClear();
 	(sendEmailVerification as jest.Mock).mockClear();
 	(signOut as jest.Mock).mockClear();
+	sendVerificationEmailOnOpen(false);
 });
 
 const tap = (label: string) => fireEvent.press(screen.getByText(label));
@@ -43,17 +44,45 @@ const flush = () =>
 		for (let i = 0; i < 4; i++) await Promise.resolve();
 	});
 
-test('says which address the link was sent to', async () => {
+test('just signed up: sends the first email itself when it opens', async () => {
+	sendVerificationEmailOnOpen(true);
 	await render(<VerifyEmail onVerified={jest.fn()} />);
-	expect(screen.getByText('Check your email')).toBeTruthy();
-	expect(screen.getByText('ana@example.com')).toBeTruthy();
-});
-
-test('RESEND EMAIL sends another email, then waits before allowing one more', async () => {
-	await render(<VerifyEmail onVerified={jest.fn()} />);
-	await tap('RESEND EMAIL');
 	await flush();
 	expect(sendEmailVerification).toHaveBeenCalledWith(mockUser);
+	expect(screen.getByText('Check your email')).toBeTruthy();
+	expect(screen.getByText('We sent a verification link to')).toBeTruthy();
+	expect(screen.getByText('ana@example.com')).toBeTruthy();
+	expect(screen.getByText('RESEND IN 60s')).toBeTruthy();
+	expect(alertMock).not.toHaveBeenCalled(); // the screen says it; no popup
+});
+
+test("if that first email fails, it says so and doesn't claim it was sent", async () => {
+	(sendEmailVerification as jest.Mock).mockRejectedValueOnce(new Error('network'));
+	sendVerificationEmailOnOpen(true);
+	await render(<VerifyEmail onVerified={jest.fn()} />);
+	await flush();
+	expect(alertMock).toHaveBeenCalledWith("Couldn't send the email. Please try again.");
+	expect(screen.queryByText('We sent a verification link to')).toBeNull();
+	expect(screen.getByText('SEND EMAIL')).toBeTruthy();
+});
+
+test('opened for an older unverified account: sends nothing until asked, and says so', async () => {
+	await render(<VerifyEmail onVerified={jest.fn()} />);
+	await flush();
+	expect(sendEmailVerification).not.toHaveBeenCalled();
+	expect(screen.queryByText('We sent a verification link to')).toBeNull();
+	expect(screen.getByText('ana@example.com')).toBeTruthy();
+	await tap('SEND EMAIL');
+	await flush();
+	expect(sendEmailVerification).toHaveBeenCalledWith(mockUser);
+	expect(screen.getByText('We sent a verification link to')).toBeTruthy();
+});
+
+test('after sending, it waits before allowing another email', async () => {
+	await render(<VerifyEmail onVerified={jest.fn()} />);
+	await tap('SEND EMAIL');
+	await flush();
+	expect(sendEmailVerification).toHaveBeenCalledTimes(1);
 	expect(screen.getByText('RESEND IN 60s')).toBeTruthy();
 	await tap('RESEND IN 60s'); // waiting: nothing happens
 	await flush();
@@ -63,10 +92,10 @@ test('RESEND EMAIL sends another email, then waits before allowing one more', as
 test('when Firebase says too many emails were sent, it says to wait', async () => {
 	(sendEmailVerification as jest.Mock).mockRejectedValueOnce({ code: 'auth/too-many-requests' });
 	await render(<VerifyEmail onVerified={jest.fn()} />);
-	await tap('RESEND EMAIL');
+	await tap('SEND EMAIL');
 	await flush();
 	expect(alertMock).toHaveBeenCalledWith('Too many emails sent. Please wait a few minutes and try again.');
-	expect(screen.getByText('RESEND EMAIL')).toBeTruthy(); // no wait started: it never went out
+	expect(screen.getByText('SEND EMAIL')).toBeTruthy(); // no wait started: it never went out
 });
 
 test('checks once on its own when it opens (verified on another device, or while the app was closed)', async () => {

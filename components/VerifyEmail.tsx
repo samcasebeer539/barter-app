@@ -144,7 +144,7 @@ export default function VerifyEmail({ onVerified }: { onVerified: () => void }) 
 						accessibilityRole="button"
 						accessibilityLabel="Log out"
 					>
-						<Text style={styles.buttonText}>LOG OUT</Text>
+						<Text style={[styles.buttonText, styles.buttonTextActive]}>LOG OUT</Text>
 					</TouchableOpacity>
 				</View>
 			)}
@@ -190,10 +190,11 @@ const styles = StyleSheet.create({
 		fontSize: 16,
 		marginHorizontal: 16,
 	},
+	// Spaced like the login form: 8 between items, 4 above and below.
 	buttons: {
 		marginHorizontal: 12,
-		marginVertical: 8,
-		gap: 10,
+		marginVertical: 4,
+		gap: 8,
 	},
 	// Square like the login screen's fields; the last button rounds off the
 	// bottom, as SIGN IN / SIGN UP do there.
@@ -208,8 +209,9 @@ const styles = StyleSheet.create({
 		borderBottomLeftRadius: 25,
 		borderBottomRightRadius: 25,
 	},
+	// Grey until usable (RESEND during its countdown), white otherwise, as on login.
 	buttonText: {
-		color: '#fff',
+		color: colors.ui.secondarydisabled,
 		fontFamily: globalFonts.bold,
 		fontSize: 20,
 	},

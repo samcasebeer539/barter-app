@@ -259,7 +259,7 @@ export default function SettingsScreen() {
                         </View>
                         <View style={styles.settingRight}>
                             <Text style={styles.settingValue}>English</Text>
-                            <FontAwesome6 name="angle-down" size={26} color={colors.ui.secondarydisabled} />
+                            <FontAwesome6 name="angle-down" size={26} color="#fff" />
                         </View>
                     </TouchableOpacity>
                     */}
@@ -272,11 +272,7 @@ export default function SettingsScreen() {
 						<View style={styles.settingLeft}>
 							<Text style={styles.settingText}>Blocked Users</Text>
 						</View>
-						<FontAwesome6
-							name={blockedExpanded ? 'angle-up' : 'angle-down'}
-							size={26}
-							color={blockedExpanded ? colors.text.primary : colors.ui.secondarydisabled}
-						/>
+						<FontAwesome6 name={blockedExpanded ? 'angle-up' : 'angle-down'} size={26} color="#fff" />
 					</TouchableOpacity>
 					{blockedExpanded &&
 						(blockedUsers === null ? (
@@ -317,11 +313,7 @@ export default function SettingsScreen() {
 							<Text style={styles.settingText}>Help Center</Text>
 						</View>
 
-						<FontAwesome6
-							name={helpExpanded ? 'angle-up' : 'angle-down'}
-							size={26}
-							color={helpExpanded ? colors.text.primary : colors.ui.secondarydisabled}
-						/>
+						<FontAwesome6 name={helpExpanded ? 'angle-up' : 'angle-down'} size={26} color="#fff" />
 					</TouchableOpacity>
 					{helpExpanded && (
 						<View style={styles.dropdownContainer}>
@@ -349,11 +341,7 @@ export default function SettingsScreen() {
 							<Text style={styles.settingText}>About</Text>
 						</View>
 
-						<FontAwesome6
-							name={aboutExpanded ? 'angle-up' : 'angle-down'}
-							size={26}
-							color={aboutExpanded ? colors.text.primary : colors.ui.secondarydisabled}
-						/>
+						<FontAwesome6 name={aboutExpanded ? 'angle-up' : 'angle-down'} size={26} color="#fff" />
 					</TouchableOpacity>
 
 					{aboutExpanded && (
@@ -369,11 +357,7 @@ export default function SettingsScreen() {
 							<Text style={styles.settingText}>Terms and Conditions</Text>
 						</View>
 
-						<FontAwesome6
-							name={termsExpanded ? 'angle-up' : 'angle-down'}
-							size={26}
-							color={termsExpanded ? colors.text.primary : colors.ui.secondarydisabled}
-						/>
+						<FontAwesome6 name={termsExpanded ? 'angle-up' : 'angle-down'} size={26} color="#fff" />
 					</TouchableOpacity>
 
 					{termsExpanded && (
@@ -391,11 +375,7 @@ export default function SettingsScreen() {
 						<View style={styles.settingLeft}>
 							<Text style={styles.settingText}>Privacy Policy</Text>
 						</View>
-						<FontAwesome6
-							name={privacyExpanded ? 'angle-up' : 'angle-down'}
-							size={26}
-							color={privacyExpanded ? colors.text.primary : colors.ui.secondarydisabled}
-						/>
+						<FontAwesome6 name={privacyExpanded ? 'angle-up' : 'angle-down'} size={26} color="#fff" />
 					</TouchableOpacity>
 					{privacyExpanded && (
 						<View style={styles.dropdownContainer}>
@@ -438,11 +418,7 @@ export default function SettingsScreen() {
 						<View style={styles.settingLeft}>
 							<Text style={styles.settingText}>Delete Account</Text>
 						</View>
-						<FontAwesome6
-							name={deleteExpanded ? 'angle-up' : 'angle-down'}
-							size={26}
-							color={deleteExpanded ? colors.text.primary : colors.ui.secondarydisabled}
-						/>
+						<FontAwesome6 name={deleteExpanded ? 'angle-up' : 'angle-down'} size={26} color="#fff" />
 					</TouchableOpacity>
 					{deleteExpanded && (
 						<View style={styles.dropdownContainer}>

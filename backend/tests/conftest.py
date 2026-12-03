@@ -35,6 +35,7 @@ sys.path.insert(0, BACKEND_DIR)
 storage_calls = []
 # Files in the fake storage bucket (paths), and sign-ins deleted.
 storage_files = set()
+unverified_uids = set()
 deleted_sign_ins = []
 fail_sign_in_delete = []   # put True in it to make delete_user fail
 
@@ -48,7 +49,11 @@ def _install_fake_firebase():
     def verify_id_token(token):
         if not token or token == "bad":
             raise ValueError("invalid token")
-        return {"uid": token, "email": f"{token}@example.com"}
+        return {
+            "uid": token,
+            "email": f"{token}@example.com",
+            "email_verified": token not in unverified_uids,
+        }
 
     class _Blob:
         def __init__(self, name):
@@ -146,6 +151,7 @@ def _clean_db():
     storage_files.clear()
     deleted_sign_ins.clear()
     fail_sign_in_delete.clear()
+    unverified_uids.clear()
     yield
 
 

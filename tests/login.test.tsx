@@ -7,7 +7,7 @@ jest.mock('@/lib/firebase', () => ({ auth: { name: 'test-auth', currentUser: nul
 jest.mock('firebase/auth', () => ({
 	createUserWithEmailAndPassword: jest.fn(async () => ({})),
 	signInWithEmailAndPassword: jest.fn(async () => ({})),
-    sendEmailVerification: jest.fn(async () => {}),
+	sendEmailVerification: jest.fn(async () => {}),
 	signOut: jest.fn(async () => {}),
 	onAuthStateChanged: jest.fn(() => () => {}),
 }));

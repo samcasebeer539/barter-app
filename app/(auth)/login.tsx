@@ -10,7 +10,12 @@ import {
 	Platform,
 } from 'react-native';
 import { auth } from '@/lib/firebase';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, signOut } from 'firebase/auth';
+import {
+	createUserWithEmailAndPassword,
+	signInWithEmailAndPassword,
+	sendEmailVerification,
+	signOut,
+} from 'firebase/auth';
 // import {
 // 	GoogleSignin,
 // 	isSuccessResponse,
@@ -96,11 +101,11 @@ export default function HandleLogin() {
 		setLoading(true);
 		beginSignUp();
 		try {
-            const cred = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
+			const cred = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
 
-            if (cred.user) {
-                sendEmailVerification(cred.user).catch(() => {});
-            }
+			if (cred.user) {
+				sendEmailVerification(cred.user).catch(() => {});
+			}
 			// If this fails you're signed in with no profile: the alert says so, and
 			// FINISH (the "Almost there!" step) tries again with the same name.
 			await createProfile();

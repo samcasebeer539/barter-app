@@ -39,7 +39,7 @@ async function signedIn(user: object | null, segments: string[]) {
 	});
 }
 
-const verified = { uid: 'a', emailVerified: true};
+const verified = { uid: 'a', emailVerified: true };
 
 test('a spinner until Firebase says whether you are signed in', async () => {
 	mockNav.segments = [];

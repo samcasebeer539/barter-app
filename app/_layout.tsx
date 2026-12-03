@@ -25,11 +25,10 @@ function RootLayout() {
 	// Tell the login screen (its finish step) what the check found.
 	useEffect(() => setProfileMissing(hasProfile === false), [hasProfile]);
 	const [profileCheck, setProfileCheck] = useState(0);
-    const [emailVerified, setEmailVerified] = useState(false);
+	const [emailVerified, setEmailVerified] = useState(false);
 
 	const router = useRouter();
 	const segments = useSegments();
-
 
 	useEffect(() => {
 		let currentUid: string | null | undefined;
@@ -41,7 +40,7 @@ function RootLayout() {
 			setMonitoredAccount(uid);
 			setUser(user);
 			setInitializing(false);
-            setEmailVerified(!!user?.emailVerified);
+			setEmailVerified(!!user?.emailVerified);
 		});
 
 		return unsubscribe;

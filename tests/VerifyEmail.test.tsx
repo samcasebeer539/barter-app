@@ -105,7 +105,7 @@ test("I'VE VERIFIED before verifying says so and stays on the screen", async () 
 	expect(screen.getByText("I'VE VERIFIED")).toBeTruthy(); // buttons are back, not stuck checking
 });
 
-test("if the check itself fails, says so and can be tried again", async () => {
+test('if the check itself fails, says so and can be tried again', async () => {
 	await render(<VerifyEmail onVerified={jest.fn()} />);
 	await flush(); // the check that runs when the screen opens
 	mockUser.reload.mockRejectedValueOnce(new Error('offline'));

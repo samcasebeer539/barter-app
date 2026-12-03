@@ -33,31 +33,28 @@ export default function VerifyEmail({ onVerified }: { onVerified: () => void }) 
 
 	// Ask Firebase again whether the address is verified. A person who tapped
 	// the button gets told when it isn't yet; the automatic check stays quiet.
-	const check = useCallback(
-		async (askedByUser: boolean) => {
-			const user = auth.currentUser;
-			if (!user) return;
-			setChecking(true);
-			try {
-				await user.reload();
-				if (user.emailVerified) {
-					// The sign-in token says "not verified" until it's refreshed, and
-					// the server reads that claim, so get a new one before going on.
-					await user.getIdToken(true);
-					onVerifiedRef.current();
-					return;
-				}
-				if (askedByUser) {
-					alert("We haven't seen your verification yet. Tap the link in the email, then try again.");
-				}
-			} catch {
-				if (askedByUser) alert("Couldn't check right now. Please try again.");
-			} finally {
-				setChecking(false);
+	const check = useCallback(async (askedByUser: boolean) => {
+		const user = auth.currentUser;
+		if (!user) return;
+		setChecking(true);
+		try {
+			await user.reload();
+			if (user.emailVerified) {
+				// The sign-in token says "not verified" until it's refreshed, and
+				// the server reads that claim, so get a new one before going on.
+				await user.getIdToken(true);
+				onVerifiedRef.current();
+				return;
 			}
-		},
-		[],
-	);
+			if (askedByUser) {
+				alert("We haven't seen your verification yet. Tap the link in the email, then try again.");
+			}
+		} catch {
+			if (askedByUser) alert("Couldn't check right now. Please try again.");
+		} finally {
+			setChecking(false);
+		}
+	}, []);
 
 	// Tapping the link opens the browser; coming back to the app checks again.
 	useEffect(() => {

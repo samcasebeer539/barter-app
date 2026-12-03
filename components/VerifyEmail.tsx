@@ -80,7 +80,8 @@ export default function VerifyEmail({ onVerified }: { onVerified: () => void }) 
 		check(false);
 	}, [check]);
 
-	const send = useCallback(async (quiet = false) => {
+	// No popup when it goes out: the text above and the RESEND countdown say so.
+	const send = useCallback(async () => {
 		const user = auth.currentUser;
 		if (!user) return;
 		setSending(true);
@@ -88,7 +89,6 @@ export default function VerifyEmail({ onVerified }: { onVerified: () => void }) 
 			await sendEmailVerification(user);
 			setSent(true);
 			setCooldown(RESEND_COOLDOWN_SECONDS);
-			if (!quiet) alert("Verification email sent. Check your spam folder if you don't see it.");
 		} catch (e: any) {
 			alert(
 				e?.code === 'auth/too-many-requests'
@@ -104,7 +104,7 @@ export default function VerifyEmail({ onVerified }: { onVerified: () => void }) 
 	useEffect(() => {
 		if (!sendOnOpen) return;
 		sendOnOpen = false;
-		send(true);
+		send();
 	}, [send]);
 
 	const resend = () => {

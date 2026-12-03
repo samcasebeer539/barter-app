@@ -76,6 +76,7 @@ test('opened for an older unverified account: sends nothing until asked, and say
 	await flush();
 	expect(sendEmailVerification).toHaveBeenCalledWith(mockUser);
 	expect(screen.getByText('We sent a verification link to')).toBeTruthy();
+	expect(alertMock).not.toHaveBeenCalled(); // the screen says it; no popup
 });
 
 test('after sending, it waits before allowing another email', async () => {

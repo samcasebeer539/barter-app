@@ -13,6 +13,10 @@ import * as Notifications from 'expo-notifications';
 import { registerForPush, notificationRoute } from '@/lib/push';
 import VerifyEmail from '@/components/VerifyEmail';
 import { useFonts } from 'expo-font';
+import * as SystemUI from 'expo-system-ui';
+
+// The window behind the app: black, so screen transitions never show white.
+SystemUI.setBackgroundColorAsync('#000000').catch(() => {});
 
 // Before anything renders, so a crash on the first screen is reported too.
 initMonitoring();
@@ -154,7 +158,9 @@ function RootLayout() {
 	return (
 		<>
 			<StatusBar style="light" />
-			<Stack screenOptions={{ headerShown: false }} />
+			{/* Black behind every screen, so moving to and from settings doesn't
+			    flash white at the edges. */}
+			<Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000' } }} />
 		</>
 	);
 }

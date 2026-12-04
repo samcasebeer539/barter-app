@@ -4,7 +4,7 @@
 		"slug": "barter-app",
 		"version": "1.0.0",
 		"orientation": "portrait",
-		"userInterfaceStyle": "light",
+		"userInterfaceStyle": "dark",
 		"ios": {
 			"supportsTablet": false,
 			"bundleIdentifier": "digital.samart.winwin",
@@ -28,7 +28,13 @@
 		"plugins": [
 			"expo-font",
 			"expo-router",
-			"expo-status-bar",
+			"expo-system-ui",
+			[
+				"expo-status-bar",
+				{
+					"style": "light"
+				}
+			],
 			[
 				"expo-image-picker",
 				{
@@ -56,6 +62,7 @@
 				"projectId": "e5858a1f-7dc7-41d2-ad6d-c9d45b83f946"
 			}
 		},
-		"owner": "sam539"
+		"owner": "sam539",
+		"backgroundColor": "#000000"
 	}
 }

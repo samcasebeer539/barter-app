@@ -539,6 +539,9 @@ export default function BarterScreen() {
 						</View>
 					)}
 				</ScrollView>
+				{/* Black behind the clock, battery and notch, like the feed and profile
+				    tops, so decks don't scroll under them. Overlays only: nothing moves. */}
+				<View pointerEvents="none" style={[styles.statusBarCover, { height: insets.top }]} />
 			</View>
 		</KeyboardLiftContext.Provider>
 	);
@@ -546,6 +549,14 @@ export default function BarterScreen() {
 
 const styles = StyleSheet.create({
 	container: { flex: 1, backgroundColor: colors.ui.background },
+	statusBarCover: {
+		position: 'absolute',
+		top: 0,
+		left: 0,
+		right: 0,
+		backgroundColor: colors.ui.background,
+		zIndex: 20,
+	},
 	scroll: { flex: 1 },
 	contentContainer: { flexGrow: 1, paddingTop: 0 },
 	topSpacer: { height: TOP_PADDING },

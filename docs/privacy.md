@@ -4,7 +4,7 @@ Effective November 29, 2026
 
 ## Who we are
 
-Win-Win is run by Samuel Casebeer ("we" or "us") in California, USA. This policy explains what information Win-Win collects, how we use and share it, and the choices you have. You can reach us at winwin.app.support@gmail.com.
+Win-Win is run by Samuel Casebeer and Jay Wilson in California, USA. This policy explains what information Win-Win collects, how we use and share it, and the choices you have. You can reach us at winwin.app.support@gmail.com.
 
 ## What we collect
 

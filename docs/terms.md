@@ -4,7 +4,7 @@ Effective November 29, 2026
 
 ## 1. Agreeing to these terms
 
-These Terms are an agreement between you and Samuel Casebeer, who runs Win-Win ("we" or "us"). By checking the box when you sign up and by using Win-Win, you agree to them. If you don't agree, please don't use the app.
+These Terms are an agreement between you and the Win-Win team (Samuel Casebeer and Jay Wilson). By checking the box when you sign up and by using Win-Win, you agree to them. If you don't agree, please don't use the app.
 
 You need to be at least 18 to use Win-Win, because trades mean meeting people in person.
 

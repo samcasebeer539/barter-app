@@ -254,7 +254,7 @@ describe('header count', () => {
 		];
 		await render(<DeckOffers posts={posts as any} deckType="queries" />);
 		expect(screen.getByTestId('deck-count')).toHaveTextContent('03');
-		expect(screen.getByTestId('deck-count')).toHaveStyle({ color: colors.actions.query });
+		expect(screen.getByTestId('deck-count')).toHaveStyle({ color: '#fff' });
 		expect(screen.getByText('MY QUERIES')).toHaveStyle({ color: colors.actions.query });
 	});
 

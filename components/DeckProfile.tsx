@@ -22,14 +22,15 @@ import { pad2 } from '@/lib/format';
 import { MAX_POSTS } from '@/config/limits';
 
 const SLIDE_MARGIN = 0;
-// "02/05": on the post on top / across all your posts. All of it is lit in
-// the action's color when the post on top has some; if only other posts do,
-// just the total is lit.
-function CountPair({ onPost, total, color }: { onPost: number; total: number; color: string }) {
-	const litOnPost = onPost > 0;
+// "02/05": on the post on top / across all your posts. All of it is lit
+// white when the post on top has some; if only other posts do, just the
+// total is. (Counts are white or grey on every deck bar; the label carries
+// the action's color.)
+function CountPair({ onPost, total }: { onPost: number; total: number }) {
+	const lit = { color: '#fff' };
 	return (
-		<Text style={[deckStyles.countText, { marginLeft: 'auto' }, litOnPost && { color }]}>
-			{pad2(onPost)}/<Text style={total > 0 ? { color } : undefined}>{pad2(total)}</Text>
+		<Text style={[deckStyles.countText, { marginLeft: 'auto' }, onPost > 0 && lit]}>
+			{pad2(onPost)}/<Text style={total > 0 ? lit : undefined}>{pad2(total)}</Text>
 		</Text>
 	);
 }
@@ -569,7 +570,7 @@ export default function ProfileDeck({
 					>
 						QUERIES
 					</Text>
-					<CountPair onPost={queryCount} total={totalQueryCount} color={colors.actions.query} />
+					<CountPair onPost={queryCount} total={totalQueryCount} />
 				</TouchableOpacity>
 				<TouchableOpacity
 					style={styles.offerButton}
@@ -584,7 +585,7 @@ export default function ProfileDeck({
 					>
 						OFFERS
 					</Text>
-					<CountPair onPost={offerCount} total={totalOfferCount} color={colors.actions.offer} />
+					<CountPair onPost={offerCount} total={totalOfferCount} />
 				</TouchableOpacity>
 			</View>
 

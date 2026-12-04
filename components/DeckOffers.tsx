@@ -130,7 +130,8 @@ export default function OfferDeck({
 				: itemCount,
 		[isQueryDeck, itemsWithPost, itemCount],
 	);
-	// Label and count in the deck's color when there's something in it, grey at zero.
+	// The label in the deck's color and the count white when there's something
+	// in it; both grey at zero.
 	const headerColor = headerCount > 0 ? label.color : colors.ui.secondarydisabled;
 
 	useEffect(() => {
@@ -267,7 +268,7 @@ export default function OfferDeck({
 					<View style={styles.statusBar}>
 						<Text style={[deckStyles.actionButtonText, { marginRight: 'auto', color: headerColor }]}>{label.text}</Text>
 						<View style={deckStyles.cardLineup}>
-							<Text testID="deck-count" style={[deckStyles.countText, { color: headerColor }]}>
+							<Text testID="deck-count" style={[deckStyles.countText, headerCount > 0 && { color: '#fff' }]}>
 								{pad2(headerCount)}
 							</Text>
 						</View>

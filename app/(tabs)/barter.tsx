@@ -361,7 +361,7 @@ export default function BarterScreen() {
 			{/* Same row + pill bar as the decks' headers. */}
 			<View style={[deckStyles.itemCountRow, styles.historyBarRow]}>
 				<TouchableOpacity style={styles.historyBar} onPress={onToggle} disabled={count === 0} activeOpacity={0.8}>
-					{/* Label and count in the bar's color when there's something in it, grey at zero. */}
+					{/* The label in the bar's color and the count white when there's something in it; both grey at zero. */}
 					<Text
 						style={[
 							deckStyles.actionButtonText,
@@ -370,9 +370,7 @@ export default function BarterScreen() {
 					>
 						{label}
 					</Text>
-					<Text style={[deckStyles.countText, { color: count > 0 ? color : colors.ui.secondarydisabled }]}>
-						{String(count).padStart(2, '0')}
-					</Text>
+					<Text style={[deckStyles.countText, count > 0 && { color: '#fff' }]}>{String(count).padStart(2, '0')}</Text>
 					<FontAwesome6
 						name={isOpen ? 'angle-up' : 'angle-down'}
 						size={26}

@@ -8,6 +8,7 @@ jest.mock('firebase/auth', () => ({
 	createUserWithEmailAndPassword: jest.fn(async () => ({})),
 	signInWithEmailAndPassword: jest.fn(async () => ({})),
 	signOut: jest.fn(async () => {}),
+	sendPasswordResetEmail: jest.fn(async () => {}),
 	onAuthStateChanged: jest.fn(() => () => {}),
 }));
 jest.mock('@/components/VerifyEmail', () => ({ sendVerificationEmailOnOpen: jest.fn() }));
@@ -16,7 +17,7 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 
 import Login from '@/app/(auth)/login';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 import { sendVerificationEmailOnOpen } from '@/components/VerifyEmail';
 import { apiJson } from '@/lib/api';
 import { TEXT_LIMITS } from '@/config/textLimits';
@@ -434,4 +435,74 @@ test('the Terms and Privacy Policy links open them; signing in needs no agreemen
 	await fireEvent.press(screen.getByText('Terms'));
 	await fireEvent.press(screen.getByText('Privacy Policy'));
 	expect(mockPush.mock.calls).toEqual([['/legal?doc=terms'], ['/legal?doc=privacy']]);
+});
+
+// Forgot password
+
+// ── forgot password ──────────────────────────────────────────────────────────
+
+const RESET_SENT_MESSAGE =
+	"If an account exists for that email, we've sent a link to reset your password. Check your spam folder if you don't see it.";
+const ENTER_EMAIL_MESSAGE = 'Please enter your email above, then tap Forgot password.';
+
+test('"Forgot password?" is on the sign-in screen only', async () => {
+	await render(<Login />);
+	expect(screen.getByText('Forgot password?')).toBeTruthy();
+	await goToSignUp();
+	expect(screen.queryByText('Forgot password?')).toBeNull();
+	await goToSignIn();
+	expect(screen.getByText('Forgot password?')).toBeTruthy();
+});
+
+test('"Forgot password?" is not on the "Almost there!" step', async () => {
+	require('@/lib/firebase').auth.currentUser = { uid: 'u1' };
+	await render(<Login />);
+	await layoutFindsNoProfile();
+	expect(screen.getByText('Almost there!')).toBeTruthy();
+	expect(screen.queryByText('Forgot password?')).toBeNull();
+});
+
+test('Forgot password sends a reset link to the typed email (spaces ignored) and says so', async () => {
+	await render(<Login />);
+	await type('Email', '  alice@example.com ');
+	await tap('Forgot password?');
+	await flush();
+	expect(sendPasswordResetEmail).toHaveBeenCalledWith(
+		expect.objectContaining({ name: 'test-auth' }),
+		'alice@example.com',
+	);
+	expect(alertMock).toHaveBeenCalledWith(RESET_SENT_MESSAGE);
+	expect(signInWithEmailAndPassword).not.toHaveBeenCalled(); // it doesn't need, or use, a password
+	expect(screen.getByText('SIGN IN')).toBeTruthy(); // buttons are back, not stuck loading
+});
+
+test.each([
+	['no email', '', ENTER_EMAIL_MESSAGE],
+	['a blank email', '   ', ENTER_EMAIL_MESSAGE],
+	['an email with no @', 'alice', 'Please enter a valid email.'],
+	['an email with no domain', 'alice@', 'Please enter a valid email.'],
+])('Forgot password with %s is refused with a clear message', async (_label, emailText, message) => {
+	await render(<Login />);
+	await type('Email', emailText);
+	await tap('Forgot password?');
+	await flush();
+	expect(alertMock).toHaveBeenCalledWith(message);
+	expect(sendPasswordResetEmail).not.toHaveBeenCalled(); // never reaches Firebase
+	expect(screen.getByText('SIGN IN')).toBeTruthy();
+});
+
+test.each([
+	['auth/user-not-found', RESET_SENT_MESSAGE], // same as success: nobody can tell who has an account
+	['auth/invalid-email', 'Please enter a valid email.'],
+	['auth/too-many-requests', 'Too many attempts. Please wait a few minutes and try again.'],
+	['auth/network-request-failed', "Couldn't connect. Check your internet connection and try again."],
+	['auth/something-new', "Couldn't send the reset email. Please try again."],
+])('Forgot password error %s shows a clear message', async (code, message) => {
+	(sendPasswordResetEmail as jest.Mock).mockRejectedValueOnce(authError(code));
+	await render(<Login />);
+	await type('Email', 'alice@example.com');
+	await tap('Forgot password?');
+	await flush();
+	expect(alertMock).toHaveBeenCalledWith(message);
+	expect(screen.getByText('SIGN IN')).toBeTruthy(); // button back, can try again
 });

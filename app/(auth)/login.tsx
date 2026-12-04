@@ -10,7 +10,12 @@ import {
 	Platform,
 } from 'react-native';
 import { auth } from '@/lib/firebase';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import {
+	createUserWithEmailAndPassword,
+	signInWithEmailAndPassword,
+	sendPasswordResetEmail,
+	signOut,
+} from 'firebase/auth';
 // import {
 // 	GoogleSignin,
 // 	isSuccessResponse,
@@ -175,6 +180,50 @@ export default function HandleLogin() {
 				return 'Please enter a valid email.';
 			default:
 				return 'Sign In Failed: Please try again'; // anything unexpected
+		}
+	};
+
+	const getResetErrorMessage = (e: any) => {
+		switch (e?.code) {
+			case 'auth/user-not-found':
+				// Same answer whether or not the account exists, so this screen
+				// can't be used to find out who has one.
+				return "If an account exists for that email, we've sent a link to reset your password. Check your spam folder if you don't see it.";
+			case 'auth/invalid-email':
+				return 'Please enter a valid email.';
+			case 'auth/too-many-requests':
+				return 'Too many attempts. Please wait a few minutes and try again.';
+			case 'auth/network-request-failed':
+				return "Couldn't connect. Check your internet connection and try again.";
+			default:
+				return "Couldn't send the reset email. Please try again.";
+		}
+	};
+
+	const forgotPassword = async () => {
+		if (loading) return;
+
+		// Checked before loading starts, so the form never sticks on the spinner.
+		const trimmedEmail = email.trim();
+		if (!trimmedEmail) {
+			alert('Please enter your email above, then tap Forgot password.');
+			return;
+		}
+		if (!EMAIL_PATTERN.test(trimmedEmail)) {
+			alert('Please enter a valid email.');
+			return;
+		}
+
+		setLoading(true);
+		try {
+			await sendPasswordResetEmail(auth, trimmedEmail);
+			alert(
+				"If an account exists for that email, we've sent a link to reset your password. Check your spam folder if you don't see it.",
+			);
+		} catch (e: any) {
+			alert(getResetErrorMessage(e));
+		} finally {
+			setLoading(false);
 		}
 	};
 
@@ -470,6 +519,19 @@ export default function HandleLogin() {
 								<Text style={styles.switchLink}>{isSigningUp ? 'Sign in' : 'Sign up here'}</Text>
 							</TouchableOpacity>
 						</View>
+						{!isSigningUp && (
+							<TouchableOpacity
+								disabled={loading}
+								hitSlop={8}
+								onPress={forgotPassword}
+								style={styles.forgotRow}
+								testID="forgot-password"
+								accessibilityRole="button"
+								accessibilityLabel="Forgot password"
+							>
+								<Text style={styles.switchLink}>Forgot password?</Text>
+							</TouchableOpacity>
+						)}
 					</>
 				)}
 			</View>
@@ -587,4 +649,5 @@ const styles = StyleSheet.create({
 	switchRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 24 },
 	switchText: { color: colors.ui.secondarydisabled },
 	switchLink: { color: '#fff', textDecorationLine: 'underline' },
+	forgotRow: { alignSelf: 'center', marginTop: 12 },
 });

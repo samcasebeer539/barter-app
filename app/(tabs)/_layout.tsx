@@ -14,6 +14,7 @@ export default function TabsLayout() {
 		<SafeAreaProvider>
 			<Tabs
 				screenOptions={{
+					sceneStyle: { backgroundColor: '#000' },
 					tabBarActiveTintColor: '#fff',
 					tabBarInactiveTintColor: colors.ui.secondarydisabled,
 

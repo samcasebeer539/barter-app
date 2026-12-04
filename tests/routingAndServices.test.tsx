@@ -13,6 +13,8 @@ jest.mock('expo-router', () => {
 	const { Text } = require('react-native');
 	return {
 		Stack: () => <Text>app</Text>,
+		DarkTheme: { colors: {} },
+		ThemeProvider: ({ children }: { children: React.ReactNode }) => children,
 		useRouter: () => ({ replace: mockNav.replace }),
 		useSegments: () => mockNav.segments,
 	};

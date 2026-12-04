@@ -1,4 +1,4 @@
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -14,6 +14,8 @@ import { registerForPush, notificationRoute } from '@/lib/push';
 import VerifyEmail from '@/components/VerifyEmail';
 import { useFonts } from 'expo-font';
 import * as SystemUI from 'expo-system-ui';
+
+const BLACK_THEME = { ...DarkTheme, colors: { ...DarkTheme.colors, background: '#000', card: '#000' } };
 
 // The window behind the app: black, so screen transitions never show white.
 SystemUI.setBackgroundColorAsync('#000000').catch(() => {});
@@ -155,13 +157,14 @@ function RootLayout() {
 
 	// The app is dark everywhere, so the status bar (time, battery) is white
 	// on every screen. Expo Go sets its own, which hid this in development.
+	// The dark navigation theme, black: the navigators and tab screens behind
+	// each page are otherwise near-white, and showed at the edges while sliding
+	// to and from settings.
 	return (
-		<>
+		<ThemeProvider value={BLACK_THEME}>
 			<StatusBar style="light" />
-			{/* Black behind every screen, so moving to and from settings doesn't
-			    flash white at the edges. */}
 			<Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000' } }} />
-		</>
+		</ThemeProvider>
 	);
 }
 

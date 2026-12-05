@@ -30,6 +30,14 @@ def q(text):
     return f"\u201c{text}\u201d"
 
 
+def titles_list(titles):
+    """“Lamp”, “Lamp” and “Chair”, or “Lamp”, “Chair” and “Rug”."""
+    quoted = [q(t) for t in titles]
+    if len(quoted) <= 1:
+        return "".join(quoted)
+    return f"{', '.join(quoted[:-1])} and {quoted[-1]}"
+
+
 def receiving(game, user_id):
     """What this player gets in the trade: the other side's cards, as
     “Lamp”, “Lamp” and “Chair”, or “Lamp” and 2 more items. Falls back to
@@ -121,24 +129,30 @@ def _declined(game, move, before_phase):
     reason, actor_id = move.get("reason"), move.get("actor_id")
     if reason == "blocked" or actor_id is None:
         return
-    item = q(post_title_of(game.target_post_id))
     other = game.other_user(actor_id)
+    # Each player is told about what they'd have received.
+    item = lambda who: receiving(game, who)  # noqa: E731
     # Declined offers are listed on the open tab (DECLINED OFFERS); trades
     # declined after bartering began, on the close tab (DECLINED TRADES).
     shown_in = before_phase if before_phase in BEFORE_BARTER else "close"
     where = lambda who: destination(game, who, shown_in)  # noqa: E731
     if reason == "turn_timeout":
-        notify_user(actor_id, "Trade declined", f"Your turn ran out, so your trade for {item} was declined.", where(actor_id))
+        notify_user(actor_id, "Trade declined", f"Your turn ran out, so your trade for {item(actor_id)} was declined.", where(actor_id))
         notify_user(other, "Trade declined",
-                    f"{first_name_of(actor_id)}'s turn ran out, so your trade for {item} was declined.", where(other))
+                    f"{first_name_of(actor_id)}'s turn ran out, so your trade for {item(other)} was declined.", where(other))
     elif reason == "post_traded":
-        notify_user(other, "Trade declined",
-                    f"An item in your trade for {item} was traded in another deal, so this trade was declined.", where(other))
+        traded = move.get("post_titles") or []
+        if traded:
+            verb = "was" if len(traded) == 1 else "were"
+            body = f"{titles_list(traded)} {verb} traded in another deal, so your trade with {first_name_of(actor_id)} was declined."
+        else:
+            body = f"An item in your trade for {item(other)} was traded in another deal, so this trade was declined."
+        notify_user(other, "Trade declined", body, where(other))
     elif reason == "account_deleted":
-        notify_user(other, "Trade ended", f"Your trade for {item} ended because the other member left Win-Win.", where(other))
+        notify_user(other, "Trade ended", f"Your trade for {item(other)} ended because the other member left Win-Win.", where(other))
     else:
         what = "offer on" if before_phase == "offer_pending" else "trade for"
-        notify_user(other, "Trade declined", f"{first_name_of(actor_id)} declined your {what} {item}.", where(other))
+        notify_user(other, "Trade declined", f"{first_name_of(actor_id)} declined your {what} {item(other)}.", where(other))
 
 
 # ── from the background check ────────────────────────────────────────────────

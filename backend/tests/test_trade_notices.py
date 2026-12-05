@@ -72,7 +72,8 @@ def test_declined_offer_and_declined_trade(api, people, post, outbox):
     outbox.clear()
     api.post("/dev/trades/trade_details/decline", as_="bob", json={"gameId": late})
     [declined] = outbox
-    assert declined["to"] == TOKENS["alice"] and declined["body"] == "Bob declined your trade for “Vase”."
+    # Alice would have got Bob's chair: that's what she's told about.
+    assert declined["to"] == TOKENS["alice"] and declined["body"] == "Bob declined your trade for “Chair”."
     assert declined["data"] == {"screen": "barter", "tab": "close", "gameId": late}  # DECLINED TRADES
 
 
@@ -85,7 +86,7 @@ def test_items_traded_elsewhere_decline_the_other_trades(api, people, post, game
     outbox.clear()
     api.post("/dev/trades/trade_details/accept", as_="bob", json={"gameId": str(gid)})
     [message] = to(outbox, "cara")
-    assert "traded in another deal" in message["body"]
+    assert message["body"] == "“Lamp” was traded in another deal, so your trade with Alice was declined."
     assert message["data"] == {"screen": "barter", "tab": "open", "gameId": str(caras)}
 
 

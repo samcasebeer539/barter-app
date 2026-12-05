@@ -240,11 +240,12 @@ class Game:
         return move_id
 
     @classmethod
-    def force_decline(cls, game_id: ObjectId, actor_id_for, reason: str, now: datetime = None) -> bool:
+    def force_decline(cls, game_id: ObjectId, actor_id_for, reason: str, now: datetime = None, details_for=None) -> bool:
         """Decline a game no matter what's happening in it (blocking, its post
         being traded). Retries if a player's move lands at the same moment.
-        actor_id_for(game) picks who the decline is credited to. Returns True
-        if it declined the game, False if it had already ended."""
+        actor_id_for(game) picks who the decline is credited to; details_for(game),
+        if given, adds fields to the decline move. Returns True if it declined
+        the game, False if it had already ended."""
         now = now or datetime.now(timezone.utc)
         for _ in range(5):
             game = cls.get(game_id)
@@ -261,6 +262,7 @@ class Game:
                     "reason": reason,
                     "created_at": now,
                     "messages": [],
+                    **(details_for(game) if details_for else {}),
                 })
             except GameConflictError:
                 continue
@@ -565,7 +567,14 @@ class Game:
         dealers = {self.initiator_user_id, self.receiver_user_id}
         def owner(g):
             return next((u for u in (g.receiver_user_id, g.initiator_user_id) if u in dealers), g.receiver_user_id)
-        return sum(Game.force_decline(doc["_id"], owner, "post_traded", now) for doc in docs)
+        def traded_here(g):
+            # Which of its posts went in this deal, by title (kept on the
+            # decline, so the history and notification can name them even if
+            # a post is deleted later).
+            ids = [i for i in g.post_ids() if i in mine]
+            titles = {p["_id"]: p.get("post_title") for p in posts_collection.find({"_id": {"$in": ids}}, {"post_title": 1})}
+            return {"post_ids": ids, "post_titles": [titles[i] for i in ids if titles.get(i)]}
+        return sum(Game.force_decline(doc["_id"], owner, "post_traded", now, traded_here) for doc in docs)
 
     # A traded post records which deal took it (traded_in), so two deals
     # with the same post that agree at the same moment can't both have it,

@@ -29,6 +29,9 @@ def test_finalizing_declines_every_other_game_with_those_items(api, user, post, 
         assert phase_of(gid) == "declined"
         d = db.trades_collection.find_one({"game_id": gid, "type": "decline"})
         assert (d["reason"], d["actor_id"]) == ("post_traded", credited["_id"])
+    # The decline names which of its posts went in the deal.
+    assert db.trades_collection.find_one({"game_id": chair_in_barter, "type": "decline"})["post_titles"] == ["Chair"]
+    assert db.trades_collection.find_one({"game_id": offer_on_lamp, "type": "decline"})["post_ids"] == [lamp]
     assert phase_of(untouched) == "offer_pending"
 
 

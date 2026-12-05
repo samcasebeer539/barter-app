@@ -271,12 +271,26 @@ export function resolvePostName(postId: string | undefined, posts: Post[]): stri
 	return posts.find(p => p._id === postId)?.name ?? '';
 }
 
+/** "Lamp", "Lamp and Chair", "Lamp, Chair and Rug". */
+function namesList(names: string[]): string {
+	return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
 /** The line for a trade the app declined by itself, or null for a
- *  person's own decline (and blocks, which read like one). */
-export function autoDeclineReason(reason: unknown, byMe: boolean, partnerName: string): string | null {
+ *  person's own decline (and blocks, which read like one). tradedTitles:
+ *  for post_traded, which of its posts went in another deal (older
+ *  declines don't say). */
+export function autoDeclineReason(
+	reason: unknown,
+	byMe: boolean,
+	partnerName: string,
+	tradedTitles: string[] = [],
+): string | null {
 	switch (reason) {
 		case 'post_traded':
-			return 'Declined: an item in this trade was traded in another deal';
+			return tradedTitles.length
+				? `Declined: ${namesList(tradedTitles)} ${tradedTitles.length === 1 ? 'was' : 'were'} traded in another deal`
+				: 'Declined: an item in this trade was traded in another deal';
 		case 'account_deleted':
 			return 'Declined: the other member deleted their account';
 		case 'turn_timeout':
@@ -368,7 +382,10 @@ export function buildTradeTurns(
 					// Declined automatically: say why, not "Bob declined".
 					// (A block reads as an ordinary decline, so the blocked
 					// person isn't told.)
-					const why = autoDeclineReason(t.reason, isUser, partnerFirstName);
+					const traded = Array.isArray(t.post_titles)
+						? t.post_titles.filter((x: unknown) => typeof x === 'string' && x)
+						: [];
+					const why = autoDeclineReason(t.reason, isUser, partnerFirstName, traded);
 					return why ? { type: 'turnDeclineAuto', item: why, isUser } : { type: 'turnDecline', user, isUser };
 				}
 

@@ -185,11 +185,15 @@ test('close tab: asks for history only when wanted, defaults the rest', async ()
 
 test('a trade the app declined says why, not "Bob declined"', () => {
 	const line = (t: object) => build([{ type: 'decline', ...t }])[0];
-	expect(line({ actor_id: THEM, auto: true, reason: 'post_traded' })).toEqual({
+	expect(line({ actor_id: THEM, auto: true, reason: 'post_traded', post_titles: ['Lamp'] })).toEqual({
 		type: 'turnDeclineAuto',
-		item: 'Declined: an item in this trade was traded in another deal',
+		item: 'Declined: Lamp was traded in another deal',
 		isUser: false,
 	});
+	expect(line({ actor_id: ME, auto: true, reason: 'post_traded', post_titles: ['Lamp', 'Chair', 'Rug'] }).item).toBe(
+		'Declined: Lamp, Chair and Rug were traded in another deal',
+	);
+	// Declines from before the items were recorded.
 	expect(line({ actor_id: ME, auto: true, reason: 'post_traded' }).item).toBe(
 		'Declined: an item in this trade was traded in another deal',
 	);

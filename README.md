@@ -1,95 +1,99 @@
 # Win-Win
 
-## Tech Stack
+A bartering app: post things you have, browse what people near you are
+offering, and trade by playing turns on a shared deck of cards (ask, offer,
+barter, agree where and when to meet). No money changes hands.
 
-- Frontend: React Native + Expo
-- Backend: MongoDB + Flask
-- Testing: Expo Go on iPhone
+- **App:** React Native with Expo (SDK 58) and Expo Router, TypeScript. iPhone only.
+- **Server:** Flask on MongoDB Atlas, with Firebase for sign-in and photo storage.
+  Hosted on Render.
+- **Notifications:** Expo push notifications, sent by the server.
+- **Errors:** Sentry (app and server).
 
-## Prerequisites
+## Getting started
 
-Make sure you have these installed:
-- Node.js
-- npm or yarn
-- Expo Go app on your iPhone ([Download from App Store](https://apps.apple.com/app/expo-go/id982107779))
+You need Node.js, Python 3.11+, and the [Expo Go](https://apps.apple.com/app/expo-go/id982107779)
+app on your iPhone.
 
-## Setup Instructions
-
-### 1. Clone the repository
 ```bash
 git clone https://github.com/samcasebeer539/barter-app.git
 cd barter-app
-```
-
-### 2. Install dependencies
-```bash
 npm install
 ```
 
-### 3. Start the development frontend server
-```bash
-npm start
-# or
-npx expo start
-# or
-npx expo start --tunnel
-# this is the one that works for me
-npx expo start --tunnel --clear
-# this worked when just tunnel didn't
-```
+### Settings
 
-### 4. Start the development backend server
+The app reads its settings from a `.env` file in the project folder (not
+committed). Ask Sam for the values:
 
-```bash
-python3 backend/init.py
-```
+| Variable | What it is |
+| --- | --- |
+| `EXPO_PUBLIC_API_URL` | The server the app talks to: your local server (below) or the hosted one |
+| `EXPO_PUBLIC_FIREBASE_*` | The Firebase project's web settings (API key, app ID, auth domain, sender ID, project ID, storage bucket) |
+| `EXPO_PUBLIC_SENTRY_DSN` | Optional: reports app errors to Sentry |
 
-### 5. Run on your iPhone
-1. Open the Expo Go app on your iPhone
-2. Scan the QR code shown in your terminal
+The server reads `backend/.env`: the Atlas database user and password, and
+the path to the Firebase admin credentials. Every server setting is listed
+in [docs/DEPLOY.md](docs/DEPLOY.md).
 
-## initial project structure
-
-```
-barter-app/
-├── app/                    # App screens (Expo Router file-based routing)
-│   ├── _layout.tsx        # Root layout with navigation
-│   ├── feed.tsx          # Home screen
-│   ├── barter.tsx       # Browse listings screen
-│   └── profile.tsx        # User profile screen
-├── components/
-    ├── card.tsx   
-├── assets/                # Images, fonts, etc. 
-├── app.json              # Expo configuration
-├── package.json          # Dependencies
-├── tsconfig.json         # TypeScript config
-└── README.md            # This file
-```
-
-## Features (To Be Implemented)
-See GitHub Projects page
-
-## Development Tips
-
-### Hot Reload
-Expo supports hot reload! Changes you make will automatically appear on your phone.
-
-### Debugging
-- Shake your phone to open the Expo dev menu
-- Use React Native Debugger for advanced debugging
-
-## Building for Production
-
-Deploy:
+### Run it
 
 ```bash
-# Build for iOS (requires Expo account)
-eas build --platform ios
+# The server (development only; production uses gunicorn, see docs/DEPLOY.md)
+cd backend
+pip install -r requirements.txt -r requirements-dev.txt
+python init.py
 
-# Build for Android
-eas build --platform android
+# The app, in another terminal
+npx expo start --tunnel        # add --clear if it acts up
 ```
 
+Scan the QR code with your iPhone's camera to open it in Expo Go. Changes
+reload on the phone as you save. Shake the phone for the developer menu.
+
+## Project layout
+
+```
+app/              Screens (Expo Router: each file is a route)
+  (auth)/         Log in / sign up, terms and privacy
+  (tabs)/         Feed, Barter (open / barter / close tabs) and Profile
+  settings.tsx    Settings
+components/       Cards, decks, bars and the trade turn list
+services/         Talking to the server (posts, profiles, trades, feed)
+lib/              Firebase, the API client, push notifications, helpers
+config/, styles/  Trade actions and wording, colours and fonts
+tests/            The app's tests (Jest)
+.maestro/         End-to-end tests (Maestro)
+
+backend/
+  init.py         The Flask app and its routes (routes/)
+  models/         The trade game: phases, turns, cards
+  push.py, trade_notices.py, turn_reminders.py
+                  Notifications, and the every-5-minutes check for
+                  expiring turns, meetup reminders and review nudges
+  tests/          The server's tests (pytest)
+
+docs/             Deploying, builds, E2E tests, release checklist, legal text
+```
+
+## Tests and checks
+
+Every push runs these on GitHub (Actions), and the server redeploys on
+Render once they pass.
+
+```bash
+npm test                   # app tests
+npm run lint               # ESLint
+npx tsc --noEmit           # type check
+npm run format:check       # formatting
+
+cd backend
+python -m pytest           # server tests
+ruff check .               # server lint
+```
+
+End-to-end tests drive the real app in the iOS simulator against a test
+server. See [docs/E2E_TESTS.md](docs/E2E_TESTS.md).
 
 ## Code style
 
@@ -100,7 +104,24 @@ keeps 4 spaces and is checked by Ruff.
 - **Before each commit** a hook formats the files you're committing
   (`.husky/pre-commit`, set up by `npm install`), so they always pass the
   formatting check on GitHub.
-- `npm run format` formats everything; `npm run format:check`, `npm run lint`
-  and `npx tsc --noEmit` run the same checks as GitHub (the App tests
-  workflow).
+- `npm run format` formats everything.
 - To commit without the hook (rarely needed): `git commit --no-verify`.
+
+## Builds and releases
+
+Builds are made with EAS (Expo's build service):
+
+```bash
+# A TestFlight build, sent to App Store Connect when it's done
+eas build --platform ios --profile production --auto-submit
+```
+
+Server-only changes don't need a new build. Changes to native settings
+(`app.json`, new native packages) do; plain code changes can be tested in
+Expo Go first.
+
+- [docs/APP_BUILDS.md](docs/APP_BUILDS.md): builds, TestFlight and app settings
+- [docs/DEPLOY.md](docs/DEPLOY.md): running the server on Render, and its settings
+- [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md): what's left before the App Store
+- [docs/terms.md](docs/terms.md), [docs/privacy.md](docs/privacy.md): the legal text, published at
+  [samcasebeer539.github.io/barter-app](https://samcasebeer539.github.io/barter-app/privacy/)

@@ -9,7 +9,9 @@ when you ask (see Running them).
 `.maestro/main.yaml` runs these in order with one fresh account:
 
 1. **Sign up**: names, email, password; refused until the 18+ / Terms box
-   is ticked; lands on the feed.
+   is ticked; "Check your email" appears, the test server marks the email
+   verified (standing in for the emailed link), I'VE VERIFIED, and it lands
+   on the feed.
 2. **Ask a question** from the feed: QUERY on the wheel, type, send; the
    line says which item it's about.
 3. **Make an offer** from the feed.

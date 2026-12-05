@@ -93,3 +93,19 @@ def test_the_real_servers_sign_in_check_lets_test_routes_through_only_on_a_test_
     with init.app.test_request_context("/dev/feed"):
         monkeypatch.setenv("E2E_TOKEN", "secret")
         assert init.require_firebase_token()[1] == 401  # everything else still needs a sign-in
+
+
+def test_verify_marks_only_a_test_account_verified(e2e, monkeypatch):
+    import firebase_admin.auth as fb
+
+    class Account:
+        uid = "tester-uid"
+
+    updates = []
+    monkeypatch.setattr(fb, "get_user_by_email", lambda email: Account(), raising=False)
+    monkeypatch.setattr(fb, "update_user", lambda uid, **changes: updates.append((uid, changes)), raising=False)
+    assert e2e("/e2e/verify", {"email": "e2e+abc123@example.com"}) == (200, {"verified": True})
+    assert updates == [("tester-uid", {"email_verified": True})]
+    # A real person's address is refused.
+    assert e2e("/e2e/verify", {"email": "sam@gmail.com"})[0] == 400
+    assert len(updates) == 1

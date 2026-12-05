@@ -20,7 +20,11 @@ onFlowComplete:
         API: ${MAESTRO_E2E_API}
         TOKEN: ${MAESTRO_E2E_TOKEN}
 ---
-- runFlow: flows/sign-up.yaml
+- runFlow:
+    file: flows/sign-up.yaml
+    env:
+      API: ${MAESTRO_E2E_API}
+      TOKEN: ${MAESTRO_E2E_TOKEN}
 - runFlow: flows/ask-question.yaml
 - runFlow: flows/make-offer.yaml
 - runFlow:

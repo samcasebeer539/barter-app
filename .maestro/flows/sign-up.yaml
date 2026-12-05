@@ -1,5 +1,6 @@
 # Sign up: names, email, password, the 18+/Terms box (refused without it),
-# then the feed. (The Terms links are covered by tests/login.test.tsx.)
+# verify the email (the test server stands in for the emailed link), then
+# the feed. (The Terms links are covered by tests/login.test.tsx.)
 appId: digital.samart.winwin
 ---
 - launchApp:
@@ -43,7 +44,18 @@ appId: digital.samart.winwin
 - tapOn:
     text: Not Now
     optional: true
+# "Check your email": the first email goes out by itself.
+- extendedWaitUntil:
+    visible: Check your email
+    timeout: 90000 # the test server waking up
+- runScript:
+    file: ../scripts/verify.js
+    env:
+      API: ${API}
+      TOKEN: ${TOKEN}
+- tapOn:
+    id: verify-check
 - extendedWaitUntil:
     visible:
       id: feed-search
-    timeout: 90000 # the test server waking up
+    timeout: 60000

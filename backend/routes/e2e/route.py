@@ -5,6 +5,8 @@ person" it trades with, who has no app or Firebase sign-in:
 
   POST /e2e/partner        make a partner with posts            {titles?} -> {partnerId, posts}
   POST /e2e/answer         partner answers every open question  {partnerId} -> {answered}
+  POST /e2e/verify         mark the test account's email verified, as
+                           tapping the emailed link would  {email} -> {verified}
   POST /e2e/cleanup        remove the partner and their trades, and the
                            test account if a run stopped before deleting it
                            {partnerId, testerEmail?}
@@ -151,6 +153,23 @@ def _remove_tester(email):
     except Exception:
         log.info("No Firebase sign-in to remove for %s", email)
     return True
+
+
+@e2e_bp.route("/e2e/verify", methods=["POST"])
+def verify_email():
+    """Stands in for tapping the link in the verification email (sent to
+    an example.com address nobody reads). Only the tests' own addresses."""
+    email = (request.json or {}).get("email")
+    if not isinstance(email, str) or not TESTER_EMAIL.match(email):
+        return jsonify({"error": "Not a test account"}), 400
+    from firebase_admin import auth as firebase_auth
+
+    try:
+        uid = firebase_auth.get_user_by_email(email).uid
+    except Exception:
+        return jsonify({"error": "No such account"}), 404
+    firebase_auth.update_user(uid, email_verified=True)
+    return jsonify({"verified": True}), 200
 
 
 @e2e_bp.route("/e2e/cleanup", methods=["POST"])

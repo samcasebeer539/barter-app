@@ -50,7 +50,8 @@ def test_trade_agreed_tells_the_other_player_where_and_when(api, people, post, g
     api.post("/dev/trades/trade_details/accept", as_="bob", json={"gameId": str(gid)})  # Bob's accept agrees it
     [agreed] = to(outbox, "alice")
     assert agreed["title"] == "Trade agreed"
-    assert agreed["body"] == "Bob accepted your trade for “Lamp”. Meet at Library, Tomorrow 2:00 PM."
+    # Alice gets Bob's chair (her lamp is what she gives).
+    assert agreed["body"] == "Bob accepted your trade for “Chair”. Meet at Library, Tomorrow 2:00 PM."
     assert agreed["data"] == {"screen": "barter", "tab": "close", "gameId": str(gid)}
     assert to(outbox, "bob") == []  # he just did it
     assert db.games_collection.find_one({"_id": gid}).get("meetup_at") is not None
@@ -113,10 +114,22 @@ def test_meetup_reminder_an_hour_before_once_for_both(people, post, game, turn, 
     gid = game(bob, alice, lamp, phase="agreed", initiator_cards=[chair], meetup_at=NOW() + timedelta(minutes=50))
     turn(gid, "where", alice, location_name="Library")
     assert turn_reminders.remind_meetups() == 1
-    assert to(outbox, "alice")[0]["body"] == "You're meeting Bob in about an hour at Library for “Lamp”."
+    # Each is told what they're getting: Alice the chair, Bob the lamp.
+    assert to(outbox, "alice")[0]["body"] == "You're meeting Bob in about an hour at Library for “Chair”."
     assert to(outbox, "bob")[0]["body"] == "You're meeting Alice in about an hour at Library for “Lamp”."
     assert to(outbox, "bob")[0]["data"] == {"screen": "barter", "tab": "close", "gameId": str(gid)}
     assert turn_reminders.remind_meetups() == 0  # once
+
+
+def test_meetup_reminder_names_every_item_each_player_gets(people, post, game, turn, outbox):
+    alice, bob = people["alice"], people["bob"]
+    lamp, vase = post(alice, "Lamp"), post(alice, "Vase")
+    chair, rug, mug = post(bob, "Chair"), post(bob, "Rug"), post(bob, "Mug")
+    game(bob, alice, lamp, phase="agreed", initiator_cards=[chair, rug, mug], receiver_cards=[lamp, vase],
+         meetup_at=NOW() + timedelta(minutes=50))
+    assert turn_reminders.remind_meetups() == 1
+    assert to(outbox, "bob")[0]["body"] == "You're meeting Alice in about an hour for “Lamp” and “Vase”."
+    assert to(outbox, "alice")[0]["body"] == "You're meeting Bob in about an hour for “Chair” and 2 more items."
 
 
 def test_no_meetup_reminder_too_early(people, post, game, outbox):

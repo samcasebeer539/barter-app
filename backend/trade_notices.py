@@ -30,6 +30,25 @@ def q(text):
     return f"\u201c{text}\u201d"
 
 
+def receiving(game, user_id):
+    """What this player gets in the trade: the other side's cards, as
+    “Lamp”, “Lamp” and “Chair”, or “Lamp” and 2 more items. Falls back to
+    the post the trade started on."""
+    other_role = "receiver" if game.role_of(user_id) == "initiator" else "initiator"
+    ids = list(game.cards.get(other_role) or [])
+    if not ids:
+        return q(post_title_of(game.target_post_id))
+    by_id = {p["_id"]: p.get("post_title") for p in backend.posts_collection.find({"_id": {"$in": ids}}, {"post_title": 1})}
+    titles = [q(by_id[i]) for i in ids if by_id.get(i)]
+    if not titles:
+        return q(post_title_of(game.target_post_id))
+    if len(titles) == 1:
+        return titles[0]
+    if len(titles) == 2:
+        return f"{titles[0]} and {titles[1]}"
+    return f"{titles[0]} and {len(titles) - 1} more items"
+
+
 def destination(game, user_id, phase=None):
     """Where this trade is, in the app, for this player. phase: the phase
     to place it by (a declined trade goes where its history is listed)."""
@@ -93,7 +112,7 @@ def _agreed(game, actor_id):
     if when and when.get("proposed_time"):
         details.append(when["proposed_time"])
     meet = f" Meet {', '.join(details)}." if details else ""
-    body = f"{first_name_of(actor_id)} accepted your trade for {q(post_title_of(game.target_post_id))}.{meet}"
+    body = f"{first_name_of(actor_id)} accepted your trade for {receiving(game, to)}.{meet}"
     notify_user(to, "Trade agreed", body, destination(game, to))
 
 
@@ -138,7 +157,7 @@ def meetup_soon(game, minutes):
         other = first_name_of(game.other_user(me))
         at = f" at {place}" if place else ""
         notify_user(me, "Trade coming up",
-                    f"You're meeting {other} {when}{at} for {q(post_title_of(game.target_post_id))}.",
+                    f"You're meeting {other} {when}{at} for {receiving(game, me)}.",
                     destination(game, me))
 
 

@@ -104,10 +104,10 @@ test("the other player's card, before they propose: says so, nothing to pick", a
 
 test('a standing time that has passed, or is too close, is crossed out with what to do', async () => {
 	const { rerender } = await render(<CardDateTime proposedTime="Tue, Dec 1 at 2:00 PM" proposedTimeProblem="passed" />);
-	expect(screen.getByText('This time has passed. Propose a new one with WHEN.')).toBeTruthy();
+	expect(screen.getByText('This time has passed. Propose a new time.')).toBeTruthy();
 	expect(screen.getByText('icon:circle-exclamation')).toBeTruthy();
 	await rerender(<CardDateTime proposedTime="Tue, Dec 1 at 2:00 PM" proposedTimeProblem="soon" />);
-	expect(screen.getByText('Less than 2 hours away. Propose a new time with WHEN.')).toBeTruthy();
+	expect(screen.getByText('Less than 2 hours away. Propose a new time.')).toBeTruthy();
 	await rerender(<CardDateTime proposedTime="Tue, Dec 1 at 2:00 PM" />);
 	expect(screen.queryByText(/Propose a new/)).toBeNull();
 	expect(screen.getByText('icon:circle-check')).toBeTruthy();

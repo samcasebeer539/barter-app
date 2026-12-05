@@ -202,8 +202,8 @@ const MeetupCard: React.FC<MeetupCardProps> = ({
 					{proposedTimeProblem && (
 						<Text style={styles.staleNote}>
 							{proposedTimeProblem === 'passed'
-								? 'This time has passed. Propose a new one with WHEN.'
-								: `Less than ${MEETUP_MIN_LEAD_HOURS} hours away. Propose a new time with WHEN.`}
+								? 'This time has passed. Propose a new time.'
+								: `Less than ${MEETUP_MIN_LEAD_HOURS} hours away. Propose a new time.`}
 						</Text>
 					)}
 				</View>

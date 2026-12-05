@@ -73,7 +73,9 @@ export default function TabsLayout() {
 					options={{
 						tabBarButtonTestID: 'tab-feed',
 						tabBarAccessibilityLabel: 'Feed',
-						tabBarIcon: ({ color }) => <FontAwesome6 name="circle" size={22} color={color} style={{ marginTop: 0 }} />,
+						tabBarIcon: ({ color }) => (
+							<FontAwesome6 name="magnifying-glass" size={22} color={color} style={{ marginTop: 0 }} />
+						),
 					}}
 				/>
 				<Tabs.Screen

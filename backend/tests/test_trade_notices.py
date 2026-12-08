@@ -219,15 +219,13 @@ def test_turn_running_out_while_bartering_names_what_they_get(people, post, game
         "Your turn in your trade for “Chair” ends in about 4 hours. Make a move, or the trade will be declined.")
 
 
-def test_the_offerer_withdrawing_isnt_called_declining_your_offer(api, people, post, outbox):
+def test_the_offerer_withdrawing_sends_nothing(api, people, post, outbox):
     alice = people["alice"]
     lamp = post(alice, "Lamp")
     gid = api.post("/dev/trades/offer", as_="bob", json={"targetPostId": str(lamp)})[1]["gameId"]
     outbox.clear()
     api.post("/dev/trades/trade_details/decline", as_="bob", json={"gameId": gid})
-    [message] = to(outbox, "alice")
-    assert message["body"] == "Bob withdrew their offer on “Lamp”."
-    assert message["data"]["screen"] == "profile"
+    assert outbox == []
 
 
 def test_a_member_leaving_ends_an_offer_on_your_post(people, post, game, outbox):

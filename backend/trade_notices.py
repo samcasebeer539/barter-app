@@ -182,10 +182,7 @@ def _declined(game, move, before_phase):
     elif reason == "account_deleted":
         notify_user(other, "Trade ended", f"{cap(label(other))} ended because the other member left Win-Win.", where(other))
     elif before_phase in BEFORE_BARTER and actor_id == game.initiator_user_id:
-        # The offerer backing out before any bartering.
-        what = "offer" if before_phase == "offer_pending" else "questions"
-        notify_user(other, "Trade declined",
-                    f"{name} withdrew their {what} on {q(post_title_of(game.target_post_id))}.", where(other))
+        return  # the offerer backing out before bartering: nothing to tell
     else:
         notify_user(other, "Trade declined", f"{name} declined {label(other)}.", where(other))
 

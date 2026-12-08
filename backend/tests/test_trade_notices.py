@@ -100,11 +100,13 @@ def test_blocking_doesnt_tell_the_blocked_person(api, people, post, game, outbox
 
 def test_turn_ran_out_tells_both_without_anyone_opening_it(people, post, game, outbox, phase_of):
     alice, bob = people["alice"], people["bob"]
-    gid = game(bob, alice, post(alice, "Lamp"), phase="barter", turn=alice,
+    lamp, chair = post(alice, "Lamp"), post(bob, "Chair")
+    gid = game(bob, alice, lamp, phase="barter", turn=alice, initiator_cards=[chair], receiver_cards=[lamp],
                turn_started_at=NOW() - Game.TURN_TIME_LIMIT - timedelta(minutes=1))
     turn_reminders.check_all()
     assert phase_of(gid) == "declined"
-    assert to(outbox, "alice")[0]["body"] == "Your turn ran out, so your trade for “Lamp” was declined."
+    # Each is told what they'd have got: Alice the chair, Bob the lamp.
+    assert to(outbox, "alice")[0]["body"] == "Your turn ran out, so your trade for “Chair” was declined."
     assert to(outbox, "bob")[0]["body"] == "Alice's turn ran out, so your trade for “Lamp” was declined."
     assert to(outbox, "bob")[0]["data"]["tab"] == "close"  # DECLINED TRADES
 
@@ -167,3 +169,71 @@ def test_one_failing_check_doesnt_stop_the_others(monkeypatch, people, post, gam
     monkeypatch.setattr(turn_reminders, "remind_expiring_turns", broken)
     turn_reminders.check_all()
     assert len(outbox) == 2  # the meetup reminder still went out
+
+
+# ── each notice names the right items for whoever gets it ─────────────────────
+
+def test_your_turn_names_what_this_player_gets_or_who_its_with(api, people, post, outbox):
+    alice, bob = people["alice"], people["bob"]
+    lamp, chair = post(alice, "Lamp"), post(bob, "Chair")
+    gid = api.post("/dev/trades/offer", as_="bob", json={"targetPostId": str(lamp)})[1]["gameId"]
+    assert to(outbox, "alice")[0]["body"] == "Bob made an offer on your “Lamp”."
+    outbox.clear()
+    api.post("/dev/trades/barter", as_="alice", json={"gameId": gid, "selectedPostIds": [str(chair)]})
+    assert to(outbox, "bob")[0]["body"] == "Alice made a move in your trade for “Lamp”."  # Bob gets the lamp
+    outbox.clear()
+    api.post("/dev/trades/stall", as_="bob", json={"gameId": gid})
+    assert to(outbox, "alice")[0]["body"] == "Bob made a move in your trade for “Chair”."  # Alice gets the chair
+
+
+def test_your_turn_with_nothing_coming_names_the_other_player(people, post, game, outbox):
+    from trade_notices import after_move
+    alice, bob = people["alice"], people["bob"]
+    lamp = post(alice, "Lamp")
+    gid = game(bob, alice, lamp, phase="barter", turn=alice, receiver_cards=[lamp])
+    g = Game.get(gid)
+    after_move(g, {"type": "stall", "actor_id": bob["_id"]}, "barter", bob["_id"])
+    # Bob hasn't put anything in: not "your trade for “Lamp”" (Alice's own).
+    assert to(outbox, "alice")[0]["body"] == "Bob made a move in your trade."
+
+
+def test_a_question_played_as_a_turn_names_the_post_and_the_question(api, people, post, outbox):
+    alice, bob = people["alice"], people["bob"]
+    lamp, chair = post(alice, "Lamp"), post(bob, "Chair")
+    gid = api.post("/dev/trades/offer", as_="bob", json={"targetPostId": str(lamp)})[1]["gameId"]
+    api.post("/dev/trades/barter", as_="alice", json={"gameId": gid, "selectedPostIds": [str(chair)]})
+    outbox.clear()
+    api.post("/dev/trades/query", as_="bob", json={"gameId": gid, "targetPostId": str(lamp), "message": "Dimmable?"})
+    [message] = to(outbox, "alice")
+    assert (message["title"], message["body"]) == ("Your turn", "Bob asked about your “Lamp”: Dimmable?")
+    assert message["data"]["tab"] == "barter"
+
+
+def test_turn_running_out_while_bartering_names_what_they_get(people, post, game, outbox):
+    alice, bob = people["alice"], people["bob"]
+    lamp, chair = post(alice, "Lamp"), post(bob, "Chair")
+    game(bob, alice, lamp, phase="barter", turn=alice, initiator_cards=[chair], receiver_cards=[lamp],
+         turn_started_at=NOW() - timedelta(hours=44))
+    turn_reminders.remind_expiring_turns()
+    assert to(outbox, "alice")[0]["body"] == (
+        "Your turn in your trade for “Chair” ends in about 4 hours. Make a move, or the trade will be declined.")
+
+
+def test_the_offerer_withdrawing_isnt_called_declining_your_offer(api, people, post, outbox):
+    alice = people["alice"]
+    lamp = post(alice, "Lamp")
+    gid = api.post("/dev/trades/offer", as_="bob", json={"targetPostId": str(lamp)})[1]["gameId"]
+    outbox.clear()
+    api.post("/dev/trades/trade_details/decline", as_="bob", json={"gameId": gid})
+    [message] = to(outbox, "alice")
+    assert message["body"] == "Bob withdrew their offer on your “Lamp”."
+    assert message["data"]["screen"] == "profile"
+
+
+def test_a_member_leaving_ends_an_offer_on_your_post(people, post, game, outbox):
+    from trade_notices import after_move
+    alice, bob = people["alice"], people["bob"]
+    lamp = post(alice, "Lamp")
+    gid = game(bob, alice, lamp, phase="declined", receiver_cards=[lamp])
+    after_move(Game.get(gid), {"type": "decline", "reason": "account_deleted", "actor_id": bob["_id"]}, "offer_pending", alice["_id"])
+    assert to(outbox, "alice")[0]["body"] == "The offer on your “Lamp” ended because the other member left Win-Win."

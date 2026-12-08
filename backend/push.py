@@ -99,7 +99,7 @@ def notify_question(game, asker_id, post_id, message):
     Never raises."""
     try:
         to = game.other_user(asker_id)
-        body = f"{first_name_of(asker_id)} asked about \u201c{post_title_of(post_id)}\u201d: {short(message)}"
+        body = f"{first_name_of(asker_id)} asked about your \u201c{post_title_of(post_id)}\u201d: {short(message)}"
         notify_user(to, "New question", body, {"screen": "profile", "gameId": str(game._id)})
     except Exception:
         log.exception("Couldn't send question notification")

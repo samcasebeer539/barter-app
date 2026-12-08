@@ -18,7 +18,7 @@ Nothing here raises: a notification problem must never undo a move.
 import logging
 
 import backend
-from push import first_name_of, notify_user, post_title_of
+from push import first_name_of, notify_user, post_title_of, short
 
 log = logging.getLogger(__name__)
 
@@ -40,21 +40,43 @@ def titles_list(titles):
 
 def receiving(game, user_id):
     """What this player gets in the trade: the other side's cards, as
-    “Lamp”, “Lamp” and “Chair”, or “Lamp” and 2 more items. Falls back to
-    the post the trade started on."""
+    “Lamp”, “Lamp” and “Chair”, or “Lamp” and 2 more items. None if the
+    other side has no cards (yet)."""
     other_role = "receiver" if game.role_of(user_id) == "initiator" else "initiator"
     ids = list(game.cards.get(other_role) or [])
     if not ids:
-        return q(post_title_of(game.target_post_id))
+        return None
     by_id = {p["_id"]: p.get("post_title") for p in backend.posts_collection.find({"_id": {"$in": ids}}, {"post_title": 1})}
     titles = [q(by_id[i]) for i in ids if by_id.get(i)]
     if not titles:
-        return q(post_title_of(game.target_post_id))
+        return None
     if len(titles) == 1:
         return titles[0]
     if len(titles) == 2:
         return f"{titles[0]} and {titles[1]}"
     return f"{titles[0]} and {len(titles) - 1} more items"
+
+
+def trade_label(game, user_id, phase=None):
+    """The trade, as this player knows it, for "…was declined" and the like.
+    Before bartering it's about the post the trade is for: the offerer's
+    "your offer on “Lamp”", the owner's "the offer on your “Lamp”" (with
+    only questions so far, "trade" for "offer"). After, it's what this
+    player would get: "your trade for “Chair”", or "your trade with Bob"
+    when the other side has no cards."""
+    phase = phase or game.phase
+    if phase in BEFORE_BARTER:
+        noun = "offer" if phase == "offer_pending" else "trade"
+        target = q(post_title_of(game.target_post_id))
+        if user_id == game.receiver_user_id:
+            return f"the {noun} {'on' if noun == 'offer' else 'for'} your {target}"
+        return f"your {noun} {'on' if noun == 'offer' else 'for'} {target}"
+    items = receiving(game, user_id)
+    return f"your trade for {items}" if items else f"your trade with {first_name_of(game.other_user(user_id))}"
+
+
+def cap(text):
+    return text[:1].upper() + text[1:]
 
 
 def destination(game, user_id, phase=None):
@@ -96,13 +118,19 @@ def _your_turn(game, move, actor_id):
     to = game.turn_user_id
     if actor_id is None or actor_id == to:
         return
-    name, item = first_name_of(actor_id), post_title_of(game.target_post_id)
+    move = move or {}
+    name = first_name_of(actor_id)
     if game.phase == "offer_pending":
-        body = f"{name} made an offer on {q(item)}."
-    elif (move or {}).get("type") == "query":
-        body = f"{name} asked a question in your trade for {q(item)}."
+        body = f"{name} made an offer on your {q(post_title_of(game.target_post_id))}."
+    elif move.get("type") == "query":
+        # A question played as a turn: about one of this player's posts, if
+        # it names one. Answering it comes before their move.
+        message = short(((move.get("messages") or [{}])[0]).get("message", ""))
+        about = move.get("post_name") or (post_title_of(move["target_post_id"]) if move.get("target_post_id") else "")
+        body = f"{name} asked about your {q(about)}: {message}" if about else f"{name} asked: {message}"
     else:
-        body = f"{name} made a move in your trade for {q(item)}."
+        items = receiving(game, to)
+        body = f"{name} made a move in your trade for {items}." if items else f"{name} made a move in your trade."
     notify_user(to, "Your turn", body, destination(game, to))
 
 
@@ -120,7 +148,9 @@ def _agreed(game, actor_id):
     if when and when.get("proposed_time"):
         details.append(when["proposed_time"])
     meet = f" Meet {', '.join(details)}." if details else ""
-    body = f"{first_name_of(actor_id)} accepted your trade for {receiving(game, to)}.{meet}"
+    items = receiving(game, to)
+    deal = f"your trade for {items}" if items else "your trade"
+    body = f"{first_name_of(actor_id)} accepted {deal}.{meet}"
     notify_user(to, "Trade agreed", body, destination(game, to))
 
 
@@ -130,37 +160,43 @@ def _declined(game, move, before_phase):
     if reason == "blocked" or actor_id is None:
         return
     other = game.other_user(actor_id)
-    # Each player is told about what they'd have received.
-    item = lambda who: receiving(game, who)  # noqa: E731
+    name = first_name_of(actor_id)
+    # Each player hears about the trade as they know it (trade_label): what
+    # they'd have received, or before bartering, the post it was for.
+    label = lambda who: trade_label(game, who, before_phase)  # noqa: E731
     # Declined offers are listed on the open tab (DECLINED OFFERS); trades
     # declined after bartering began, on the close tab (DECLINED TRADES).
     shown_in = before_phase if before_phase in BEFORE_BARTER else "close"
     where = lambda who: destination(game, who, shown_in)  # noqa: E731
     if reason == "turn_timeout":
-        notify_user(actor_id, "Trade declined", f"Your turn ran out, so your trade for {item(actor_id)} was declined.", where(actor_id))
-        notify_user(other, "Trade declined",
-                    f"{first_name_of(actor_id)}'s turn ran out, so your trade for {item(other)} was declined.", where(other))
+        notify_user(actor_id, "Trade declined", f"Your turn ran out, so {label(actor_id)} was declined.", where(actor_id))
+        notify_user(other, "Trade declined", f"{name}'s turn ran out, so {label(other)} was declined.", where(other))
     elif reason == "post_traded":
         traded = move.get("post_titles") or []
         if traded:
             verb = "was" if len(traded) == 1 else "were"
-            body = f"{titles_list(traded)} {verb} traded in another deal, so your trade with {first_name_of(actor_id)} was declined."
+            body = f"{titles_list(traded)} {verb} traded in another deal, so your trade with {name} was declined."
         else:
-            body = f"An item in your trade for {item(other)} was traded in another deal, so this trade was declined."
+            body = f"An item in {label(other)} was traded in another deal, so it was declined."
         notify_user(other, "Trade declined", body, where(other))
     elif reason == "account_deleted":
-        notify_user(other, "Trade ended", f"Your trade for {item(other)} ended because the other member left Win-Win.", where(other))
+        notify_user(other, "Trade ended", f"{cap(label(other))} ended because the other member left Win-Win.", where(other))
+    elif before_phase in BEFORE_BARTER and actor_id == game.initiator_user_id:
+        # The offerer backing out before any bartering.
+        what = "offer" if before_phase == "offer_pending" else "questions"
+        notify_user(other, "Trade declined",
+                    f"{name} withdrew their {what} on your {q(post_title_of(game.target_post_id))}.", where(other))
     else:
-        what = "offer on" if before_phase == "offer_pending" else "trade for"
-        notify_user(other, "Trade declined", f"{first_name_of(actor_id)} declined your {what} {item(other)}.", where(other))
+        notify_user(other, "Trade declined", f"{name} declined {label(other)}.", where(other))
 
 
 # ── from the background check ────────────────────────────────────────────────
 
 def turn_running_out(game, hours):
     to = game.turn_user_id
-    body = (f"Your turn in the trade for {q(post_title_of(game.target_post_id))} ends in about "
-            f"{hours} {'hour' if hours == 1 else 'hours'}. Make a move, or the trade will be declined.")
+    # (Only bartering and settling turns are timed: offers don't run out.)
+    span = f"{hours} {'hour' if hours == 1 else 'hours'}"
+    body = f"Your turn in {trade_label(game, to)} ends in about {span}. Make a move, or the trade will be declined."
     notify_user(to, "Your turn is running out", body, destination(game, to))
 
 
@@ -171,8 +207,12 @@ def meetup_soon(game, minutes):
         other = first_name_of(game.other_user(me))
         at = f" at {place}" if place else ""
         notify_user(me, "Trade coming up",
-                    f"You're meeting {other} {when}{at} for {receiving(game, me)}.",
+                    f"You're meeting {other} {when}{at}{for_items(receiving(game, me))}.",
                     destination(game, me))
+
+
+def for_items(items):
+    return f" for {items}" if items else ""
 
 
 def review_nudge(game):

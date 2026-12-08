@@ -177,6 +177,7 @@ for ads): **No**, for everything below.
 | User Content → Photos or Videos | Yes (posts and profile photo) | Yes | App Functionality |
 | User Content → Other User Content | Yes (posts, questions and answers, trade moves, reviews, saved exchange locations, reports) | Yes | App Functionality |
 | Identifiers → User ID | Yes (account ID) | Yes | App Functionality |
+| Identifiers → Device ID | Yes (the push notification token) | Yes | App Functionality |
 | Diagnostics → Crash Data | Yes (Sentry) | Yes (account ID) | App Functionality |
 | Diagnostics → Other Diagnostic Data | Yes (Sentry error reports) | Yes | App Functionality |
 

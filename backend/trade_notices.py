@@ -60,7 +60,7 @@ def receiving(game, user_id):
 def trade_label(game, user_id, phase=None):
     """The trade, as this player knows it, for "…was declined" and the like.
     Before bartering it's about the post the trade is for: the offerer's
-    "your offer on “Lamp”", the owner's "the offer on your “Lamp”" (with
+    "your offer on “Lamp”", the owner's "the offer on “Lamp”" (with
     only questions so far, "trade" for "offer"). After, it's what this
     player would get: "your trade for “Chair”", or "your trade with Bob"
     when the other side has no cards."""
@@ -69,7 +69,7 @@ def trade_label(game, user_id, phase=None):
         noun = "offer" if phase == "offer_pending" else "trade"
         target = q(post_title_of(game.target_post_id))
         if user_id == game.receiver_user_id:
-            return f"the {noun} {'on' if noun == 'offer' else 'for'} your {target}"
+            return f"the {noun} {'on' if noun == 'offer' else 'for'} {target}"
         return f"your {noun} {'on' if noun == 'offer' else 'for'} {target}"
     items = receiving(game, user_id)
     return f"your trade for {items}" if items else f"your trade with {first_name_of(game.other_user(user_id))}"
@@ -121,13 +121,13 @@ def _your_turn(game, move, actor_id):
     move = move or {}
     name = first_name_of(actor_id)
     if game.phase == "offer_pending":
-        body = f"{name} made an offer on your {q(post_title_of(game.target_post_id))}."
+        body = f"{name} made an offer on {q(post_title_of(game.target_post_id))}."
     elif move.get("type") == "query":
         # A question played as a turn: about one of this player's posts, if
         # it names one. Answering it comes before their move.
         message = short(((move.get("messages") or [{}])[0]).get("message", ""))
         about = move.get("post_name") or (post_title_of(move["target_post_id"]) if move.get("target_post_id") else "")
-        body = f"{name} asked about your {q(about)}: {message}" if about else f"{name} asked: {message}"
+        body = f"{name} asked about {q(about)}: {message}" if about else f"{name} asked: {message}"
     else:
         items = receiving(game, to)
         body = f"{name} made a move in your trade for {items}." if items else f"{name} made a move in your trade."
@@ -185,7 +185,7 @@ def _declined(game, move, before_phase):
         # The offerer backing out before any bartering.
         what = "offer" if before_phase == "offer_pending" else "questions"
         notify_user(other, "Trade declined",
-                    f"{name} withdrew their {what} on your {q(post_title_of(game.target_post_id))}.", where(other))
+                    f"{name} withdrew their {what} on {q(post_title_of(game.target_post_id))}.", where(other))
     else:
         notify_user(other, "Trade declined", f"{name} declined {label(other)}.", where(other))
 

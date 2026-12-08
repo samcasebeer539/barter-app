@@ -177,7 +177,7 @@ def test_your_turn_names_what_this_player_gets_or_who_its_with(api, people, post
     alice, bob = people["alice"], people["bob"]
     lamp, chair = post(alice, "Lamp"), post(bob, "Chair")
     gid = api.post("/dev/trades/offer", as_="bob", json={"targetPostId": str(lamp)})[1]["gameId"]
-    assert to(outbox, "alice")[0]["body"] == "Bob made an offer on your “Lamp”."
+    assert to(outbox, "alice")[0]["body"] == "Bob made an offer on “Lamp”."
     outbox.clear()
     api.post("/dev/trades/barter", as_="alice", json={"gameId": gid, "selectedPostIds": [str(chair)]})
     assert to(outbox, "bob")[0]["body"] == "Alice made a move in your trade for “Lamp”."  # Bob gets the lamp
@@ -205,7 +205,7 @@ def test_a_question_played_as_a_turn_names_the_post_and_the_question(api, people
     outbox.clear()
     api.post("/dev/trades/query", as_="bob", json={"gameId": gid, "targetPostId": str(lamp), "message": "Dimmable?"})
     [message] = to(outbox, "alice")
-    assert (message["title"], message["body"]) == ("Your turn", "Bob asked about your “Lamp”: Dimmable?")
+    assert (message["title"], message["body"]) == ("Your turn", "Bob asked about “Lamp”: Dimmable?")
     assert message["data"]["tab"] == "barter"
 
 
@@ -226,7 +226,7 @@ def test_the_offerer_withdrawing_isnt_called_declining_your_offer(api, people, p
     outbox.clear()
     api.post("/dev/trades/trade_details/decline", as_="bob", json={"gameId": gid})
     [message] = to(outbox, "alice")
-    assert message["body"] == "Bob withdrew their offer on your “Lamp”."
+    assert message["body"] == "Bob withdrew their offer on “Lamp”."
     assert message["data"]["screen"] == "profile"
 
 
@@ -236,4 +236,4 @@ def test_a_member_leaving_ends_an_offer_on_your_post(people, post, game, outbox)
     lamp = post(alice, "Lamp")
     gid = game(bob, alice, lamp, phase="declined", receiver_cards=[lamp])
     after_move(Game.get(gid), {"type": "decline", "reason": "account_deleted", "actor_id": bob["_id"]}, "offer_pending", alice["_id"])
-    assert to(outbox, "alice")[0]["body"] == "The offer on your “Lamp” ended because the other member left Win-Win."
+    assert to(outbox, "alice")[0]["body"] == "The offer on “Lamp” ended because the other member left Win-Win."

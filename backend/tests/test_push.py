@@ -102,7 +102,7 @@ def test_a_question_on_your_post_and_its_answer(api, user, post, outbox):
     _, body = api.post("/dev/trades/query", as_="bob", json={"targetPostId": str(lamp), "message": "Is it  still\nworking?"})
     [asked] = outbox
     assert asked["to"] == TOKEN and asked["title"] == "New question"
-    assert asked["body"] == "Bob asked about your \u201cLamp\u201d: Is it still working?"
+    assert asked["body"] == "Bob asked about \u201cLamp\u201d: Is it still working?"
     assert asked["data"] == {"screen": "profile", "gameId": body["gameId"]}
     outbox.clear()
     api.post("/dev/trades/answer", as_="alice", json={"queryId": body["tradeId"], "message": "Yes"})
@@ -153,7 +153,7 @@ def test_owner_asking_an_offerer_goes_to_the_offerers_profile(api, user, post, o
                             json={"gameId": gid, "targetPostId": str(guitar), "message": "Any scratches?"})
     assert status == 201
     [message] = outbox
-    assert message["to"] == OTHER and message["body"] == "Alice asked about your “Guitar”: Any scratches?"
+    assert message["to"] == OTHER and message["body"] == "Alice asked about “Guitar”: Any scratches?"
     assert message["data"] == {"screen": "profile", "gameId": gid}
     # ...and it's listed on Bob's profile, under his guitar, for him to answer.
     _, incoming = api.get("/dev/trades/incoming_queries", as_="bob")

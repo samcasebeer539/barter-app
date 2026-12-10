@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from bson.objectid import ObjectId
-from flask import Blueprint, abort, make_response, redirect, render_template_string, request
+from flask import Blueprint, abort, make_response, redirect, render_template_string, request, url_for
 
 import admin_links
 import moderation
@@ -206,7 +206,7 @@ def act():
     else:
         abort(400)
     # Back to the page (so reloading it doesn't do it again).
-    return redirect(f"{request.path}?t={token}&done={action}", code=303)
+    return redirect(url_for(request.endpoint, t=token, done=action), code=303)
 
 
 PAGE = """<!doctype html>

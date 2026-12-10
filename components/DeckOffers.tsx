@@ -142,6 +142,13 @@ export default function OfferDeck({
 		});
 	}, [itemCount]);
 
+	// The last card went (rescinding your only offer, say): close the deck
+	// rather than leave an empty card under the action's shadow.
+	useEffect(() => {
+		if (isExpanded && itemCount === 0) toggleExpanded();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [isExpanded, itemCount]);
+
 	// Stable callbacks for the (memoized) deck.
 	const handleQueryPostTap = useStableCallback((postIndex: number) => trade.setSubflowData(postIndex));
 	const handleSelectPost = useStableCallback((postIndex: number) => {

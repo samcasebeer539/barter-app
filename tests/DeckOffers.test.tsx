@@ -271,3 +271,13 @@ describe('header count', () => {
 		expect(screen.getByText('DECLINED OFFERS')).toHaveStyle({ color: colors.ui.secondarydisabled });
 	});
 });
+
+test('a deck whose last card goes (rescinding your only offer) closes itself', async () => {
+	const onToggleExpanded = jest.fn();
+	const view = await render(
+		<DeckOffers posts={[card()] as any} deckType="offers" expanded onToggleExpanded={onToggleExpanded} />,
+	);
+	expect(onToggleExpanded).not.toHaveBeenCalled();
+	await view.rerender(<DeckOffers posts={[]} deckType="offers" expanded onToggleExpanded={onToggleExpanded} />);
+	expect(onToggleExpanded).toHaveBeenCalledTimes(1);
+});

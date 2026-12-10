@@ -289,7 +289,6 @@ const TradeUI: React.FC<TradeUIProps> = ({
 	const HINT_STEP_MS = 1500;
 
 	const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-	const isScrollingRef = useRef(false);
 	const [currentActionIndex, setCurrentActionIndex] = useState(0);
 	// The row in view (the wheel holds every action ten times over).
 	const [shownRow, setShownRow] = useState(actions.length);
@@ -337,9 +336,22 @@ const TradeUI: React.FC<TradeUIProps> = ({
 		onQueryPostSelect();
 	};
 
+	// The wheel holds the actions 10 times over. Near either end (within two
+	// copies), jump unseen to the same action in a middle copy, so stepping
+	// or spinning on never runs off the end. Returns the row it's on.
+	const recenter = (row: number) => {
+		const n = actions.length;
+		if (row >= n * 2 && row < n * 8) return row;
+		const middle = n * 5 + (((row % n) + n) % n);
+		scrollViewRef.current?.scrollTo({ y: middle * ITEM_HEIGHT, animated: false });
+		currentOffsetRef.current = middle * ITEM_HEIGHT;
+		setShownRow(middle);
+		return middle;
+	};
+
 	const handleActionTextPress = () => {
-		const snapped = Math.round(currentOffsetRef.current / ITEM_HEIGHT) * ITEM_HEIGHT;
-		scrollViewRef.current?.scrollTo({ y: snapped + ITEM_HEIGHT, animated: true });
+		const row = recenter(Math.round(currentOffsetRef.current / ITEM_HEIGHT));
+		scrollViewRef.current?.scrollTo({ y: (row + 1) * ITEM_HEIGHT, animated: true });
 	};
 
 	useEffect(() => {
@@ -368,7 +380,6 @@ const TradeUI: React.FC<TradeUIProps> = ({
 
 	const handleScrollBeginDrag = () => {
 		stopHint();
-		isScrollingRef.current = true;
 		// Leaving the wheel away from an in-progress query clears the
 		// selected partner post, so a stale pick doesn't carry over.
 		if (queryPostSelected) onQueryPostDeselect?.();
@@ -386,22 +397,10 @@ const TradeUI: React.FC<TradeUIProps> = ({
 		}
 	};
 
+	// After a swipe (or a tap's step) settles, move back to the middle if
+	// it ended near an end. The same action stays on top.
 	const handleMomentumScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-		if (!isScrollingRef.current) return;
-		const offsetY = event.nativeEvent.contentOffset.y;
-		const contentHeight = ITEM_HEIGHT * actions.length;
-		if (offsetY < contentHeight * 2) {
-			const newOffset = offsetY + contentHeight * 5;
-			scrollViewRef.current?.scrollTo({ y: newOffset, animated: false });
-			setCurrentActionIndex(calculateItemIndex(newOffset));
-			setShownRow(Math.round(newOffset / ITEM_HEIGHT));
-		} else if (offsetY >= contentHeight * 8) {
-			const newOffset = offsetY - contentHeight * 5;
-			scrollViewRef.current?.scrollTo({ y: newOffset, animated: false });
-			setCurrentActionIndex(calculateItemIndex(newOffset));
-			setShownRow(Math.round(newOffset / ITEM_HEIGHT));
-		}
-		isScrollingRef.current = false;
+		recenter(Math.round(event.nativeEvent.contentOffset.y / ITEM_HEIGHT));
 	};
 
 	const renderActionButton = (action: TradeActionConfig, active: boolean, isShownRow = false) => {
@@ -628,6 +627,7 @@ const TradeUI: React.FC<TradeUIProps> = ({
 				<View style={[styles.scrollViewContainer, { height: ITEM_VISIBLE_HEIGHT }]}>
 					<ScrollView
 						ref={scrollViewRef}
+						testID="action-wheel"
 						style={styles.scrollView}
 						snapToInterval={ITEM_HEIGHT}
 						snapToAlignment="start"

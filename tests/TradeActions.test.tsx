@@ -199,6 +199,57 @@ test('exactly one wheel-button and wheel-next: the row in view, named for its ac
 	expect(screen.getByTestId('wheel-next')).toHaveProp('accessibilityLabel', 'OFFER');
 });
 
+// ── never runs off the end ───────────────────────────────────────────────────
+
+describe('the endless wheel', () => {
+	const { ScrollView } = require('react-native');
+	const ITEM = 54;
+	let scrollTo: jest.SpyInstance;
+	beforeEach(() => {
+		jest.useFakeTimers();
+		scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+	});
+	afterEach(() => {
+		scrollTo.mockRestore();
+		jest.useRealTimers();
+	});
+	const at = (row: number) =>
+		fireEvent.scroll(screen.getByTestId('action-wheel'), { nativeEvent: { contentOffset: { y: row * ITEM } } });
+	// The wheel scrolls itself to its starting row just after it appears.
+	const ready = async () => {
+		await setup(); // 2 actions: 20 rows
+		await act(async () => jest.advanceTimersByTime(150));
+		scrollTo.mockClear();
+	};
+
+	test('tapping near the end jumps back to the middle first, keeping the same action', async () => {
+		await ready();
+		await at(19); // the very last row: the old wheel stuck here
+		scrollTo.mockClear();
+		await fireEvent.press(screen.getByTestId('wheel-next'));
+		expect(scrollTo.mock.calls.map(([a]) => a)).toEqual([
+			{ y: 11 * ITEM, animated: false }, // same action (19 % 2), middle copy
+			{ y: 12 * ITEM, animated: true }, // then the step
+		]);
+	});
+
+	test('in the middle, a tap just steps', async () => {
+		await ready();
+		await at(10);
+		scrollTo.mockClear();
+		await fireEvent.press(screen.getByTestId('wheel-next'));
+		expect(scrollTo.mock.calls.map(([a]) => a)).toEqual([{ y: 11 * ITEM, animated: true }]);
+	});
+
+	test('a swipe that ends near the start is moved back to the middle', async () => {
+		await ready();
+		await fireEvent(screen.getByTestId('action-wheel'), 'momentumScrollEnd', {
+			nativeEvent: { contentOffset: { y: 1 * ITEM } },
+		});
+		expect(scrollTo).toHaveBeenCalledWith({ y: 11 * ITEM, animated: false });
+	});
+});
+
 // ── the hint ─────────────────────────────────────────────────────────────────
 
 describe('hint', () => {

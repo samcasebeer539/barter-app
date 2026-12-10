@@ -16,12 +16,12 @@ export const colors = {
 	actions: {
 		offer: '#FFA600',
 		trade: '#ff3a86',
-		query: '#1f8bff', //ab57ff  ff3a86 ff31dd
+		query: '#2b92ff', //ab57ff  ff3a86 ff31dd
 		counter: '#ff7513',
 
 		decline: '#ff3232',
 		accept: '#00e582',
-		location: '#ff31dd',
+		location: '#ff46e0',
 		time: '#00e4e8',
 		verify: '#a662ff',
 		wait: '#372788',

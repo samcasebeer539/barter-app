@@ -285,8 +285,8 @@ const TradeUI: React.FC<TradeUIProps> = ({
 	const ITEM_VISIBLE_HEIGHT = ITEM_HEIGHT - 8;
 	const PLAY_FILL_HOLD_MS = 400;
 	// The hint starts once the deck has slid in, one step at a time.
-	const HINT_START_MS = 900;
-	const HINT_STEP_MS = 700;
+	const HINT_START_MS = 2000;
+	const HINT_STEP_MS = 1500;
 
 	const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 	const isScrollingRef = useRef(false);

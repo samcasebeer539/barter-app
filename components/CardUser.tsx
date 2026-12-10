@@ -22,6 +22,9 @@ import { useKeyboardLiftField } from '@/hooks/useKeyboardLift';
 import { confirmBlock, confirmUnblock, startReport, useIsBlocked } from '@/lib/safety';
 import { showError } from '@/lib/errors';
 
+// Shown when someone hasn't added a profile photo.
+const PLACEHOLDER_PHOTO = require('@/assets/images/placeholder.png');
+
 // ─── Star rating ──────────────────────────────────────────────────────────────
 
 // Filled and half stars in the review color, empty ones as gray outlines.
@@ -275,7 +278,7 @@ const UserCard: React.FC<UserCardProps> = ({
 					>
 						<Animated.View style={[styles.photoSection, { height: photoHeight }]}>
 							<Image
-								source={{ uri: draft.profileImageUrl || 'https://picsum.photos/seed/camera3/600/600' }}
+								source={draft.profileImageUrl ? { uri: draft.profileImageUrl } : PLACEHOLDER_PHOTO}
 								style={styles.photo}
 								contentFit="cover"
 								cachePolicy="memory-disk"

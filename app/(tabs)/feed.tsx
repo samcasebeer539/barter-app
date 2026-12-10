@@ -108,6 +108,9 @@ export default function FeedScreen() {
 	const [loadingPostId, setLoadingPostId] = useState<string | null>(null);
 	const [prefetchedProfile, setPrefetchedProfile] = useState<FeedProfile | null>(null);
 	const [showDeck, setShowDeck] = useState(false);
+	// The first deck opened shows that its action name can be tapped (the
+	// wheel steps OFFER → QUERY → OFFER by itself); later ones don't.
+	const [actionsHint, setActionsHint] = useState(true);
 	// const [showSaved, setShowSaved] = useState(true);
 	const [searchQuery, setSearchQuery] = useState('');
 	const [showLocation, setShowLocation] = useState(true);
@@ -435,8 +438,12 @@ export default function FeedScreen() {
 			<FeedDeck
 				postId={selectedPostId}
 				visible={showDeck}
-				onClose={() => setShowDeck(false)}
+				onClose={() => {
+					setShowDeck(false);
+					setActionsHint(false);
+				}}
 				prefetchedProfile={prefetchedProfile}
+				hintActions={actionsHint}
 			/>
 			<Modal transparent visible={showSortMenu} animationType="fade" onRequestClose={() => setShowSortMenu(false)}>
 				<Pressable style={StyleSheet.absoluteFill} onPress={() => setShowSortMenu(false)}>

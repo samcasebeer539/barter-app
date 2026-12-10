@@ -43,6 +43,8 @@ interface FeedDeckProps {
 	// With addGameId set, the wheel shows only ADD: select one of this
 	// person's posts and play adds it to that game.
 	addGameId?: string;
+	/** Show the action wheel's hint (TradeActions) when the deck opens. */
+	hintActions?: boolean;
 	/** Posts to leave out of the deck, e.g. ones already in the trade. */
 	excludePostIds?: string[];
 	/** Fired after ADD succeeds (the deck then closes itself). */
@@ -57,6 +59,7 @@ export default function FeedDeck({
 	prefetchedProfile,
 	onQuerySubmit,
 	addGameId,
+	hintActions = false,
 	excludePostIds,
 	onAdded,
 	onAddFailed,
@@ -461,6 +464,7 @@ export default function FeedDeck({
 											queryBlocked={topPostIndex === null}
 											blockedActionTypes={topPostIndex === null ? ['offer', 'add'] : []}
 											onActionChange={setScrolledActionType}
+											hint={hintActions && !isAddMode}
 										/>
 									</View>
 									{sentTurns.length > 0 && (

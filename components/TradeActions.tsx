@@ -7,12 +7,10 @@ import {
 	NativeScrollEvent,
 	NativeSyntheticEvent,
 	TouchableOpacity,
-	Animated,
 } from 'react-native';
 import { globalFonts } from '../styles/globalStyles';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { TRADE_ACTIONS, TradeActionType, TradeActionConfig } from '../config/tradeConfig';
-import { LinearGradient } from 'expo-linear-gradient';
 
 export interface TradeAction {
 	actionType: TradeActionType;
@@ -51,6 +49,10 @@ interface TradeUIProps {
 	 *  a post right now (a user or location card is on top). Like a blocked
 	 *  QUERY: no circle (or count), can't be tapped. */
 	blockedActionTypes?: TradeActionType[];
+	/** Show that the action name can be tapped: shortly after the wheel
+	 *  appears it steps on twice by itself (OFFER → QUERY → OFFER on the feed
+	 *  deck), stopping if you touch it first. Off in end-to-end test builds. */
+	hint?: boolean;
 }
 
 // ─── Button pattern helpers ───────────────────────────────────────────────────
@@ -276,11 +278,15 @@ const TradeUI: React.FC<TradeUIProps> = ({
 	noTurnClock = false,
 	queryBlocked = false,
 	blockedActionTypes = [],
+	hint = false,
 }) => {
 	const ITEM_HEIGHT = 54;
 	const INITIAL_SCROLL_DELAY = 100;
 	const ITEM_VISIBLE_HEIGHT = ITEM_HEIGHT - 8;
 	const PLAY_FILL_HOLD_MS = 400;
+	// The hint starts once the deck has slid in, one step at a time.
+	const HINT_START_MS = 900;
+	const HINT_STEP_MS = 700;
 
 	const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 	const isScrollingRef = useRef(false);
@@ -302,34 +308,6 @@ const TradeUI: React.FC<TradeUIProps> = ({
 	// network call finishes — which was the root cause of the colored
 	// (unfilled) arrow flashing during slow requests.
 	const [isPlaySubmitting, setIsPlaySubmitting] = useState(false);
-
-	const shimmerAnim = useRef(new Animated.Value(0)).current;
-
-	useEffect(() => {
-		// Loops until the wheel unmounts (then stops, instead of running on
-		// in the background).
-		let stopped = false;
-		let current: Animated.CompositeAnimation | null = null;
-		const runShimmer = (anim: Animated.Value, delay: number) => {
-			if (stopped) return;
-			anim.setValue(0);
-			current = Animated.sequence([
-				Animated.delay(delay),
-				Animated.timing(anim, { toValue: 1, duration: 4000, useNativeDriver: true }),
-			]);
-			current.start(() => {
-				anim.setValue(0);
-				runShimmer(anim, 1000);
-			});
-		};
-		runShimmer(shimmerAnim, 0);
-		return () => {
-			stopped = true;
-			current?.stop();
-		};
-	}, [shimmerAnim]);
-
-	const shimmerTranslate = shimmerAnim.interpolate({ inputRange: [0, 1], outputRange: [400, -400] });
 
 	const infiniteActions = Array(10).fill(actions).flat();
 	const currentAction = actions[currentActionIndex];
@@ -374,7 +352,22 @@ const TradeUI: React.FC<TradeUIProps> = ({
 		return () => clearTimeout(t);
 	}, [actions]);
 
+	// The hint: two taps on the action name, by itself. Any touch on the
+	// wheel cancels what's left of it.
+	const hintTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+	const stopHint = () => {
+		hintTimers.current.forEach(clearTimeout);
+		hintTimers.current = [];
+	};
+	useEffect(() => {
+		if (!hint || process.env.EXPO_PUBLIC_E2E === '1') return;
+		hintTimers.current = [HINT_START_MS, HINT_START_MS + HINT_STEP_MS].map(ms => setTimeout(handleActionTextPress, ms));
+		return stopHint;
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the wheel appears
+	}, []);
+
 	const handleScrollBeginDrag = () => {
+		stopHint();
 		isScrollingRef.current = true;
 		// Leaving the wheel away from an in-progress query clears the
 		// selected partner post, so a stale pick doesn't carry over.
@@ -630,7 +623,7 @@ const TradeUI: React.FC<TradeUIProps> = ({
 	};
 
 	return (
-		<View style={styles.container}>
+		<View style={styles.container} onTouchStart={stopHint}>
 			<View style={styles.row}>
 				<View style={[styles.scrollViewContainer, { height: ITEM_VISIBLE_HEIGHT }]}>
 					<ScrollView
@@ -688,20 +681,6 @@ const TradeUI: React.FC<TradeUIProps> = ({
 					)}
 				</TouchableOpacity>
 			</View>
-
-			<View pointerEvents="none" style={[styles.shimmerOverlay, isWaitShape && styles.playButtonFlipped]}>
-				<Animated.View
-					style={[StyleSheet.absoluteFill, { transform: [{ translateX: shimmerTranslate }, { skewX: '315deg' }] }]}
-				>
-					<LinearGradient
-						colors={[currentAction?.color + '00', currentAction?.color + '50', currentAction?.color + '00']}
-						locations={[0, 0.1, 1]}
-						start={{ x: 0, y: 0 }}
-						end={{ x: 1, y: 0 }}
-						style={StyleSheet.absoluteFill}
-					/>
-				</Animated.View>
-			</View>
 		</View>
 	);
 };
@@ -739,19 +718,6 @@ const styles = StyleSheet.create({
 		borderBottomLeftRadius: 2,
 		borderTopRightRadius: 2,
 		borderBottomRightRadius: 25,
-	},
-	shimmerOverlay: {
-		position: 'absolute',
-		top: 0,
-		right: 0,
-		width: 50,
-		height: 40,
-		overflow: 'hidden',
-		zIndex: 10,
-		borderTopLeftRadius: 2,
-		borderBottomLeftRadius: 25,
-		borderTopRightRadius: 25,
-		borderBottomRightRadius: 2,
 	},
 	actionButton: {
 		justifyContent: 'flex-end',

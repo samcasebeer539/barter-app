@@ -198,3 +198,41 @@ test('exactly one wheel-button and wheel-next: the row in view, named for its ac
 	expect(screen.getAllByTestId('wheel-next')).toHaveLength(1);
 	expect(screen.getByTestId('wheel-next')).toHaveProp('accessibilityLabel', 'OFFER');
 });
+
+// ── the hint ─────────────────────────────────────────────────────────────────
+
+describe('hint', () => {
+	const { ScrollView } = require('react-native');
+	const ITEM = 54;
+	let scrollTo: jest.SpyInstance;
+	beforeEach(() => {
+		jest.useFakeTimers();
+		scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+	});
+	afterEach(() => {
+		scrollTo.mockRestore();
+		jest.useRealTimers();
+	});
+	const steps = () => scrollTo.mock.calls.filter(([arg]) => arg?.animated).length;
+
+	test('steps the wheel on twice by itself, then stops', async () => {
+		await setup({ hint: true });
+		await act(async () => jest.advanceTimersByTime(3000));
+		expect(steps()).toBe(2);
+		expect(scrollTo.mock.calls.find(([arg]) => arg?.animated)[0].y % ITEM).toBe(0);
+	});
+
+	test('a touch on the wheel stops it', async () => {
+		await setup({ hint: true });
+		await act(async () => jest.advanceTimersByTime(1000)); // the first step
+		fireEvent(screen.getByTestId('wheel-button'), 'touchStart');
+		await act(async () => jest.advanceTimersByTime(3000));
+		expect(steps()).toBe(1);
+	});
+
+	test('off unless asked for', async () => {
+		await setup();
+		await act(async () => jest.advanceTimersByTime(3000));
+		expect(steps()).toBe(0);
+	});
+});

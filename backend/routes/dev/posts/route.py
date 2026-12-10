@@ -97,9 +97,11 @@ def my_posts_for(user):
     trade aren't listed: they're gone from your profile, and show only in
     your trade history (ACCEPTED TRADES). An agreed deal's posts stay until
     it's completed, since it can still fall through before the meetup.
-    traded is always false (kept for app builds that read it)."""
+    traded is always false (kept for app builds that read it). Removed
+    posts (taken down after a report) aren't listed either."""
     user_id = user["_id"]
     completed = Game.completed_post_ids_for(user_id)
-    posts = list(posts_collection.find({"user_id": user_id, "_id": {"$nin": list(completed)}}))
+    # A post taken down after a report (moderation.py) is gone for its owner too.
+    posts = list(posts_collection.find({"user_id": user_id, "_id": {"$nin": list(completed)}, "removed": {"$ne": True}}))
     locked = Game.locked_post_ids_for(user_id)
     return [{**serialize_post(p), "in_trade": p["_id"] in locked, "traded": False} for p in posts]

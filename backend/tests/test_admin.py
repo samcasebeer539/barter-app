@@ -163,6 +163,8 @@ def test_removing_a_post_hides_it_and_ends_its_trades_as_the_owners_decline(admi
     assert [p["post_title"] for p in api.get(f"/dev/users/{bob['_id']}", as_="alice")[1]["posts"]] == ["Chair"]
     assert api.get(f"/dev/feed/{lamp}", as_="alice")[0] == 404
     assert api.post("/dev/trades/offer", as_="alice", json={"targetPostId": str(lamp)})[0] == 404
+    # Gone from the owner's own deck too.
+    assert [p["post_title"] for p in api.get("/dev/posts", as_="bob")[1]] == ["Chair"]
 
     report_doc = db.reports_collection.find_one({"_id": rid})
     assert report_doc["status"] == "actioned" and report_doc["actions"][0]["action"] == "remove_post"

@@ -1,6 +1,6 @@
 from flask import jsonify, Blueprint, request
 from backend import user_data_collection, posts_collection
-from helpers import server_error, get_uid_from_request, serialize_post, public_user, blocked_ids_for, current_user, NOT_TRADED, pass_through_errors, object_id
+from helpers import server_error, get_uid_from_request, serialize_post, public_user, blocked_ids_for, current_user, NOT_TRADED, pass_through_errors, object_id, is_unavailable
 
 from routes.dev.feed.paging import posts_in_play_for
 
@@ -23,12 +23,14 @@ def get_feed_profile(post_id):
             return jsonify({"error": "Post not found"}), 404
         if post.get("traded"):
             return jsonify({"error": "That item has already been traded"}), 404
+        if is_unavailable(post):  # taken down after a report
+            return jsonify({"error": "That item is no longer available"}), 404
 
 
         # Find the owner
         owner = user_data_collection.find_one({"_id": post["user_id"]})
         user = current_user()
-        if not owner or owner["_id"] in blocked_ids_for(user):
+        if not owner or owner.get("banned") or owner["_id"] in blocked_ids_for(user):
             return jsonify({"error": "User not found"}), 404
 
         # Get all of the owner's posts

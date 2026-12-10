@@ -552,6 +552,16 @@ class Game:
             traded.update(ids & set(cls.from_doc(doc).card_ids()))
         return traded
 
+    @staticmethod
+    def taken_down_post_ids(post_ids) -> set:
+        """Which of post_ids were taken down after a report (removed, or
+        their owner banned: moderation.py). They can't join a trade."""
+        ids = list(post_ids)
+        if not ids:
+            return set()
+        return {p["_id"] for p in posts_collection.find(
+            {"_id": {"$in": ids}, "$or": [{"removed": True}, {"owner_banned": True}]}, {"_id": 1})}
+
     def decline_others_with_posts(self) -> int:
         """Once this deal is final, every other ongoing game that involves
         any of its posts (pending offers, open questions, barter, close) is

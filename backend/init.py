@@ -5,6 +5,7 @@ from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 from firebase_admin import auth
 import backend  # connects to MongoDB and Firebase on import
+from helpers import current_user, suspended_response
 
 from routes.dev.create_user.route import create_user_bp
 from routes.dev.feed.route import feed_bp
@@ -31,6 +32,7 @@ from routes.dev.safety.route import safety_bp
 from routes.dev.account.route import account_bp
 from routes.dev.push_token.route import push_token_bp
 from routes.e2e.route import e2e_bp, enabled as e2e_enabled
+from routes.admin.route import admin_bp
 from routes.dev.trades.trade_details.accept.route import trades_detail_accept_bp
 from routes.dev.trades.trade_details.decline.route import trades_detail_decline_bp
 from routes.dev.update_user.route import update_user_bp
@@ -161,6 +163,10 @@ def require_firebase_token():
     # themselves; they have no app sign-in (routes/e2e/route.py).
     if request.path.startswith("/e2e/") and e2e_enabled():
         return None
+    # The report review page: opened from an email, with no app sign-in. Its
+    # signed link is checked by the route (admin_links.py).
+    if request.path.startswith("/admin/"):
+        return None
     header = request.headers.get("Authorization", "")
     if not header.startswith("Bearer "):
         return jsonify({"error": "Missing token"}), 401
@@ -175,6 +181,11 @@ def require_firebase_token():
     set_account(g.uid)
     if not decoded.get("email_verified") and request.path not in PUBLIC_PATHS:
         return jsonify({"error": "Please verify your email address to continue", "emailNotVerified": True}), 403
+    # Banned (moderation.py): refused at once, even with a sign-in that
+    # hasn't run out yet.
+    user = current_user()
+    if user and user.get("banned"):
+        return suspended_response()
     return None
 
 
@@ -220,6 +231,7 @@ app.register_blueprint(profile_page_bp)
 app.register_blueprint(safety_bp)
 app.register_blueprint(account_bp)
 app.register_blueprint(push_token_bp)
+app.register_blueprint(admin_bp)
 # Test-only routes for the end-to-end tests: only on a test server
 # (E2E_TOKEN set, not the prod database). See routes/e2e/route.py.
 if e2e_enabled():

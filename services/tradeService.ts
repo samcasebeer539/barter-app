@@ -293,6 +293,8 @@ export function autoDeclineReason(
 				: 'Declined: an item in this trade was traded in another deal';
 		case 'account_deleted':
 			return 'Declined: the other member deleted their account';
+		case 'account_suspended': // a ban reads as leaving
+			return 'Declined: the other member left Win-Win';
 		case 'turn_timeout':
 			return byMe
 				? 'Declined: your turn ran out'

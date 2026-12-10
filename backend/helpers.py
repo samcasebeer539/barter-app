@@ -224,8 +224,22 @@ MAX_POST_PHOTOS = 10
 # same number as "version" in config/legal.json (a test checks they match).
 TERMS_VERSION = 2
 # Add to a posts query for lists of other people's posts (feed, search,
-# profiles): posts in an agreed or completed deal are spoken for.
-NOT_TRADED = {"traded": {"$ne": True}}
+# profiles): posts in an agreed or completed deal are spoken for, and posts
+# taken down after a report (removed, or their owner banned: moderation.py)
+# are gone.
+NOT_TRADED = {"traded": {"$ne": True}, "removed": {"$ne": True}, "owner_banned": {"$ne": True}}
+
+
+def is_unavailable(post):
+    """A post nobody should be shown any more (as NOT_TRADED leaves out)."""
+    return bool(post.get("traded") or post.get("removed") or post.get("owner_banned"))
+
+
+SUSPENDED = {"error": "This account has been suspended. Contact winwin.app.support@gmail.com.", "suspended": True}
+
+
+def suspended_response():
+    return jsonify(SUSPENDED), 403
 # Posts per account (the app turns ADD POST off at the same number,
 # config/limits.ts).
 MAX_POSTS = 99

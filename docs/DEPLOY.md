@@ -25,6 +25,8 @@ Set these in the host's dashboard. Nothing secret goes in the image.
 | `SENTRY_DSN` | Optional: the server's Sentry project DSN (step 4). Off without it. |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | The support Gmail address and an app password for it (Google account → Security → 2-Step Verification → App passwords). Every report is emailed to support so it's seen within the 24 hours the Terms promise. Reports are still saved without these, just not emailed. |
 | `REPORTS_TO` | Optional: where report emails go. Default `winwin.app.support@gmail.com`. |
+| `ADMIN_SECRET` | Signs the links in report emails that open the review page (remove a post, ban someone: [MODERATION.md](MODERATION.md)). Any long random string; the Blueprint has Render make one. Without it, report emails have no links. Changing it makes every link already sent stop working. |
+| `PUBLIC_URL` | Optional: the server's address, for those links. On Render it defaults to the service's own address. |
 | `LOG_LEVEL` | Optional: `INFO` (default) or `WARNING`. |
 | `PORT` | Set by most hosts automatically. Default `8000`. |
 

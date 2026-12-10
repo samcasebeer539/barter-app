@@ -193,6 +193,11 @@ test('a trade the app declined says why, not "Bob declined"', () => {
 	expect(line({ actor_id: ME, auto: true, reason: 'post_traded', post_titles: ['Lamp', 'Chair', 'Rug'] }).item).toBe(
 		'Declined: Lamp, Chair and Rug were traded in another deal',
 	);
+	// A ban reads as leaving; a post taken down reads as an ordinary decline.
+	expect(line({ actor_id: THEM, auto: true, reason: 'account_suspended' }).item).toBe(
+		'Declined: the other member left Win-Win',
+	);
+	expect(line({ actor_id: THEM, auto: true, reason: 'removed' }).type).toBe('turnDecline');
 	// Declines from before the items were recorded.
 	expect(line({ actor_id: ME, auto: true, reason: 'post_traded' }).item).toBe(
 		'Declined: an item in this trade was traded in another deal',

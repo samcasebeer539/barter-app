@@ -40,6 +40,10 @@ services:
         sync: false
       - key: SMTP_PASSWORD
         sync: false
+      # Signs the links in report emails to the review page (docs/MODERATION.md).
+      # Render makes a random one; the links use the service's own address.
+      - key: ADMIN_SECRET
+        generateValue: true
       # Fixed settings.
       - key: MONGO_DB_NAME
         value: prod

@@ -52,8 +52,32 @@ def test_a_report_emails_support(api, user, post, mail):
     [message] = mail.sent
     assert message["To"] == "winwin.app.support@gmail.com"
     assert message["Subject"].startswith("Win-Win report: scam")
-    body = message.get_content()
+    body = message.get_body(("plain",)).get_content()
     assert "Shady lamp" in body and "Asked for cash first" in body and bob["_id"] in body
+    assert "admin/report" not in body  # admin links are off without ADMIN_SECRET
+
+
+def test_with_admin_links_the_email_shows_the_post_and_links_to_act(api, user, post, mail, monkeypatch):
+    import admin_links
+    monkeypatch.setenv("ADMIN_SECRET", "test-secret")
+    monkeypatch.setenv("PUBLIC_URL", "https://win-win.example.com/")
+    user("alice"), user("bob")
+    bob = api.get("/dev/user_data", as_="bob")[1]
+    from bson import ObjectId
+    lamp = post({"_id": ObjectId(bob["_id"])}, "Shady lamp", description="Barely used", photos=["https://img.example/lamp.jpg"])
+    api.post("/dev/report", as_="alice", json={"postId": str(lamp), "reason": "scam"})
+    [message] = mail.sent
+    text = message.get_body(("plain",)).get_content()
+    html_body = message.get_body(("html",)).get_content()
+    assert "Description: Barely used" in text
+    assert 'src="https://img.example/lamp.jpg"' in html_body
+    for label in ("Review the report", "Remove “Shady lamp”", "Ban Bob", "Dismiss"):
+        assert label in text and label in html_body
+    review = next(line for line in text.splitlines() if line.startswith("Review the report: "))
+    token = review.split("t=", 1)[1]
+    assert review.startswith("Review the report: https://win-win.example.com/admin/report?t=")
+    assert admin_links.report_id_from(token) == message["X-Report-Id"]
+    assert "do=remove_post" in text and "do=ban" in text
 
 
 def test_reports_to_can_be_changed(api, user, mail, monkeypatch):

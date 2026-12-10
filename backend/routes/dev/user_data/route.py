@@ -1,5 +1,5 @@
 from flask import jsonify, Blueprint
-from helpers import server_error, current_user, get_uid_from_request, pass_through_errors
+from helpers import server_error, current_user, get_uid_from_request, pass_through_errors, suspended_response
 
 user_data_bp = Blueprint('user_data', __name__)
 
@@ -14,6 +14,8 @@ def get_user_data():
         # a new database): the app asks for a name and calls create_user.
         if not existing_user:
             return jsonify({"error": "No profile yet", "noProfile": True}), 404
+        if existing_user.get("banned"):
+            return suspended_response()
 
         return jsonify(own_user_json(existing_user)), 200
 

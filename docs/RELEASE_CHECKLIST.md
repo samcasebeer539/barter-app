@@ -31,6 +31,10 @@ Things in the code that are deliberately unfinished until release.
 - [x] **Report emails:** `SMTP_USERNAME` and `SMTP_PASSWORD` (a Gmail app
       password for the support account) set in Render; a test report
       arrived. The Terms promise to act within 24 hours.
+- [ ] **Report review links:** `ADMIN_SECRET` set on the server (render.yaml
+      makes one when the Blueprint syncs; otherwise add it by hand), then
+      send a test report and open its links (docs/MODERATION.md). Two-step
+      sign-in on the support Gmail, since its inbox holds the links.
 - [ ] **App Review notes:** say the app has user content with an agreement
       to the Terms at sign-up, a filter for objectionable text, reporting of
       users and posts, blocking, and reports emailed to support.

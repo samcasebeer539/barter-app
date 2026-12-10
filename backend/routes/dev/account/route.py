@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, jsonify
 from firebase_admin import auth as firebase_auth
 from backend import user_data_collection, posts_collection, games_collection, trades_collection
-from helpers import get_uid_from_request, current_user, delete_storage_files, profile_photo_prefix
+from helpers import get_uid_from_request, current_user, delete_storage_files, profile_photo_prefix, suspended_response
 from models.game import Game
 
 log = logging.getLogger(__name__)
@@ -36,6 +36,8 @@ def delete_account():
     user = current_user()
     if not user:
         return jsonify({"error": "User not found"}), 404
+    if user.get("banned"):
+        return suspended_response()  # kept, as the record of what happened
     me = user["_id"]
 
     try:

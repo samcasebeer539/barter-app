@@ -27,7 +27,8 @@ def get_user_profile(user_id):
             owner = user_data_collection.find_one({"uid": user_id})
 
         # Blocked either way: as if they don't exist.
-        if not owner or owner["_id"] in blocked_ids_for(current_user()):
+        # Blocked either way, or banned: as if they don't exist.
+        if not owner or owner.get("banned") or owner["_id"] in blocked_ids_for(current_user()):
             return jsonify({"error": "User not found"}), 404
 
         # Get all of their posts

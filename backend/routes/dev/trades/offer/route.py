@@ -33,6 +33,8 @@ def send_offer():
             return jsonify({"error": "You can't trade with this user"}), 403
         if Game.traded_post_ids([target_post_id]):
             return jsonify({"error": "That item has already been traded"}), 409
+        if Game.taken_down_post_ids([target_post_id]):
+            return jsonify({"error": "That item is no longer available"}), 404
 
         # Only one offer per player per post — duplicates are silently
         # ignored. Note: trade docs use actor_id, not initiator_user_id.

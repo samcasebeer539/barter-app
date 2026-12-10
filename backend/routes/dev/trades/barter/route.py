@@ -52,6 +52,8 @@ def send_barter():
         return jsonify({"error": "Selected posts must belong to the other player"}), 400
     if Game.traded_post_ids(selected_post_ids + [game.target_post_id]):
         return jsonify({"error": "One of those items has already been traded"}), 409
+    if Game.taken_down_post_ids(selected_post_ids + [game.target_post_id]):
+        return jsonify({"error": "One of those items is no longer available"}), 404
 
     try:
         game.apply_transition("barter", next_turn_user_id=game.initiator_user_id)

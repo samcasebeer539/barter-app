@@ -123,6 +123,7 @@ Expo Go first.
 - [docs/APP_BUILDS.md](docs/APP_BUILDS.md): builds, TestFlight and app settings
 - [docs/DEPLOY.md](docs/DEPLOY.md): running the server on Render, and its settings
 - [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md): what's left before the App Store
+- [docs/MODERATION.md](docs/MODERATION.md): handling reports: removing posts and banning accounts
 - [docs/APP_STORE_LISTING.md](docs/APP_STORE_LISTING.md): every App Store Connect field, with drafts to paste
 - [docs/terms.md](docs/terms.md), [docs/privacy.md](docs/privacy.md): the legal text, published at
   [samcasebeer539.github.io/barter-app](https://samcasebeer539.github.io/barter-app/privacy/)

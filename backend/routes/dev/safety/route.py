@@ -109,7 +109,7 @@ def report():
     post_id = object_id(data["postId"], "postId") if data.get("postId") else None
     reported_id = object_id(data["userId"], "userId") if data.get("userId") else None
     if post_id:
-        post = posts_collection.find_one({"_id": post_id}, {"user_id": 1, "post_title": 1})
+        post = posts_collection.find_one({"_id": post_id}, {"user_id": 1, "post_title": 1, "description": 1, "photos": 1})
         if not post:
             return jsonify({"error": "Post not found"}), 404
         reported_id = reported_id or post["user_id"]

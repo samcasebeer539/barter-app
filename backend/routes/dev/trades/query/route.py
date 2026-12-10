@@ -83,6 +83,8 @@ def create_query():
     # still have one.
     if target_post.get("traded") or Game.traded_post_ids([target_post_id]):
         return jsonify({"error": "That item has already been traded"}), 409
+    if Game.taken_down_post_ids([target_post_id]):
+        return jsonify({"error": "That item is no longer available"}), 404
 
     game = Game.get_or_create(
         initiator_id=user["_id"],

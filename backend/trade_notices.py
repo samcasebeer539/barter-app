@@ -179,7 +179,7 @@ def _declined(game, move, before_phase):
         else:
             body = f"An item in {label(other)} was traded in another deal, so it was declined."
         notify_user(other, "Trade declined", body, where(other))
-    elif reason == "account_deleted":
+    elif reason in ("account_deleted", "account_suspended"):  # a ban reads as leaving
         notify_user(other, "Trade ended", f"{cap(label(other))} ended because the other member left Win-Win.", where(other))
     elif before_phase in BEFORE_BARTER and actor_id == game.initiator_user_id:
         return  # the offerer backing out before bartering: nothing to tell

@@ -7,6 +7,7 @@
 import { getAuth } from 'firebase/auth';
 
 import { ApiError } from './apiError';
+import { handleSuspended } from './suspended';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 const DEFAULT_TIMEOUT_MS = 10000;
@@ -37,12 +38,21 @@ export async function apiRequest(path: string, options: ApiOptions = {}): Promis
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), timeoutMs);
 	try {
-		return await fetch(`${BASE_URL}${path}`, {
+		const res = await fetch(`${BASE_URL}${path}`, {
 			method,
 			headers,
 			body: body !== undefined ? JSON.stringify(body) : undefined,
 			signal: controller.signal,
 		});
+		// A banned account: tell them and sign out, whatever the screen was doing.
+		if (res.status === 403 && typeof res.clone === 'function') {
+			const data = await res
+				.clone()
+				.json()
+				.catch(() => null);
+			if (data?.suspended) handleSuspended(data.error);
+		}
+		return res;
 	} catch (err: any) {
 		const timedOut = err?.name === 'AbortError';
 		throw new ApiError(

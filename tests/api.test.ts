@@ -1,8 +1,10 @@
 // lib/api.ts: every request carries the user's token, errors come back as
 // ApiError with the server's own message, and the version check skips
 // downloads when nothing changed.
+const mockSignOut = jest.fn(async () => {});
 jest.mock('firebase/auth', () => ({
 	getAuth: () => ({ currentUser: { getIdToken: async () => 'tok123', uid: 'u1' } }),
+	signOut: () => mockSignOut(),
 }));
 
 import { apiJson, apiJsonIfChanged, apiRequest, ApiError } from '@/lib/api';
@@ -104,5 +106,40 @@ describe('apiJsonIfChanged', () => {
 	test('errors still throw', async () => {
 		fetchMock.mockResolvedValue(respond({ status: 404, body: { error: 'User not found' } }));
 		await expect(apiJsonIfChanged('/dev/trades/close', 'v1')).rejects.toThrow('User not found');
+	});
+});
+
+describe('a suspended account', () => {
+	const { Alert } = require('react-native');
+	const { resetSuspended } = require('@/lib/suspended');
+	const suspended = () => {
+		const res = respond({ status: 403, body: { error: 'This account has been suspended.', suspended: true } });
+		return { ...res, clone: () => res };
+	};
+	beforeEach(() => {
+		resetSuspended();
+		mockSignOut.mockClear();
+		jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+	});
+
+	test('is told once and signed out, and the request still fails as usual', async () => {
+		fetchMock.mockResolvedValue(suspended());
+		await expect(apiJson('/dev/feed')).rejects.toMatchObject({ status: 403 });
+		await expect(apiJson('/dev/posts')).rejects.toMatchObject({ status: 403 });
+		expect(Alert.alert).toHaveBeenCalledTimes(1);
+		expect(Alert.alert).toHaveBeenCalledWith(
+			'Account suspended',
+			'This account has been suspended.',
+			expect.anything(),
+		);
+		expect(mockSignOut).toHaveBeenCalled();
+	});
+
+	test('other 403s (not your turn, blocked) sign nobody out', async () => {
+		const res = respond({ status: 403, body: { error: 'Not your turn' } });
+		fetchMock.mockResolvedValue({ ...res, clone: () => res });
+		await expect(apiJson('/dev/trades/stall', { method: 'POST' })).rejects.toThrow('Not your turn');
+		expect(Alert.alert).not.toHaveBeenCalled();
+		expect(mockSignOut).not.toHaveBeenCalled();
 	});
 });

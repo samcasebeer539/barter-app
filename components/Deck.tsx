@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect, useMemo, useCallback, useImperativeHandle, forwardRef } from 'react';
-import { View, StyleSheet, Dimensions, Animated, PanResponder } from 'react-native';
+import { View, StyleSheet, Dimensions, Animated, PanResponder, PanResponderGestureState } from 'react-native';
+import { isSidewaysSwipe } from '@/lib/deckSwipe';
 import PostCard from './CardItem';
 import UserCard from './CardUser';
 import BlankCard from './CardBlank';
@@ -333,7 +334,7 @@ const Deck: React.FC<DeckProps> = ({
 	const deckContainerHeight = cardHeight + SLOT_POSITIONS[2].y;
 
 	const SWIPE_THRESHOLD = 10;
-	const GESTURE_THRESHOLD = 3;
+
 	const mapActiveRef = useRef(false);
 
 	const cards = useMemo<DeckItem[]>(() => {
@@ -495,27 +496,19 @@ const Deck: React.FC<DeckProps> = ({
 		Animated.spring(slotAnims[roleToSlot(0)].swipeX, { toValue: 0, useNativeDriver: true, friction: 5 }).start();
 	};
 
+	const isSideways = (g: PanResponderGestureState) => isSidewaysSwipe(g.dx, g.dy);
+
 	const panResponder = useRef(
 		PanResponder.create({
 			onStartShouldSetPanResponder: () => false,
 			onStartShouldSetPanResponderCapture: () => false,
 			onMoveShouldSetPanResponder: (_, g) => {
 				if (mapActiveRef.current) return false;
-				return (
-					enabledRef.current &&
-					!isAnimatingRef.current &&
-					Math.abs(g.dx) > GESTURE_THRESHOLD &&
-					Math.abs(g.dx) > Math.abs(g.dy) * 2
-				);
+				return enabledRef.current && !isAnimatingRef.current && isSideways(g);
 			},
 			onMoveShouldSetPanResponderCapture: (_, g) => {
 				if (mapActiveRef.current) return false;
-				return (
-					enabledRef.current &&
-					!isAnimatingRef.current &&
-					Math.abs(g.dx) > GESTURE_THRESHOLD &&
-					Math.abs(g.dx) > Math.abs(g.dy) * 2
-				);
+				return enabledRef.current && !isAnimatingRef.current && isSideways(g);
 			},
 			onPanResponderGrant: () => {
 				if (!enabledRef.current) return;
@@ -534,6 +527,9 @@ const Deck: React.FC<DeckProps> = ({
 				else if (gesture.dx < -SWIPE_THRESHOLD) swipeOut(-1);
 				else resetPosition();
 			},
+			// Once it's a swipe, it stays one until the finger lifts: a thumb
+			// drifting up or down mid-swipe doesn't hand it to page scrolling.
+			onPanResponderTerminationRequest: () => false,
 			onPanResponderTerminate: () => {
 				onGestureEnd?.();
 				resetPosition();

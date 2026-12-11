@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Dimensions, TouchableOpacity, ScrollView } from 'react-native';
 import { MEETUP_MIN_LEAD_HOURS } from '@/config/limits';
-import { FontAwesome6 } from '@expo/vector-icons';
+import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { globalFonts, colors } from '../styles/globalStyles';
 
 /** A proposed meetup time, as sent with the WHEN action. */

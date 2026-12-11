@@ -2,7 +2,7 @@ import { colors, globalFonts } from '@/styles/globalStyles';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, StyleSheet, Dimensions, Text, TouchableOpacity, TextInput } from 'react-native';
 import MapView, { Marker, MapPressEvent } from 'react-native-maps';
-import { FontAwesome6 } from '@expo/vector-icons';
+import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { Locations } from '@/types/index';
 import { useKeyboardLiftField } from '@/hooks/useKeyboardLift';
 import { useUserRegion } from '@/hooks/useUserRegion';

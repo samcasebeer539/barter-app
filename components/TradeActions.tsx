@@ -9,7 +9,7 @@ import {
 	TouchableOpacity,
 } from 'react-native';
 import { globalFonts } from '../styles/globalStyles';
-import { FontAwesome6 } from '@expo/vector-icons';
+import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { TRADE_ACTIONS, TradeActionType, TradeActionConfig } from '../config/tradeConfig';
 
 export interface TradeAction {

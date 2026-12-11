@@ -21,7 +21,7 @@ import { deckStyles } from '../../styles/deckStyles';
 import { onBlockChange } from '@/lib/safety';
 import { getFeedPage, getFeedProfile, FeedSort } from '@/services/feedService';
 import { FeedItem, FeedProfile } from '@/types/index';
-import { FontAwesome6 } from '@expo/vector-icons';
+import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // How long one image may hold up a batch before it falls back to a square.

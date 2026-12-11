@@ -77,7 +77,10 @@
 			"<rootDir>/tests/setup.ts"
 		],
 		"clearMocks": true,
-		"globalSetup": "<rootDir>/tests/globalSetup.js"
+		"globalSetup": "<rootDir>/tests/globalSetup.js",
+		"moduleNameMapper": {
+			"^@expo/vector-icons/FontAwesome6$": "<rootDir>/tests/shims/FontAwesome6.js"
+		}
 	},
 	"lint-staged": {
 		"*": "prettier --write --ignore-unknown"

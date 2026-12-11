@@ -29,7 +29,7 @@ import { unregisterPush } from '@/lib/push';
 import { sendVerificationEmailOnOpen } from '@/components/VerifyEmail';
 import legal from '@/config/legal.json';
 import { useRouter } from 'expo-router';
-import { FontAwesome6 } from '@expo/vector-icons';
+import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { beginSignUp, endSignUp, isProfileMissing, onProfileMissingChange, profileCreated } from '@/lib/profileStatus';
 
 // GoogleSignin.configure({

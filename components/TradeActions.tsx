@@ -642,7 +642,13 @@ const TradeUI: React.FC<TradeUIProps> = ({
 										testID={isShownRow ? 'wheel-next' : undefined}
 										accessibilityLabel={isShownRow ? action.text : undefined}
 									>
-										<Text style={[styles.tradeLineText, { color: action.color }]}>{action.text}</Text>
+										<Text
+											style={[styles.tradeLineText, { color: action.color }]}
+											// The wheel's rows have a fixed height: its action names don't grow with the text size.
+											maxFontSizeMultiplier={1}
+										>
+											{action.text}
+										</Text>
 									</TouchableOpacity>
 								</View>
 							);

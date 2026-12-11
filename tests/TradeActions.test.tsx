@@ -199,6 +199,11 @@ test('exactly one wheel-button and wheel-next: the row in view, named for its ac
 	expect(screen.getByTestId('wheel-next')).toHaveProp('accessibilityLabel', 'OFFER');
 });
 
+test("the wheel's action names don't grow with the phone's text size", async () => {
+	await setup();
+	for (const name of screen.getAllByText('OFFER')) expect(name.props.maxFontSizeMultiplier).toBe(1);
+});
+
 // ── never runs off the end ───────────────────────────────────────────────────
 
 describe('the endless wheel', () => {

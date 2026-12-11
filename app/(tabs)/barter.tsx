@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { onBlockChange } from '@/lib/safety';
 import { useKeyboardLift, KeyboardLiftContext } from '@/hooks/useKeyboardLift';
+import { useSwipeScrollLock } from '@/hooks/useSwipeScrollLock';
 import { showError, logBackgroundError } from '@/lib/errors';
 import { countOpenPosts } from '@/lib/tabCounts';
 
@@ -49,7 +50,6 @@ export default function BarterScreen() {
 	useEffect(() => {
 		if (tabParam === 'open' || tabParam === 'barter' || tabParam === 'close') setTab(tabParam);
 	}, [tabParam, tabAt]);
-	const [scrollEnabled, setScrollEnabled] = useState(true);
 	const [trades, setTrades] = useState<OpenTradeItem[]>([]);
 	const [queries, setQueries] = useState<OpenTradeItem[]>([]);
 	const [barterGames, setBarterGames] = useState<BarterGame[]>([]);
@@ -85,8 +85,8 @@ export default function BarterScreen() {
 	}, []);
 
 	// Stable, so the (memoized) decks don't redraw when this screen does.
-	const disableScroll = useCallback(() => setScrollEnabled(false), []);
-	const enableScroll = useCallback(() => setScrollEnabled(true), []);
+	// Swiping a deck pauses page scrolling, and undoes the bit it scrolled.
+	const { scrollEnabled, onTouchStart, disableScroll, enableScroll } = useSwipeScrollLock(scrollViewRef, scrollY);
 
 	// OPEN tab: QUERIES, OFFERS and DECLINED OFFERS, all from one request.
 	// Used for the tab's load, pull to refresh, and after your own moves.
@@ -403,6 +403,7 @@ export default function BarterScreen() {
 					keyboardShouldPersistTaps="handled"
 					keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
 					scrollEnabled={scrollEnabled}
+					onTouchStart={onTouchStart}
 					onScroll={e => {
 						scrollY.current = e.nativeEvent.contentOffset.y;
 					}}

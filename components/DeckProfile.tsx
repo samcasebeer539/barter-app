@@ -39,6 +39,9 @@ const SLIDE_TIMING = { duration: 440, easing: Easing.inOut(Easing.ease) };
 const { width } = Dimensions.get('window');
 
 interface ProfileDeckProps {
+	/** A swipe on either deck started / ended (the page pauses scrolling). */
+	onHorizontalGestureStart?: () => void;
+	onGestureEnd?: () => void;
 	posts: Post[];
 	primaryUser: User;
 	secondaryOfferers?: OffererGroup[];
@@ -90,6 +93,8 @@ export default function ProfileDeck({
 	onQueryAnswered,
 	totalQueryCount = 0,
 	totalOfferCount = 0,
+	onHorizontalGestureStart,
+	onGestureEnd,
 }: ProfileDeckProps) {
 	// 0 = offerers' deck hidden behind yours, 1 = fully slid out. Animated on
 	// the UI thread (Reanimated), so the slide stays smooth while the
@@ -600,6 +605,8 @@ export default function ProfileDeck({
 							<Deck
 								groups={secondaryGroups}
 								cardWidth={cardWidth}
+								onHorizontalGestureStart={onHorizontalGestureStart}
+								onGestureEnd={onGestureEnd}
 								enabled
 								isSelectMode={isBarterActive}
 								selectedPosts={trade.selectedPosts}
@@ -661,6 +668,8 @@ export default function ProfileDeck({
 							<Deck
 								groups={primaryGroups}
 								cardWidth={cardWidth}
+								onHorizontalGestureStart={onHorizontalGestureStart}
+								onGestureEnd={onGestureEnd}
 								// Locked while a card is being edited (a post, your user
 								// card, or a new location being named): swiping away would
 								// drop the changes, and with posts edit whichever came next.

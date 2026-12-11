@@ -25,6 +25,7 @@ import { sendOffer, sendQuery, addPost } from '@/services/tradeService';
 import { useTradeAction } from '../hooks/useTradeAction';
 import { useKeyboardLift, KeyboardLiftContext } from '../hooks/useKeyboardLift';
 import { useStableCallback } from '../hooks/useStableCallback';
+import { useSwipeScrollLock } from '../hooks/useSwipeScrollLock';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { showError } from '@/lib/errors';
@@ -68,7 +69,6 @@ export default function FeedDeck({
 	const [isRendered, setIsRendered] = useState(false);
 	const backdropOpacity = useRef(new Animated.Value(0)).current;
 	const [topPostIndex, setTopPostIndex] = useState<number | null>(null);
-	const [scrollEnabled, setScrollEnabled] = useState(true);
 	const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 	const scrollY = useRef(0);
 	const [profile, setProfile] = useState<FeedProfile | null>(null);
@@ -241,8 +241,8 @@ export default function FeedDeck({
 	};
 
 	// Stable callbacks for the (memoized) deck.
-	const disableScroll = useStableCallback(() => setScrollEnabled(false));
-	const enableScroll = useStableCallback(() => setScrollEnabled(true));
+	// Swiping the deck pauses scrolling, and undoes the bit it scrolled.
+	const { scrollEnabled, onTouchStart, disableScroll, enableScroll } = useSwipeScrollLock(scrollViewRef, scrollY);
 	const handleQueryPostTap = useStableCallback((postIndex: number) => trade.setSubflowData(postIndex));
 	const handleSelectPost = useStableCallback((postIndex: number) => {
 		const selectType = isAddMode ? 'add' : 'offer';
@@ -399,6 +399,7 @@ export default function FeedDeck({
 							showsVerticalScrollIndicator={false}
 							bounces={true}
 							scrollEnabled={scrollEnabled}
+							onTouchStart={onTouchStart}
 							onScroll={e => {
 								scrollY.current = e.nativeEvent.contentOffset.y;
 							}}

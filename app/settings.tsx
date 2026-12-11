@@ -27,6 +27,7 @@ import { useRouter } from 'expo-router';
 import { colors, globalFonts } from '@/styles/globalStyles';
 import { auth } from '@/lib/firebase';
 import { signOut } from 'firebase/auth';
+import { useSwipeScrollLock } from '@/hooks/useSwipeScrollLock';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const HEADER_HEIGHT = 44;
@@ -45,7 +46,10 @@ export default function SettingsScreen() {
 	// offers to unblock, which takes the card out of the deck.
 	const [blockedExpanded, setBlockedExpanded] = React.useState(false);
 	const [blockedUsers, setBlockedUsers] = React.useState<User[] | null>(null);
-	const [scrollEnabled, setScrollEnabled] = React.useState(true);
+	const scrollViewRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+	const scrollY = React.useRef(0);
+	// Swiping the blocked-users deck pauses scrolling, and undoes the bit it scrolled.
+	const { scrollEnabled, onTouchStart, disableScroll, enableScroll } = useSwipeScrollLock(scrollViewRef, scrollY);
 	const toggleBlocked = () => {
 		const opening = !blockedExpanded;
 		setBlockedExpanded(opening);
@@ -73,8 +77,6 @@ export default function SettingsScreen() {
 	const { width: screenWidth } = useWindowDimensions();
 	// Same size as the profile's deck.
 	const blockedCardWidth = Math.min(screenWidth - 36, 400);
-	const disableScroll = React.useCallback(() => setScrollEnabled(false), []);
-	const enableScroll = React.useCallback(() => setScrollEnabled(true), []);
 	const [aboutExpanded, setAboutExpanded] = React.useState(false);
 	const [termsExpanded, setTermsExpanded] = React.useState(false);
 	const [privacyExpanded, setPrivacyExpanded] = React.useState(false);
@@ -223,7 +225,16 @@ export default function SettingsScreen() {
 				</TouchableOpacity>
 			</View>
 
-			<ScrollView style={[styles.scrollView, { marginTop: insets.top + HEADER_HEIGHT }]} scrollEnabled={scrollEnabled}>
+			<ScrollView
+				ref={scrollViewRef}
+				style={[styles.scrollView, { marginTop: insets.top + HEADER_HEIGHT }]}
+				scrollEnabled={scrollEnabled}
+				onTouchStart={onTouchStart}
+				onScroll={e => {
+					scrollY.current = e.nativeEvent.contentOffset.y;
+				}}
+				scrollEventThrottle={16}
+			>
 				{/* Preferences Section */}
 				<View style={styles.section}>
 					<Text style={styles.sectionTitle}>Preferences</Text>

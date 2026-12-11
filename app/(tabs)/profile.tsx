@@ -13,6 +13,7 @@ import {
 import { Image } from 'expo-image';
 import { SafeAreaView, Edges, useSafeAreaInsets } from 'react-native-safe-area-context';
 import ProfileDeck from '@/components/DeckProfile';
+import { useSwipeScrollLock } from '@/hooks/useSwipeScrollLock';
 import { colors, globalFonts } from '@/styles/globalStyles';
 import { deckStyles, barRadius, DECK_BAR_WIDTH } from '@/styles/deckStyles';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -317,6 +318,8 @@ export default function ProfileScreen() {
 
 	const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 	const scrollY = useRef(0);
+	// Swiping a deck pauses page scrolling, and undoes the bit it scrolled.
+	const { scrollEnabled, onTouchStart, disableScroll, enableScroll } = useSwipeScrollLock(scrollViewRef, scrollY);
 	// Keeps the field you're typing in visible above the keyboard (shared with
 	// the barter page and feed deck; see hooks/useKeyboardLift).
 	const insets = useSafeAreaInsets();
@@ -419,6 +422,8 @@ export default function ProfileScreen() {
 							]}
 							keyboardShouldPersistTaps="handled"
 							keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}
+							scrollEnabled={scrollEnabled}
+							onTouchStart={onTouchStart}
 							onScroll={e => {
 								scrollY.current = e.nativeEvent.contentOffset.y;
 							}}
@@ -431,6 +436,8 @@ export default function ProfileScreen() {
 							<View style={styles.topSpacer} />
 							<View style={styles.deckWrapper} onLayout={() => setDeckLaidOut(true)}>
 								<ProfileDeck
+									onHorizontalGestureStart={disableScroll}
+									onGestureEnd={enableScroll}
 									posts={primaryPosts}
 									primaryUser={primaryUser}
 									secondaryOfferers={secondaryOfferers}

@@ -69,6 +69,7 @@ def send_offer():
             "type": "offer",
             "actor_id": user["_id"],
             "target_post_id": target_post_id,
+            "post_name": target_post.get("post_title", ""),  # shown even if the post goes
             "created_at": datetime.now(timezone.utc),
             "messages": [],
         }

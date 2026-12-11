@@ -141,3 +141,16 @@ def test_add_and_subtract_cards(api, user, post, db):
     status, body = api.post("/dev/trades/subtract", as_="bob", json={"gameId": gid, "postId": str(chair)})
     assert status == 400 and "at least one" in body["error"]
     assert api.post("/dev/trades/subtract", as_="bob", json={"gameId": gid, "postId": str(desk)})[0] == 400
+
+
+def test_offers_and_barters_keep_their_items_names(api, user, post, db):
+    # So a trade's history can still name them after the posts are gone
+    # (deleted, or a former member's).
+    alice, bob = user("alice"), user("bob")
+    lamp, chair, rug = post(alice, "Lamp"), post(bob, "Chair"), post(bob, "Rug")
+    gid = gid_of(api.post("/dev/trades/offer", as_="bob", json={"targetPostId": str(lamp)})[1])
+    api.post("/dev/trades/barter", as_="alice", json={"gameId": str(gid), "selectedPostIds": [str(rug), str(chair)]})
+    offer = db.trades_collection.find_one({"game_id": gid, "type": "offer"})
+    barter = db.trades_collection.find_one({"game_id": gid, "type": "barter"})
+    assert offer["post_name"] == "Lamp"
+    assert barter["post_names"] == ["Rug", "Chair"]  # in the order chosen

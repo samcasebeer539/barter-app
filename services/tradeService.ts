@@ -266,9 +266,21 @@ export function getLatestProposals(rawTurns: any[], currentUserId: string): Late
 	return latest;
 }
 
+/** Stands in for an item's name in a trade's history once the post can't be
+ *  found (deleted, its owner gone, or traded away) and the move didn't save
+ *  its name (older moves). */
+export const UNAVAILABLE_ITEM = 'an unavailable item';
+
 export function resolvePostName(postId: string | undefined, posts: Post[]): string {
 	if (!postId) return '';
 	return posts.find(p => p._id === postId)?.name ?? '';
+}
+
+/** A move's item name: the name it saved, else the post's current name,
+ *  else UNAVAILABLE_ITEM. */
+function itemName(saved: unknown, postId: string | undefined, posts: Post[]): string {
+	if (typeof saved === 'string' && saved) return saved;
+	return resolvePostName(postId, posts) || UNAVAILABLE_ITEM;
 }
 
 /** "Lamp", "Lamp and Chair", "Lamp, Chair and Rug". */
@@ -318,7 +330,8 @@ export function buildTradeTurns(
 			switch (t.type) {
 				case 'query': {
 					const question = t.messages?.[0]?.message ?? '';
-					const about = t.post_name || resolvePostName(t.target_post_id, allPosts) || undefined;
+					// About a particular post (questions can be about none).
+					const about = t.target_post_id ? itemName(t.post_name, t.target_post_id, allPosts) : t.post_name || undefined;
 					const asked: TradeTurn = { type: 'turnQuery', user, item: question, about, isUser };
 					// The answer, if any, is the next message in the thread, from
 					// the other player.
@@ -341,7 +354,7 @@ export function buildTradeTurns(
 					return {
 						type: 'turnOffer',
 						user,
-						item: resolvePostName(t.target_post_id, allPosts),
+						item: itemName(t.post_name, t.target_post_id, allPosts),
 						isUser,
 					};
 
@@ -350,8 +363,7 @@ export function buildTradeTurns(
 						type: 'turnBarter',
 						user,
 						item: (t.selected_post_ids ?? [])
-							.map((id: string) => resolvePostName(id, allPosts))
-							.filter(Boolean)
+							.map((id: string, i: number) => itemName(t.post_names?.[i], id, allPosts))
 							.join(', '),
 						isUser,
 					};
@@ -360,10 +372,10 @@ export function buildTradeTurns(
 					return { type: 'turnStall', user, isUser };
 
 				case 'subtract':
-					return { type: 'turnSubtract', user, item: t.post_name ?? '', isUser };
+					return { type: 'turnSubtract', user, item: t.post_name || UNAVAILABLE_ITEM, isUser };
 
 				case 'add':
-					return { type: 'turnAdd', user, item: t.post_name ?? '', isUser };
+					return { type: 'turnAdd', user, item: t.post_name || UNAVAILABLE_ITEM, isUser };
 
 				case 'review': {
 					// "rated trade 4 stars", then ": what they wrote" if they wrote anything.

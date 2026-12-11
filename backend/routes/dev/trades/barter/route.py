@@ -62,11 +62,15 @@ def send_barter():
 
     for pid in selected_post_ids:
         game.add_card("initiator", pid)
+    # Their names too, shown in the trade's history even if the posts go.
+    titles = {p["_id"]: p.get("post_title", "") for p in posts_collection.find(
+        {"_id": {"$in": selected_post_ids}}, {"post_title": 1})}
     trade = {
         "game_id": game_id,
         "type": "barter",
         "actor_id": user["_id"],
         "selected_post_ids": selected_post_ids,
+        "post_names": [titles.get(pid, "") for pid in selected_post_ids],
         "created_at": datetime.now(timezone.utc),
         "messages": [],
     }

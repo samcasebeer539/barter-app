@@ -22,8 +22,28 @@ test('newest move first, with who made it', () => {
 	]);
 	expect(turns.map(t => [t.type, t.user, t.item, t.isUser])).toEqual([
 		['turnStall', 'Bob', undefined, false],
-		['turnBarter', undefined, 'Chair', true], // deleted posts are left out
+		['turnBarter', undefined, 'Chair, an unavailable item', true], // a post that's gone
 		['turnOffer', 'Bob', 'Lamp', false],
+	]);
+});
+
+test("moves keep their items' names after the posts go; older moves get a stand-in", () => {
+	// A former member's posts: none of these are in `posts`.
+	const turns = build([
+		{ type: 'offer', actor_id: THEM, target_post_id: 'x1', post_name: 'Guitar' },
+		{ type: 'barter', actor_id: ME, selected_post_ids: ['x2', 'x3'], post_names: ['Amp', ''] },
+		{ type: 'add', actor_id: THEM, post_id: 'x4' },
+		{ type: 'subtract', actor_id: THEM, post_id: 'x5', post_name: 'Strap' },
+		{ type: 'offer', actor_id: THEM, target_post_id: 'x6' },
+		{ type: 'query', actor_id: THEM, target_post_id: 'x7', messages: [{ message: 'Works?', sender_id: THEM }] },
+	]);
+	expect(turns.map(t => [t.type, t.item, t.about])).toEqual([
+		['turnQuery', 'Works?', 'an unavailable item'],
+		['turnOffer', 'an unavailable item', undefined],
+		['turnSubtract', 'Strap', undefined],
+		['turnAdd', 'an unavailable item', undefined],
+		['turnBarter', 'Amp, an unavailable item', undefined],
+		['turnOffer', 'Guitar', undefined],
 	]);
 });
 

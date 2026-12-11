@@ -1,13 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
-import {
-	View,
-	StyleSheet,
-	ScrollView,
-	Text,
-	NativeScrollEvent,
-	NativeSyntheticEvent,
-	TouchableOpacity,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, NativeScrollEvent, NativeSyntheticEvent, TouchableOpacity } from 'react-native';
+import { Text } from '@/components/AppText';
 import { globalFonts } from '../styles/globalStyles';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { TRADE_ACTIONS, TradeActionType, TradeActionConfig } from '../config/tradeConfig';

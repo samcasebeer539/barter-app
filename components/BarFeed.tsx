@@ -1,4 +1,5 @@
-import { StyleSheet, TouchableOpacity, Animated, TextInput } from 'react-native';
+import { StyleSheet, TouchableOpacity, Animated } from 'react-native';
+import { TextInput } from '@/components/AppText';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { useState, useRef, type ComponentRef } from 'react';
 import { globalFonts, colors } from '../styles/globalStyles';

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, Dimensions, StyleSheet, Animated, TextInput, Alert } from 'react-native';
+import { View, TouchableOpacity, Dimensions, StyleSheet, Animated, Alert } from 'react-native';
+import { Text, TextInput } from '@/components/AppText';
 import { Image } from 'expo-image';
 import { TEXT_LIMITS } from '@/config/textLimits';
 import { useKeyboardLiftField } from '@/hooks/useKeyboardLift';
@@ -391,7 +392,8 @@ const PostCard: React.FC<PostCardProps> = ({
 														styles.dot,
 														{
 															transform: [{ scale: index === currentPhotoIndex ? 1.4 : 1 }],
-															opacity: index === currentPhotoIndex ? 1 : 0.4,
+															backgroundColor:
+																index === currentPhotoIndex ? colors.ui.cardsecondary : colors.ui.carddisabled,
 														},
 													]}
 												/>
@@ -461,7 +463,8 @@ const PostCard: React.FC<PostCardProps> = ({
 													styles.dot,
 													{
 														transform: [{ scale: index === currentPhotoIndex ? 1.4 : 1 }],
-														opacity: index === currentPhotoIndex ? 1 : 0.4,
+														backgroundColor:
+															index === currentPhotoIndex ? colors.ui.cardsecondary : colors.ui.carddisabled,
 													},
 												]}
 											/>
@@ -584,8 +587,7 @@ const styles = StyleSheet.create({
 	},
 	photoPlaceholder: {
 		flex: 1,
-		backgroundColor: colors.ui.cardsecondary,
-		opacity: 0.1,
+		backgroundColor: colors.ui.cardplaceholder,
 	},
 	bottomZone: {
 		position: 'absolute',

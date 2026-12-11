@@ -1,4 +1,5 @@
-import { View, StyleSheet, TouchableOpacity, Text, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
+import { Text } from '@/components/AppText';
 import { useState } from 'react';
 import { globalFonts, colors } from '../styles/globalStyles';
 

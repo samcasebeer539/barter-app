@@ -1,7 +1,6 @@
 import React from 'react';
 import {
 	View,
-	Text,
 	StyleSheet,
 	ScrollView,
 	TouchableOpacity,
@@ -10,6 +9,7 @@ import {
 	useWindowDimensions,
 	Linking,
 } from 'react-native';
+import { Text } from '@/components/AppText';
 import * as Location from 'expo-location';
 import { setLocationAllowedCache } from '@/hooks/useUserRegion';
 import { registerForPush, notificationsBlockedByPhone, unregisterPush } from '@/lib/push';

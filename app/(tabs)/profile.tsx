@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
 	View,
-	Text,
 	StyleSheet,
 	TouchableOpacity,
 	ScrollView,
@@ -10,6 +9,7 @@ import {
 	Animated,
 	useWindowDimensions,
 } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Image } from 'expo-image';
 import { SafeAreaView, Edges, useSafeAreaInsets } from 'react-native-safe-area-context';
 import ProfileDeck from '@/components/DeckProfile';

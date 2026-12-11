@@ -1,6 +1,5 @@
 import {
 	View,
-	Text,
 	StyleSheet,
 	ScrollView,
 	TouchableOpacity,
@@ -12,6 +11,7 @@ import {
 	RefreshControl,
 	Platform,
 } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Image } from 'expo-image';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import FeedDeck from '@/components/DeckFeed';

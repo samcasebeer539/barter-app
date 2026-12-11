@@ -1,16 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
 	View,
-	Text,
 	StyleSheet,
 	Dimensions,
 	TouchableOpacity,
 	Animated,
-	TextInput,
 	ActivityIndicator,
 	ScrollView,
 	Alert,
 } from 'react-native';
+import { Text, TextInput } from '@/components/AppText';
 import { Image } from 'expo-image';
 import { TEXT_LIMITS } from '@/config/textLimits';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';

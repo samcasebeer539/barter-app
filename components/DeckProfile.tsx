@@ -1,5 +1,6 @@
 import { useMemo, useRef, useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions, Alert } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Dimensions, Alert } from 'react-native';
+import { Text } from '@/components/AppText';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import Reanimated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';

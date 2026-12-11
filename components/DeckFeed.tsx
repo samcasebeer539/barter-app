@@ -1,7 +1,6 @@
 import React, { useRef, useEffect, useState, useMemo } from 'react';
 import {
 	View,
-	Text,
 	StyleSheet,
 	TouchableOpacity,
 	Animated,
@@ -12,6 +11,7 @@ import {
 	Keyboard,
 	ActivityIndicator,
 } from 'react-native';
+import { Text } from '@/components/AppText';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import Deck from './Deck';
 import { colors } from '../styles/globalStyles';

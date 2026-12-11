@@ -1,14 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
-import {
-	Text,
-	View,
-	StyleSheet,
-	TextInput,
-	KeyboardAvoidingView,
-	ActivityIndicator,
-	TouchableOpacity,
-	Platform,
-} from 'react-native';
+import { View, StyleSheet, KeyboardAvoidingView, ActivityIndicator, TouchableOpacity, Platform } from 'react-native';
+import { Text, TextInput } from '@/components/AppText';
 import { auth } from '@/lib/firebase';
 import {
 	createUserWithEmailAndPassword,

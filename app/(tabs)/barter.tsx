@@ -1,5 +1,6 @@
 import React, { useRef, useCallback, useState, useEffect, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, RefreshControl, Platform } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, ScrollView, RefreshControl, Platform } from 'react-native';
+import { Text } from '@/components/AppText';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { deckStyles, makeCountBar } from '../../styles/deckStyles';
 import { colors } from '../../styles/globalStyles';

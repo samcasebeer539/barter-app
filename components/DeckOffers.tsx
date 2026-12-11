@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
+import { Text } from '@/components/AppText';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import Deck, { DeckGroup } from './Deck';
 import { colors } from '../styles/globalStyles';

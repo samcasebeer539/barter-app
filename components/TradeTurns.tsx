@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TextInput, Keyboard } from 'react-native';
+import { View, StyleSheet, Keyboard } from 'react-native';
+import { Text, TextInput } from '@/components/AppText';
 import { colors, globalFonts } from '../styles/globalStyles';
 import { TradeTurnType, getTurnConfig } from '../config/tradeConfig';
 import { useKeyboardLiftField } from '@/hooks/useKeyboardLift';

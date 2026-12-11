@@ -1,6 +1,7 @@
 import { colors, globalFonts } from '@/styles/globalStyles';
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, Dimensions, Text, TouchableOpacity, TextInput } from 'react-native';
+import { View, StyleSheet, Dimensions, TouchableOpacity } from 'react-native';
+import { Text, TextInput } from '@/components/AppText';
 import MapView, { Marker, MapPressEvent } from 'react-native-maps';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { Locations } from '@/types/index';

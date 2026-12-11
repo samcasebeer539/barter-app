@@ -1,13 +1,9 @@
 // Global Fonts
 export const globalFonts = {
-	regular: 'YourFontName-Regular',
+	regular: 'Roboto-Regular',
 
-	bold: 'YourFontName-Bold',
-	extrabold: 'YourFontName-ExtraBold',
-};
-
-export const defaultTextStyle = {
-	fontFamily: globalFonts.regular,
+	bold: 'RobotoCondensed-SemiBold',
+	extrabold: 'Michel',
 };
 
 // Color Palette
@@ -56,19 +52,4 @@ export const colors = {
 		secondary: '#E0E0E0', // Secondary text
 		white: '#fff', // Pure white
 	},
-};
-
-// Convenience exports for commonly used colors
-export const tradeActionColors = colors.actions;
-
-export const textColors = colors.text;
-export const postTypeColors = colors.cardTypes;
-export const uiColors = colors.ui;
-
-// Default export for easy importing
-export default {
-	colors,
-
-	fonts: globalFonts,
-	defaultTextStyle,
 };

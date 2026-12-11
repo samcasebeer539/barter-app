@@ -51,7 +51,6 @@ jest.mock('@/services/profileService', () => ({ getProfilePage: jest.fn() }));
 jest.mock('@/services/userService', () => ({ updateUser: jest.fn(async () => {}) }));
 jest.mock('@/services/locationService', () => ({
 	saveMyLocations: jest.fn(async () => {}),
-	getUserLocations: jest.fn(),
 }));
 jest.mock('@/services/offererService', () => ({ getOffererProfiles: jest.fn(async () => ({})) }));
 jest.mock('@/services/tradeService', () => ({

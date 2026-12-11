@@ -28,9 +28,9 @@ function RootLayout() {
 	// screens outside them (login, Check your email, settings) drew in the
 	// system font on a fresh launch until a reload.
 	const [fontsLoaded, fontError] = useFonts({
-		'YourFontName-Regular': require('@/assets/fonts/Roboto-Regular.ttf'),
-		'YourFontName-Bold': require('@/assets/fonts/RobotoCondensed-SemiBold.ttf'),
-		'YourFontName-ExtraBold': require('@/assets/fonts/michel.otf'),
+		'Roboto-Regular': require('@/assets/fonts/Roboto-Regular.ttf'),
+		'RobotoCondensed-SemiBold': require('@/assets/fonts/RobotoCondensed-SemiBold.ttf'),
+		Michel: require('@/assets/fonts/michel.otf'),
 	});
 	const [initializing, setInitializing] = useState(true);
 	const [user, setUser] = useState<User | null>(null);
@@ -110,7 +110,6 @@ function RootLayout() {
 		}
 
 		const inAuthGroup = segments[0] === '(auth)';
-		// const inTabsGroup = segments[0] === '(tabs)';
 		const atRoot = (segments as string[]).length === 0;
 
 		// If user is not logged in or currently not in an authorization tab, send to auth tab

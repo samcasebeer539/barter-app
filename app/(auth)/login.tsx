@@ -8,12 +8,6 @@ import {
 	sendPasswordResetEmail,
 	signOut,
 } from 'firebase/auth';
-// import {
-// 	GoogleSignin,
-// 	isSuccessResponse,
-// 	isErrorWithCode,
-// 	statusCodes,
-// } from '@react-native-google-signin/google-signin';
 import { colors, globalFonts } from '../../styles/globalStyles';
 import { apiJson } from '@/lib/api';
 import { TEXT_LIMITS } from '@/config/textLimits';
@@ -23,10 +17,6 @@ import legal from '@/config/legal.json';
 import { useRouter } from 'expo-router';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { beginSignUp, endSignUp, isProfileMissing, onProfileMissingChange, profileCreated } from '@/lib/profileStatus';
-
-// GoogleSignin.configure({
-// 	webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-// });
 
 export default function HandleLogin() {
 	const [email, setEmail] = useState('');
@@ -135,7 +125,6 @@ export default function HandleLogin() {
 	const logOut = async () => {
 		try {
 			await unregisterPush();
-			// await GoogleSignin.signOut().catch(() => {}); // ignore if not signed in with Google
 			await signOut(auth);
 		} catch (e: any) {
 			alert("Couldn't log out: " + e.message);
@@ -251,47 +240,6 @@ export default function HandleLogin() {
 			setLoading(false);
 		}
 	};
-
-	// const signInWithGoogle = async () => {
-	//     if (loading) return;
-	//     setLoading(true);
-	//     try {
-	//         await GoogleSignin.hasPlayServices();
-	//         const response = await GoogleSignin.signIn();
-	//         if (!isSuccessResponse(response)) return; // user closed the Google sheet
-
-	//         const idToken = response.data.idToken;
-	//         if (!idToken) throw new Error('Google did not return an ID token.');
-	//         await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
-	//         // A first-time Google user has no profile yet, so the root layout's check
-	//         // sends them to your existing "Almost there!" step (name + terms).
-	//     } catch (e: any) {
-	//         if (isErrorWithCode(e) && e.code === statusCodes.IN_PROGRESS) return;
-	//         alert('Google Sign In Failed: ' + e.message);
-	//     } finally {
-	//         setLoading(false);
-	//     }
-	// };
-
-	// const handleSignInPress = () => {
-	// 	if (!isSigningUp) {
-	// 		// already selected — submit
-	// 		signIn();
-	// 	} else {
-	// 		// switch to sign in mode
-	// 		setIsSigningUp(false);
-	// 	}
-	// };
-
-	// const handleSignUpPress = () => {
-	// 	if (isSigningUp) {
-	// 		// already selected — submit
-	// 		signUp();
-	// 	} else {
-	// 		// switch to sign up mode
-	// 		setIsSigningUp(true);
-	// 	}
-	// };
 
 	const agreement = (
 		<View style={styles.agreeRow}>
@@ -455,7 +403,6 @@ export default function HandleLogin() {
 									testID="sign-up"
 									accessibilityRole="button"
 									accessibilityLabel="Sign up"
-									// accessibilityState={{ selected: !isSigningUp }}
 								>
 									<Text style={[styles.buttonText, styles.buttonTextActive]}>SIGN UP</Text>
 								</TouchableOpacity>
@@ -471,29 +418,10 @@ export default function HandleLogin() {
 										testID="sign-in"
 										accessibilityRole="button"
 										accessibilityLabel="Sign in"
-										// accessibilityState={{ selected: isSigningUp }}
 									>
 										<Text style={[styles.buttonText, styles.buttonTextActive]}>SIGN IN</Text>
 									</TouchableOpacity>
 								</View>
-
-								{/* <View style={styles.orRow}>
-                                <View style={styles.orLine} />
-                                <Text style={styles.orText}>OR</Text>
-                                <View style={styles.orLine} />
-                            </View> */}
-
-								{/* <TouchableOpacity
-                                activeOpacity={0.7}
-                                style={[styles.input, styles.googleButton]}
-                                onPress={signInWithGoogle}
-                                testID="google-sign-in"
-                                accessibilityRole="button"
-                                accessibilityLabel="Sign in with Google"
-                            >
-                                <FontAwesome6 name="google" brand size={18} color="#fff" />
-                                <Text style={[styles.buttonText, styles.buttonTextActive]}>SIGN IN WITH GOOGLE</Text>
-                            </TouchableOpacity> */}
 							</>
 						)}
 
@@ -634,10 +562,6 @@ const styles = StyleSheet.create({
 		justifyContent: 'center',
 		alignItems: 'center',
 	},
-	orRow: { flexDirection: 'row', alignItems: 'center', marginVertical: 16 },
-	orLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.ui.secondarydisabled },
-	orText: { color: colors.ui.secondarydisabled, marginHorizontal: 12 },
-	// googleButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
 	switchRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 24 },
 	switchText: { color: colors.ui.secondarydisabled },
 	switchLink: { color: '#fff', textDecorationLine: 'underline' },

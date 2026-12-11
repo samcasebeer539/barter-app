@@ -36,7 +36,3 @@ export async function getOffererProfiles(userIds: string[]): Promise<Record<stri
 	const data = await apiJson<Record<string, any>>(`/dev/profiles?ids=${userIds.map(encodeURIComponent).join(',')}`);
 	return Object.fromEntries(Object.entries(data).map(([id, profile]) => [id, toFeedProfile(profile)]));
 }
-
-export async function getOffererProfile(userId: string): Promise<FeedProfile> {
-	return toFeedProfile(await apiJson(`/dev/users/${userId}`));
-}

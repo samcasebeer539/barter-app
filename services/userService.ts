@@ -25,10 +25,6 @@ export function toUser(data: any): User {
 	};
 }
 
-export async function getCurrentUser(): Promise<User> {
-	return toUser(await apiJson('/dev/user_data'));
-}
-
 export async function updateUser(fields: Partial<User>): Promise<void> {
 	// Map frontend field names → DB field names
 	const { profileImageUrl, ...rest } = fields as any;

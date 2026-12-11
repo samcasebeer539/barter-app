@@ -140,13 +140,3 @@ test('a trade whose partner is missing gets a stand-in, not a crash', () => {
 	const [kept] = withPartners([{ gameId: 'g', partner: { user: { first_name: 'Bob' }, posts: [] } }] as any);
 	expect(kept.partner.user.first_name).toBe('Bob');
 });
-
-test("your profile leaves out posts from completed trades (they're only in trade history)", async () => {
-	const { apiJson } = require('@/lib/api');
-	(apiJson as jest.Mock).mockResolvedValueOnce([
-		{ _id: 'a', post_title: 'Lamp', description: '', photos: [], date_posted: '', in_trade: true, traded: true },
-		{ _id: 'b', post_title: 'Vase', description: '', photos: [], date_posted: '', in_trade: true },
-	]);
-	const { getUserPosts } = jest.requireActual('@/services/postService');
-	expect((await getUserPosts()).map((p: any) => p.name)).toEqual(['Vase']);
-});

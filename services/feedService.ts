@@ -50,8 +50,3 @@ export async function getFeedProfile(postId: string, { hideInPlay = false } = {}
 	const data = await apiJson(`/dev/feed/${postId}${hideInPlay ? '?hide_in_play=1' : ''}`);
 	return { ...toFeedProfile(data), tappedPostId: data.tapped_post_id };
 }
-
-// for profile deck offerer
-export async function getOffererProfile(offeredPostId: string): Promise<FeedProfile> {
-	return getFeedProfile(offeredPostId);
-}

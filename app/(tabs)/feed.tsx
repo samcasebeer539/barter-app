@@ -111,7 +111,6 @@ export default function FeedScreen() {
 	// The first deck opened shows that its action name can be tapped (the
 	// wheel steps OFFER → QUERY → OFFER by itself); later ones don't.
 	const [actionsHint, setActionsHint] = useState(true);
-	// const [showSaved, setShowSaved] = useState(true);
 	const [searchQuery, setSearchQuery] = useState('');
 	const [showLocation, setShowLocation] = useState(true);
 	const scrollY = useRef(0);
@@ -281,7 +280,6 @@ export default function FeedScreen() {
 						)}
 						{loadingPostId === item.id && (
 							<View style={styles.imageLoadingOverlay}>
-								{/* <ActivityIndicator size="large" color={colors.actions.trade} /> */}
 								<FontAwesome6 name="arrows-rotate" size={24} color={colors.ui.secondarydisabled} />
 							</View>
 						)}
@@ -353,9 +351,7 @@ export default function FeedScreen() {
 		<View style={styles.container}>
 			<FeedBar
 				showLocation={showLocation}
-				// showSaved={showSaved}
 				onLocationPress={() => setShowLocation(prev => !prev)}
-				// onSavePress={() => setShowSaved(prev => !prev)}
 				headerTranslateY={headerTranslateY}
 				onSearchSubmit={handleSearch}
 				onSearchClear={clearSearch}

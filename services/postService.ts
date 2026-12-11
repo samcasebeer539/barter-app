@@ -28,13 +28,6 @@ function toPayload(post: Partial<Post>): Record<string, any> {
 	};
 }
 
-// ─── Read ─────────────────────────────────────────────────────────────────────
-
-export async function getUserPosts(): Promise<Post[]> {
-	const data = await apiJson<PostRecord[]>('/dev/posts');
-	return data.map(toPost).filter(p => !p.traded); // traded: only in trade history
-}
-
 // ─── Photo Upload ─────────────────────────────────────────────────────────────
 
 function isLocalUri(uri: string): boolean {

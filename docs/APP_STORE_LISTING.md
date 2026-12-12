@@ -10,7 +10,7 @@ Fields marked **(required)** block submission until they're filled.
 
 | Field | Limit | What to put |
 | --- | --- | --- |
-| **Name** (required) | 30 | `Win-Win: Barter & Trade` (23). It must be unique on the App Store; if it's taken, try `Win-Win Barter` or `Win-Win: Swap Locally`. |
+| **Name** (required) | 30 | `Win-Win: Barter Locally` (23). It must be unique on the App Store; if it's taken, try `Win-Win Barter` or `Win-Win: Swap Locally`. |
 | **Subtitle** | 30 | `Swap stuff with people nearby` (29) |
 | **Primary category** (required) |  | Lifestyle |
 | **Secondary category** |  | Shopping |

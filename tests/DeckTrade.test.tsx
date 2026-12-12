@@ -2,7 +2,7 @@
 // tabs). Who can move, which actions the wheel offers, and what each move
 // sends. Card stacks, wheel and logs are stand-ins (helpers/deckRecorders).
 import React from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, fireEvent } from '@testing-library/react-native';
 
 jest.mock('@/components/Deck', () => require('./helpers/deckRecorders').MockDeck);
 jest.mock('@/components/TradeActions', () => require('./helpers/deckRecorders').MockTradeActions);
@@ -393,4 +393,44 @@ test('open: tapping a bar switches decks and does not collapse it', async () => 
 	await open({ expanded: true, onToggleExpanded });
 	await fireEvent.press(screen.getByTestId('player-bar'));
 	expect(onToggleExpanded).not.toHaveBeenCalled();
+});
+
+describe('agreed meetup: Calendar, Directions, Share', () => {
+	const meetup = require('@/lib/meetup');
+	const LIBRARY = { id: 'l1', name: 'Library', description: 'Front steps', latitude: 36.97, longitude: -122.03 };
+	const agreedTurns = [
+		{ type: 'where', actor_id: 'bob', location: LIBRARY },
+		{ type: 'when', actor_id: 'me', proposed_time: 'Sat, Dec 13 2:00 PM', proposed_at: '2026-12-13T22:00:00Z' },
+	];
+	beforeEach(() => {
+		jest.spyOn(meetup, 'addToCalendar').mockResolvedValue(undefined);
+		jest.spyOn(meetup, 'openDirections').mockResolvedValue(undefined);
+		jest.spyOn(meetup, 'shareWithFriend').mockResolvedValue(undefined);
+	});
+	afterEach(() => jest.restoreAllMocks());
+
+	test('each button hands over the agreed place, time, partner and items', async () => {
+		await open({ phase: 'agreed', rawTurns: agreedTurns });
+		for (const id of ['meetup-calendar', 'meetup-directions', 'meetup-share']) {
+			await fireEvent.press(screen.getByTestId(id));
+		}
+		const expected = expect.objectContaining({
+			place: LIBRARY,
+			at: '2026-12-13T22:00:00Z',
+			label: 'Sat, Dec 13 2:00 PM',
+			youGive: ['Lamp', 'Vase'],
+			youGet: ['Chair', 'Desk'],
+		});
+		expect(meetup.addToCalendar).toHaveBeenCalledWith(expected);
+		expect(meetup.openDirections).toHaveBeenCalledWith(expected);
+		expect(meetup.shareWithFriend).toHaveBeenCalledWith(expected);
+	});
+
+	test('only on an agreed trade with a place', async () => {
+		await open({ phase: 'close', rawTurns: agreedTurns });
+		expect(screen.queryByTestId('meetup-share')).toBeNull();
+		resetRecorders();
+		await open({ phase: 'agreed', rawTurns: [] });
+		expect(screen.queryByTestId('meetup-share')).toBeNull();
+	});
 });

@@ -49,6 +49,15 @@
 				{
 					"locationWhenInUsePermission": "Win-Win uses your location to center maps on your area."
 				}
+			],
+			[
+				"expo-calendar",
+				{
+					"writeOnlyAccess": true,
+					"writeOnlyCalendarPermission": "Win-Win adds your agreed trade meetups to your calendar when you ask it to.",
+					"calendarPermission": "Win-Win adds your agreed trade meetups to your calendar when you ask it to.",
+					"remindersPermission": false
+				}
 			]
 		],
 		"icon": "./assets/images/icon.png",

@@ -10,10 +10,12 @@ import {
 	Pressable,
 	RefreshControl,
 	Platform,
+	Alert,
 } from 'react-native';
 import { Text } from '@/components/AppText';
 import { Image } from 'expo-image';
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import FeedDeck from '@/components/DeckFeed';
 import FeedBar from '@/components/BarFeed';
 import { globalFonts, colors } from '../../styles/globalStyles';
@@ -104,6 +106,7 @@ const LOAD_MORE_DISTANCE = 800;
 export default function FeedScreen() {
 	const [feedItems, setFeedItems] = useState<FeedItem[]>([]);
 	const [imageHeights, setImageHeights] = useState<Record<string, number>>({});
+	const router = useRouter();
 	const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
 	const [loadingPostId, setLoadingPostId] = useState<string | null>(null);
 	const [prefetchedProfile, setPrefetchedProfile] = useState<FeedProfile | null>(null);
@@ -250,6 +253,38 @@ export default function FeedScreen() {
 		scrollY.current = currentScrollY;
 	};
 
+	// Open a post's deck: tapped in the feed, or from a shared link
+	// (app/p/[id].tsx sends those here as ?post=).
+	const openPost = useCallback(
+		(postId: string, { fromLink = false } = {}) => {
+			setLoadingPostId(postId);
+			getFeedProfile(postId, { hideInPlay: true })
+				.then(profile => {
+					if (profile.mine) {
+						router.navigate('/profile'); // your own post: it's on your profile
+						return;
+					}
+					setPrefetchedProfile(profile);
+					setSelectedPostId(postId);
+					setShowDeck(true);
+				})
+				.catch(err => {
+					if (fromLink) Alert.alert('No longer available', "That item isn't on Win-Win any more.");
+					else console.error('Feed prefetch error:', err);
+				})
+				.finally(() => setLoadingPostId(null));
+		},
+		[router],
+	);
+
+	// A shared link to a post: open it once, then drop the parameter.
+	const { post: linkedPostId } = useLocalSearchParams<{ post?: string }>();
+	useEffect(() => {
+		if (!linkedPostId) return;
+		openPost(linkedPostId, { fromLink: true });
+		router.setParams({ post: undefined });
+	}, [linkedPostId, openPost, router]);
+
 	const renderItem = (item: FeedItem) => {
 		// Use measured height, or a placeholder while loading
 		const imgHeight = imageHeights[item.id];
@@ -260,17 +295,7 @@ export default function FeedScreen() {
 					testID={`feed-post-${item.id}`}
 					accessibilityRole="button"
 					accessibilityLabel={item.title ? `Open ${item.title}` : 'Open post'}
-					onPress={() => {
-						setLoadingPostId(item.id);
-						getFeedProfile(item.id, { hideInPlay: true })
-							.then(profile => {
-								setPrefetchedProfile(profile);
-								setSelectedPostId(item.id);
-								setShowDeck(true);
-							})
-							.catch(err => console.error('Feed prefetch error:', err))
-							.finally(() => setLoadingPostId(null));
-					}}
+					onPress={() => openPost(item.id)}
 				>
 					<View style={[styles.imageContainer, { height: imgHeight ?? columnWidth }]}>
 						{item.image ? (
@@ -285,19 +310,7 @@ export default function FeedScreen() {
 						)}
 					</View>
 				</TouchableOpacity>
-				<TouchableOpacity
-					onPress={() => {
-						setLoadingPostId(item.id);
-						getFeedProfile(item.id, { hideInPlay: true })
-							.then(profile => {
-								setPrefetchedProfile(profile);
-								setSelectedPostId(item.id);
-								setShowDeck(true);
-							})
-							.catch(err => console.error('Feed prefetch error:', err))
-							.finally(() => setLoadingPostId(null));
-					}}
-				>
+				<TouchableOpacity onPress={() => openPost(item.id)}>
 					<View style={styles.itemTitleWrapper}>
 						<Text style={styles.itemTitle}>{item.title}</Text>
 						<Text style={styles.itemDistance}>{formatDistance(item.distanceMi)}</Text>

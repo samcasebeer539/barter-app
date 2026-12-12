@@ -44,6 +44,9 @@ def get_feed_profile(post_id):
             "user": public_user(owner),
             "posts": owner_posts,
             "tapped_post_id": post_id,
+            # Your own post (opened from a shared link): the app shows it on
+            # your profile instead.
+            "mine": bool(user and owner["_id"] == user["_id"]),
         }), 200
 
     except pass_through_errors():

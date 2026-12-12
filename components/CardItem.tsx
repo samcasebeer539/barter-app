@@ -9,6 +9,7 @@ import * as ImagePicker from 'expo-image-picker';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import TextTicker from 'react-native-text-ticker';
 import { globalFonts, colors } from '../styles/globalStyles';
+import { sharePost } from '@/lib/share';
 import { Post } from '@/types/index';
 
 // Same cap as the server (MAX_POST_PHOTOS in backend/helpers.py).
@@ -345,6 +346,19 @@ const PostCard: React.FC<PostCardProps> = ({
 									accessibilityLabel="Report post"
 								>
 									<FontAwesome6 name="circle-exclamation" size={24} color={colors.ui.cardsecondary} />
+								</TouchableOpacity>
+							) : null}
+
+							{!isEditable && post._id ? (
+								// Share the post: a link that opens it in Win-Win, or its page.
+								<TouchableOpacity
+									testID="post-share"
+									style={styles.iconContainer}
+									onPress={() => sharePost(post._id!, post.name || 'An item').catch(() => {})}
+									accessibilityRole="button"
+									accessibilityLabel="Share post"
+								>
+									<FontAwesome6 name="share-from-square" size={24} color={colors.ui.cardsecondary} />
 								</TouchableOpacity>
 							) : null}
 

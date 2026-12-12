@@ -31,6 +31,8 @@ Things in the code that are deliberately unfinished until release.
 - [x] **Report emails:** `SMTP_USERNAME` and `SMTP_PASSWORD` (a Gmail app
       password for the support account) set in Render; a test report
       arrived. The Terms promise to act within 24 hours.
+- [ ] **Shared post links:** `winwin.samart.digital` pointed at the server
+      (docs/SHARING.md), then a build, then tap a shared link on a phone.
 - [ ] **Report review links:** `ADMIN_SECRET` set on the server (render.yaml
       makes one when the Blueprint syncs; otherwise add it by hand), then
       send a test report and open its links (docs/MODERATION.md). Two-step

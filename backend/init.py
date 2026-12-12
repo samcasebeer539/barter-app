@@ -33,6 +33,7 @@ from routes.dev.account.route import account_bp
 from routes.dev.push_token.route import push_token_bp
 from routes.e2e.route import e2e_bp, enabled as e2e_enabled
 from routes.admin.route import admin_bp
+from routes.share.route import share_bp
 from routes.dev.trades.trade_details.accept.route import trades_detail_accept_bp
 from routes.dev.trades.trade_details.decline.route import trades_detail_decline_bp
 from routes.dev.update_user.route import update_user_bp
@@ -167,6 +168,9 @@ def require_firebase_token():
     # signed link is checked by the route (admin_links.py).
     if request.path.startswith("/admin/"):
         return None
+    # Shared post pages and the universal-links file: for anyone, app or not.
+    if request.path.startswith(("/p/", "/.well-known/")):
+        return None
     header = request.headers.get("Authorization", "")
     if not header.startswith("Bearer "):
         return jsonify({"error": "Missing token"}), 401
@@ -232,6 +236,7 @@ app.register_blueprint(safety_bp)
 app.register_blueprint(account_bp)
 app.register_blueprint(push_token_bp)
 app.register_blueprint(admin_bp)
+app.register_blueprint(share_bp)
 # Test-only routes for the end-to-end tests: only on a test server
 # (E2E_TOKEN set, not the prod database). See routes/e2e/route.py.
 if e2e_enabled():

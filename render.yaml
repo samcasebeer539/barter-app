@@ -44,6 +44,12 @@ services:
       # Render makes a random one; the links use the service's own address.
       - key: ADMIN_SECRET
         generateValue: true
+      # Shared post links (docs/SHARING.md): the Apple Team ID for the
+      # universal-links file, and the App Store page once the app is listed.
+      - key: APPLE_TEAM_ID
+        value: 4N99H93357
+      - key: APP_STORE_URL
+        sync: false
       # Fixed settings.
       - key: MONGO_DB_NAME
         value: prod

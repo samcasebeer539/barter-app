@@ -26,6 +26,8 @@ Set these in the host's dashboard. Nothing secret goes in the image.
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | The support Gmail address and an app password for it (Google account → Security → 2-Step Verification → App passwords). Every report is emailed to support so it's seen within the 24 hours the Terms promise. Reports are still saved without these, just not emailed. |
 | `REPORTS_TO` | Optional: where report emails go. Default `winwin.app.support@gmail.com`. |
 | `ADMIN_SECRET` | Signs the links in report emails that open the review page (remove a post, ban someone: [MODERATION.md](MODERATION.md)). Any long random string; the Blueprint has Render make one. Without it, report emails have no links. Changing it makes every link already sent stop working. |
+| `APPLE_TEAM_ID` | Your Apple developer Team ID (`4N99H93357`), for the file that lets shared post links open in the app ([SHARING.md](SHARING.md)). In render.yaml. |
+| `APP_STORE_URL` | Optional: the app's App Store page, for the "Get Win-Win" button on shared post pages. Add it once the app is listed. |
 | `PUBLIC_URL` | Optional: the server's address, for those links. On Render it defaults to the service's own address. |
 | `LOG_LEVEL` | Optional: `INFO` (default) or `WARNING`. |
 | `PORT` | Set by most hosts automatically. Default `8000`. |

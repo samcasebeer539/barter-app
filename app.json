@@ -13,7 +13,8 @@
 			},
 			"infoPlist": {
 				"UIStatusBarStyle": "UIStatusBarStyleLightContent"
-			}
+			},
+			"associatedDomains": ["applinks:winwin.samart.digital"]
 		},
 		"android": {
 			"adaptiveIcon": {

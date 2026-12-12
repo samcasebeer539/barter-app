@@ -48,5 +48,5 @@ export async function getFeedPage({
 // does (the feed deck). The ADD deck in a trade shows them all.
 export async function getFeedProfile(postId: string, { hideInPlay = false } = {}): Promise<FeedProfile> {
 	const data = await apiJson(`/dev/feed/${postId}${hideInPlay ? '?hide_in_play=1' : ''}`);
-	return { ...toFeedProfile(data), tappedPostId: data.tapped_post_id };
+	return { ...toFeedProfile(data), tappedPostId: data.tapped_post_id, mine: !!data.mine };
 }

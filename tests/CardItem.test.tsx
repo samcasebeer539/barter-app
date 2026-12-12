@@ -17,6 +17,7 @@ jest.mock('expo-image', () => {
 });
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock('@/lib/safety', () => ({ startReport: jest.fn() }));
+jest.mock('@/lib/share', () => ({ sharePost: jest.fn(async () => {}) }));
 
 import * as ImagePicker from 'expo-image-picker';
 import { startReport } from '@/lib/safety';
@@ -38,6 +39,17 @@ test("someone else's post: a report button, no edit", async () => {
 	expect(screen.queryByTestId('post-edit')).toBeNull();
 	await fireEvent.press(screen.getByTestId('post-report'));
 	expect(startReport).toHaveBeenCalledWith({ postId: 'p1', name: 'Bob' });
+});
+
+test('any post can be shared, yours or not; not while editing', async () => {
+	const { sharePost } = require('@/lib/share');
+	await show({ isUser: false, ownerName: 'Bob' });
+	await fireEvent.press(screen.getByTestId('post-share'));
+	expect(sharePost).toHaveBeenCalledWith('p1', lamp.name);
+	await show({ isUser: true, onEnterEdit: jest.fn() });
+	expect(screen.getByTestId('post-share')).toBeTruthy();
+	await show({ isUser: true, isEditable: true } as any);
+	expect(screen.queryByTestId('post-share')).toBeNull();
 });
 
 test('your own post: edit, no report', async () => {

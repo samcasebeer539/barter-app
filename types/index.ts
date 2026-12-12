@@ -75,6 +75,8 @@ export interface FeedProfile {
 		date_posted: string;
 	}[];
 	tappedPostId: string;
+	/** It's your own post (opened from a shared link). */
+	mine?: boolean;
 }
 
 export interface PostRecord {

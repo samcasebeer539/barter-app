@@ -358,7 +358,7 @@ const PostCard: React.FC<PostCardProps> = ({
 									accessibilityRole="button"
 									accessibilityLabel="Share post"
 								>
-									<FontAwesome6 name="arrow-up-from-bracket" size={24} color={colors.ui.cardsecondary} />
+									<FontAwesome6 name="up-right-from-square" size={24} color={colors.ui.cardsecondary} />
 								</TouchableOpacity>
 							) : null}
 

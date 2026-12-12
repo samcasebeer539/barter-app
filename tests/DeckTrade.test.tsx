@@ -395,7 +395,7 @@ test('open: tapping a bar switches decks and does not collapse it', async () => 
 	expect(onToggleExpanded).not.toHaveBeenCalled();
 });
 
-describe('agreed meetup: Calendar, Directions, Share', () => {
+describe('agreed meetup: Calendar and Directions', () => {
 	const meetup = require('@/lib/meetup');
 	const LIBRARY = { id: 'l1', name: 'Library', description: 'Front steps', latitude: 36.97, longitude: -122.03 };
 	const agreedTurns = [
@@ -405,13 +405,12 @@ describe('agreed meetup: Calendar, Directions, Share', () => {
 	beforeEach(() => {
 		jest.spyOn(meetup, 'addToCalendar').mockResolvedValue(undefined);
 		jest.spyOn(meetup, 'openDirections').mockResolvedValue(undefined);
-		jest.spyOn(meetup, 'shareWithFriend').mockResolvedValue(undefined);
 	});
 	afterEach(() => jest.restoreAllMocks());
 
-	test('each button hands over the agreed place, time, partner and items', async () => {
+	test('both buttons hand over the agreed place, time, partner and items', async () => {
 		await open({ phase: 'agreed', rawTurns: agreedTurns });
-		for (const id of ['meetup-calendar', 'meetup-directions', 'meetup-share']) {
+		for (const id of ['meetup-calendar', 'meetup-directions']) {
 			await fireEvent.press(screen.getByTestId(id));
 		}
 		const expected = expect.objectContaining({
@@ -423,14 +422,13 @@ describe('agreed meetup: Calendar, Directions, Share', () => {
 		});
 		expect(meetup.addToCalendar).toHaveBeenCalledWith(expected);
 		expect(meetup.openDirections).toHaveBeenCalledWith(expected);
-		expect(meetup.shareWithFriend).toHaveBeenCalledWith(expected);
 	});
 
 	test('only on an agreed trade with a place', async () => {
 		await open({ phase: 'close', rawTurns: agreedTurns });
-		expect(screen.queryByTestId('meetup-share')).toBeNull();
+		expect(screen.queryByTestId('meetup-directions')).toBeNull();
 		resetRecorders();
 		await open({ phase: 'agreed', rawTurns: [] });
-		expect(screen.queryByTestId('meetup-share')).toBeNull();
+		expect(screen.queryByTestId('meetup-directions')).toBeNull();
 	});
 });

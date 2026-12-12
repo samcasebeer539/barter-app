@@ -28,7 +28,7 @@ import {
 } from '@/services/tradeService';
 import { ProposedTime } from './CardDateTime';
 import { useTradeAction } from '../hooks/useTradeAction';
-import { Meetup, addToCalendar, calendarEvent, openDirections, shareWithFriend } from '@/lib/meetup';
+import { Meetup, addToCalendar, calendarEvent, openDirections } from '@/lib/meetup';
 import { useStableCallback } from '../hooks/useStableCallback';
 import { pad2 } from '@/lib/format';
 
@@ -150,7 +150,7 @@ export default function TradeDeck({
 	}, [proposals.when?.at]);
 	const timeProblem = meetupTimeProblem(proposals.when?.at, now);
 
-	// The agreed meetup, for its Calendar / Directions / Share buttons.
+	// The agreed meetup, for its Calendar / Directions buttons.
 	const meetup: Meetup | null = useMemo(() => {
 		if (!proposals.where) return null;
 		const initial = partnerUser.last_name ? ` ${partnerUser.last_name[0]}.` : '';
@@ -726,15 +726,12 @@ export default function TradeDeck({
 										accessibilityRole="button"
 										accessibilityLabel="Add the meetup to your calendar"
 									>
-										<FontAwesome6
-											name="calendar-plus"
-											size={18}
-											color={calendarEvent(meetup) ? '#fff' : colors.ui.secondarydisabled}
-										/>
 										<Text
-											style={[styles.meetupText, !calendarEvent(meetup) && styles.meetupTextOff]}
-											numberOfLines={1}
-											adjustsFontSizeToFit
+											style={[
+												deckStyles.actionButtonText,
+												styles.meetupText,
+												!calendarEvent(meetup) && styles.meetupTextOff,
+											]}
 										>
 											CALENDAR
 										</Text>
@@ -747,23 +744,7 @@ export default function TradeDeck({
 										accessibilityRole="button"
 										accessibilityLabel="Directions to the meetup in Maps"
 									>
-										<FontAwesome6 name="diamond-turn-right" size={18} color="#fff" />
-										<Text style={styles.meetupText} numberOfLines={1} adjustsFontSizeToFit>
-											DIRECTIONS
-										</Text>
-									</TouchableOpacity>
-									<TouchableOpacity
-										testID="meetup-share"
-										activeOpacity={0.7}
-										style={styles.meetupButton}
-										onPress={() => shareWithFriend(meetup).catch(() => {})}
-										accessibilityRole="button"
-										accessibilityLabel="Share the meetup details with a friend"
-									>
-										<FontAwesome6 name="share-from-square" size={18} color="#fff" />
-										<Text style={styles.meetupText} numberOfLines={1} adjustsFontSizeToFit>
-											SHARE
-										</Text>
+										<Text style={[deckStyles.actionButtonText, styles.meetupText]}>DIRECTIONS</Text>
 									</TouchableOpacity>
 								</View>
 							)}
@@ -866,8 +847,8 @@ const styles = StyleSheet.create({
 		fontSize: 16,
 		lineHeight: 22, // and within a line that wraps
 	},
-	// The meetup's Calendar / Directions / Share: three equal buttons under
-	// the deal summary, in its color.
+	// The meetup's Calendar / Directions: two equal buttons under the deal
+	// summary, in its color (labels in the bars' text style).
 	meetupRow: { flexDirection: 'row', gap: 4, marginBottom: 4 },
 	meetupButton: {
 		flex: 1,
@@ -877,9 +858,8 @@ const styles = StyleSheet.create({
 		flexDirection: 'row',
 		alignItems: 'center',
 		justifyContent: 'center',
-		gap: 6,
 	},
-	meetupText: { color: colors.text.white, fontFamily: globalFonts.bold, fontSize: 16 },
+	meetupText: { color: colors.text.white },
 	meetupTextOff: { color: colors.ui.secondarydisabled },
 	// 4px between the star box and the review text box.
 	starGap: { marginBottom: 4 },

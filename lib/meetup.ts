@@ -1,9 +1,9 @@
 // lib/meetup.ts
 //
-// An agreed trade's meetup, taken out of the app: into the calendar, to
-// Apple Maps for directions, or to a friend (for safety: where, when, who).
+// An agreed trade's meetup, taken out of the app: into the calendar, or to
+// Apple Maps for directions.
 // The buttons are on the agreed trade's deal summary (components/DeckTrade.tsx).
-import { Linking, Share } from 'react-native';
+import { Linking } from 'react-native';
 import { createEventInCalendarAsync } from 'expo-calendar/legacy';
 import { Locations } from '@/types';
 
@@ -54,12 +54,6 @@ export function calendarEvent(m: Meetup) {
 	};
 }
 
-/** What's sent to a friend: who you're meeting, where, when, and a map. */
-export function shareMessage(m: Meetup): string {
-	const when = m.label ? ` ${m.label}` : '';
-	return `I'm meeting ${m.partnerName} from Win-Win${when} at ${placeText(m.place)} for a trade. Map: ${mapsLink(m.place)}`;
-}
-
 /** iOS's own "New Event" sheet, filled in: they check it and tap Add (no
  *  calendar permission needed). */
 export async function addToCalendar(m: Meetup) {
@@ -70,8 +64,4 @@ export async function addToCalendar(m: Meetup) {
 
 export async function openDirections(m: Meetup) {
 	await Linking.openURL(directionsLink(m.place));
-}
-
-export async function shareWithFriend(m: Meetup) {
-	await Share.share({ message: shareMessage(m) });
 }

@@ -169,7 +169,7 @@ def require_firebase_token():
     if request.path.startswith("/admin/"):
         return None
     # Shared post pages and the universal-links file: for anyone, app or not.
-    if request.path.startswith(("/p/", "/.well-known/")):
+    if request.path.startswith(("/p/", "/.well-known/", "/static/")):
         return None
     header = request.headers.get("Authorization", "")
     if not header.startswith("Bearer "):

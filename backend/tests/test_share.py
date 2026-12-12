@@ -21,7 +21,7 @@ def test_a_shared_post_shows_its_photo_title_and_first_name_only(client, user, p
     assert "Bob is trading this" in html and "Works great" in html
     assert "Smith" not in html and "bob@example.com" not in html  # nothing private
     assert f'href="barterapp://p/{lamp}"' in html
-    assert "Get Win-Win" not in html  # no store link until APP_STORE_URL is set
+    assert "GET WIN-WIN" not in html  # no store link until APP_STORE_URL is set
 
 
 def test_no_sign_in_needed(client, user, post):
@@ -51,7 +51,7 @@ def test_missing_or_malformed_ids_and_banned_owners(client, user, post, db):
 def test_the_store_button_once_listed(client, user, post, monkeypatch):
     monkeypatch.setenv("APP_STORE_URL", "https://apps.apple.com/app/id123")
     lamp = post(user("bob"), "Lamp")
-    assert 'href="https://apps.apple.com/app/id123">Get Win-Win' in client.get(f"/p/{lamp}").get_data(as_text=True)
+    assert 'href="https://apps.apple.com/app/id123">GET WIN-WIN' in client.get(f"/p/{lamp}").get_data(as_text=True)
 
 
 def test_the_universal_links_file(client, monkeypatch):
@@ -70,3 +70,22 @@ def test_opening_a_post_says_whether_its_yours(api, user, post):
     lamp = post(user("bob"), "Lamp")
     assert api.get(f"/dev/feed/{lamp}", as_="bob")[1]["mine"] is True
     assert api.get(f"/dev/feed/{lamp}", as_="alice")[1]["mine"] is False
+
+
+def test_the_page_looks_like_the_post_card(client, user, post, db):
+    from datetime import datetime, timezone
+    lamp = post(user("bob"), "Lamp", description="Bright", photos=["https://img.example/1.jpg", "https://img.example/2.jpg"])
+    db.posts_collection.update_one({"_id": lamp}, {"$set": {"date_posted": datetime(2026, 12, 5, tzinfo=timezone.utc)}})
+    response = client.get(f"/p/{lamp}")
+    html = response.get_data(as_text=True)
+    assert html.count('<span class="dot') == 2 and 'class="dot on"' in html  # a dot per photo
+    assert '<span class="date">12/5/26</span>' in html  # M/D/YY, as on the card
+    assert "/static/fonts/RobotoCondensed-SemiBold.ttf" in html
+    # Its one script runs only with this response's nonce.
+    nonce = response.headers["Content-Security-Policy"].split("'nonce-")[1].split("'")[0]
+    assert f'<script nonce="{nonce}">' in html
+
+
+def test_the_fonts_are_served_without_signing_in(client):
+    response = client.get("/static/fonts/Roboto-Regular.ttf")
+    assert response.status_code == 200 and len(response.data) > 100_000

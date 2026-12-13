@@ -52,7 +52,7 @@ export async function uploadProfilePhoto(pickedUri: string): Promise<string> {
 			?.toLowerCase() ?? 'jpg';
 	const storageRef = ref(storage, `profile_photos/${uid}.${ext}`);
 
-	await uploadBytes(storageRef, blob);
+	await uploadBytes(storageRef, blob, { contentType: 'image/jpeg' });
 	return await getDownloadURL(storageRef);
 }
 // ─── Reviews ──────────────────────────────────────────────────────────────────

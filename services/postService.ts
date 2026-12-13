@@ -58,7 +58,7 @@ async function resolvePhotos(photos: string[], postId: string): Promise<string[]
 			const response = await fetch(await shrinkPhoto(uri));
 			const blob = await response.blob();
 			const storageRef = ref(storage, `post_photos/${uid}/${postId}/${batch}_${index}`);
-			await uploadBytes(storageRef, blob);
+			await uploadBytes(storageRef, blob, { contentType: 'image/jpeg' });
 			return await getDownloadURL(storageRef);
 		}),
 	);

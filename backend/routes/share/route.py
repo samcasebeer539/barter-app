@@ -137,7 +137,6 @@ PAGE = """<!doctype html>
 * { box-sizing: border-box; }
 body { margin: 0; background: #000; color: #fff; font: 16px/1.4 Roboto, -apple-system, system-ui, sans-serif; }
 main { width: min(100vw - 64px, 400px); margin: 0 auto; padding: 32px 0 48px; }
-.brand { font: 20px RobotoCondensed, sans-serif; color: var(--grey); letter-spacing: .02em; margin: 0 0 16px; }
 
 .card { position: relative; width: 100%; aspect-ratio: 2.5 / 3.5; background: #fff; border-radius: 2px; overflow: hidden; color: #000; }
 .header { height: 48px; padding: 0 16px; display: flex; align-items: center; gap: 6px; }
@@ -157,15 +156,13 @@ main { width: min(100vw - 64px, 400px); margin: 0 auto; padding: 32px 0 48px; }
 .card.open .desc { -webkit-line-clamp: 10; }
 .date { position: absolute; left: 16px; bottom: 16px; height: 20px; font: 16px/20px Roboto, sans-serif; color: var(--card-secondary); }
 
-.who { color: var(--grey); margin: 12px 0 0; }
 .buttons { display: flex; flex-direction: column; gap: 4px; margin-top: 16px; }
 a.button { display: flex; align-items: center; justify-content: center; height: 44px; text-decoration: none;
   font: 20px RobotoCondensed, sans-serif; border-radius: 2px; background: var(--secondary); color: #fff; }
 a.button.secondary { background: none; color: var(--grey); }
-.about { color: var(--grey); margin-top: 24px; }
+.about { color: var(--grey); margin: 16px 0 0; }
 </style></head>
 <body><main>
-<p class="brand">WIN-WIN</p>
 {% if post %}
 <div class="card" id="card">
   <div class="header">
@@ -182,12 +179,11 @@ a.button.secondary { background: none; color: var(--grey); }
   </div>
   {% if post.date %}<span class="date">{{ post.date }}</span>{% endif %}
 </div>
-<p class="who">{{ post.first_name }} is trading this.</p>
 <div class="buttons">
-  <a class="button" href="{{ open_url }}">OPEN IN APP</a>
+  <a class="button" href="{{ open_url }}">OPEN IN WIN-WIN</a>
   {% if store_url %}<a class="button secondary" href="{{ store_url }}">GET THE APP</a>{% endif %}
 </div>
-<p class="about">Trade what you have for what you want, with people nearby. No money needed.</p>
+<p class="about">{{ post.first_name }} is trading this on Win-Win, where neighbors swap what they have for what they want, one turn at a time. No money needed.</p>
 <script nonce="{{ nonce }}">
 (function () {
   var card = document.getElementById('card'), photos = document.getElementById('photos');

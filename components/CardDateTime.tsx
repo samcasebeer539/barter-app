@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
 	rowIcons: {
 		flexDirection: 'row',
 		alignItems: 'center',
-		gap: 10,
+		gap: 8,
 	},
 	emptyText: {
 		fontSize: 16,

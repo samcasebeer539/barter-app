@@ -547,7 +547,7 @@ const styles = StyleSheet.create({
 		height: HEADER_HEIGHT,
 		flexDirection: 'row',
 		alignItems: 'center',
-		gap: 10, // between the title and each header icon
+		gap: 6,
 	},
 	iconContainer: { flexShrink: 0 },
 	selectIconContainer: { flexShrink: 0 },
@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
 		height: '100%',
 		flexDirection: 'row',
 		alignItems: 'center',
-		gap: 4,
+		gap: 8, // the header icons sit in this row: same spacing as the profile card's
 	},
 	title: {
 		fontSize: 18,

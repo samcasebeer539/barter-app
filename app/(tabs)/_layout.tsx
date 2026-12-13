@@ -42,10 +42,12 @@ export default function TabsLayout() {
 							accessibilityState,
 						} = props as any;
 
-						const href = props.href as string;
-						const isFirst = href === '/feed';
-						const isLast = href === '/profile';
-						const isMiddle = href === '/barter';
+						// Just the path: a shared link opens the feed at /feed?post=…,
+						// and that tab still gets the left button's shape.
+						const path = String(props.href ?? '').split('?')[0];
+						const isFirst = path === '/feed';
+						const isLast = path === '/profile';
+						const isMiddle = path === '/barter';
 
 						return (
 							<TouchableOpacity

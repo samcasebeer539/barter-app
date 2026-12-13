@@ -16,7 +16,7 @@ def test_a_shared_post_shows_its_photo_title_and_first_name_only(client, user, p
     response = client.get(f"/p/{lamp}")
     html = response.get_data(as_text=True)
     assert response.status_code == 200
-    assert '<meta property="og:title" content="Brass &lt;lamp&gt;">' in html  # escaped
+    assert '<meta property="og:title" content="Brass &lt;lamp&gt; (Win-Win)">' in html  # escaped
     assert '<meta property="og:image" content="https://img.example/lamp.jpg">' in html
     assert "Bob is trading this" in html and "Works great" in html
     assert "Smith" not in html and "bob@example.com" not in html  # nothing private

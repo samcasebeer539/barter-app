@@ -45,7 +45,7 @@ test('any post can be shared, yours or not; not while editing', async () => {
 	const { sharePost } = require('@/lib/share');
 	await show({ isUser: false, ownerName: 'Bob' });
 	await fireEvent.press(screen.getByTestId('post-share'));
-	expect(sharePost).toHaveBeenCalledWith('p1', lamp.name);
+	expect(sharePost).toHaveBeenCalledWith('p1');
 	await show({ isUser: true, onEnterEdit: jest.fn() });
 	expect(screen.getByTestId('post-share')).toBeTruthy();
 	await show({ isUser: true, isEditable: true } as any);

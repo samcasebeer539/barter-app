@@ -113,8 +113,8 @@ PAGE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {% if post %}
-<title>{{ post.title }} on Win-Win</title>
-<meta property="og:title" content="{{ post.title }}">
+<title>{{ post.title }} (Win-Win)</title>
+<meta property="og:title" content="{{ post.title }} (Win-Win)">
 <meta property="og:description" content="{{ post.first_name }} is trading this on Win-Win{% if post.preview %}: {{ post.preview[:140] }}{% endif %}">
 {% if post.photo %}<meta property="og:image" content="{{ post.photo }}"><meta name="twitter:card" content="summary_large_image">{% endif %}
 {% else %}

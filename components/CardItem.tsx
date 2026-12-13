@@ -354,7 +354,7 @@ const PostCard: React.FC<PostCardProps> = ({
 								<TouchableOpacity
 									testID="post-share"
 									style={styles.iconContainer}
-									onPress={() => sharePost(post._id!, post.name || 'An item').catch(() => {})}
+									onPress={() => sharePost(post._id!).catch(() => {})}
 									accessibilityRole="button"
 									accessibilityLabel="Share post"
 								>

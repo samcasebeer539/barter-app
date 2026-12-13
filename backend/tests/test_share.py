@@ -21,7 +21,7 @@ def test_a_shared_post_shows_its_photo_title_and_first_name_only(client, user, p
     assert "Bob is trading this" in html and "Works great" in html
     assert "Smith" not in html and "bob@example.com" not in html  # nothing private
     assert f'href="barterapp://p/{lamp}"' in html
-    assert "GET WIN-WIN" not in html  # no store link until APP_STORE_URL is set
+    assert "GET THE APP" not in html  # no store link until APP_STORE_URL is set
 
 
 def test_no_sign_in_needed(client, user, post):
@@ -51,7 +51,7 @@ def test_missing_or_malformed_ids_and_banned_owners(client, user, post, db):
 def test_the_store_button_once_listed(client, user, post, monkeypatch):
     monkeypatch.setenv("APP_STORE_URL", "https://apps.apple.com/app/id123")
     lamp = post(user("bob"), "Lamp")
-    assert 'href="https://apps.apple.com/app/id123">GET WIN-WIN' in client.get(f"/p/{lamp}").get_data(as_text=True)
+    assert 'href="https://apps.apple.com/app/id123">GET THE APP' in client.get(f"/p/{lamp}").get_data(as_text=True)
 
 
 def test_the_universal_links_file(client, monkeypatch):

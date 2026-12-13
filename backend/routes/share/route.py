@@ -15,7 +15,7 @@ No sign-in: these are for people who may not have the app. The custom
 domain (SHARE_HOST, e.g. winwin.samart.digital) points at this server.
 
 Settings: APPLE_TEAM_ID (for the association file), APP_STORE_URL
-(optional: the "Get Win-Win" button; hidden until the app is listed).
+(optional: the "Get the app" button; hidden until the app is listed).
 """
 import os
 import secrets
@@ -161,7 +161,7 @@ main { width: min(100vw - 64px, 400px); margin: 0 auto; padding: 32px 0 48px; }
 .buttons { display: flex; flex-direction: column; gap: 4px; margin-top: 16px; }
 a.button { display: flex; align-items: center; justify-content: center; height: 44px; text-decoration: none;
   font: 20px RobotoCondensed, sans-serif; border-radius: 2px; background: var(--secondary); color: #fff; }
-a.button.primary { background: var(--trade); color: #000; }
+a.button.secondary { background: none; color: var(--grey); }
 .about { color: var(--grey); margin-top: 24px; }
 </style></head>
 <body><main>
@@ -182,12 +182,12 @@ a.button.primary { background: var(--trade); color: #000; }
   </div>
   {% if post.date %}<span class="date">{{ post.date }}</span>{% endif %}
 </div>
-<p class="who">{{ post.first_name }} is trading this on Win-Win.</p>
+<p class="who">{{ post.first_name }} is trading this.</p>
 <div class="buttons">
-  <a class="button primary" href="{{ open_url }}">OPEN IN WIN-WIN</a>
-  {% if store_url %}<a class="button" href="{{ store_url }}">GET WIN-WIN</a>{% endif %}
+  <a class="button" href="{{ open_url }}">OPEN IN APP</a>
+  {% if store_url %}<a class="button secondary" href="{{ store_url }}">GET THE APP</a>{% endif %}
 </div>
-<p class="about">Win-Win: trade what you have for what you want, with people nearby. No money needed.</p>
+<p class="about">Trade what you have for what you want, with people nearby. No money needed.</p>
 <script nonce="{{ nonce }}">
 (function () {
   var card = document.getElementById('card'), photos = document.getElementById('photos');
@@ -214,8 +214,8 @@ a.button.primary { background: var(--trade); color: #000; }
 <div class="card">
   <div class="header"><h1 class="title">No longer available</h1></div>
   <div class="photos"></div>
-  <div class="zone"><p class="desc">This item isn't on Win-Win any more. It may have been traded or taken down.</p></div>
+  <div class="zone"><p class="desc">It may have been traded or taken down.</p></div>
 </div>
-{% if store_url %}<div class="buttons"><a class="button" href="{{ store_url }}">GET WIN-WIN</a></div>{% endif %}
+{% if store_url %}<div class="buttons"><a class="button" href="{{ store_url }}">GET THE APP</a></div>{% endif %}
 {% endif %}
 </main></body></html>"""

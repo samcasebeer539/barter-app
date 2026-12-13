@@ -156,7 +156,7 @@ main { width: min(100vw - 64px, 400px); margin: 0 auto; padding: 32px 0 48px; }
 .card.open .desc { -webkit-line-clamp: 10; }
 .date { position: absolute; left: 16px; bottom: 16px; height: 20px; font: 16px/20px Roboto, sans-serif; color: var(--card-secondary); }
 
-.buttons { display: flex; flex-direction: column; gap: 4px; margin-top: 16px; }
+.buttons { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 a.button { display: flex; align-items: center; justify-content: center; height: 44px; text-decoration: none;
   font: 20px RobotoCondensed, sans-serif; border-radius: 2px; background: var(--secondary); color: #fff; }
 a.button.secondary { background: none; color: var(--grey); }
@@ -183,7 +183,7 @@ a.button.secondary { background: none; color: var(--grey); }
   <a class="button" href="{{ open_url }}">OPEN IN WIN-WIN</a>
   {% if store_url %}<a class="button secondary" href="{{ store_url }}">GET THE APP</a>{% endif %}
 </div>
-<p class="about">{{ post.first_name }} is trading this on Win-Win, where neighbors swap what they have for what they want, one turn at a time. No money needed.</p>
+<p class="about">{{ post.first_name }} is trading this item on Win-Win, a turn-based bartering app where players trade locally, no money needed.</p>
 <script nonce="{{ nonce }}">
 (function () {
   var card = document.getElementById('card'), photos = document.getElementById('photos');

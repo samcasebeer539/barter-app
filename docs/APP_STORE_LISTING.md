@@ -10,8 +10,8 @@ Fields marked **(required)** block submission until they're filled.
 
 | Field | Limit | What to put |
 | --- | --- | --- |
-| **Name** (required) | 30 | `Win-Win: Barter Locally` (23). It must be unique on the App Store; if it's taken, try `Win-Win Barter` or `Win-Win: Swap Locally`. |
-| **Subtitle** | 30 | `Swap stuff with people nearby` (29) |
+| **Name** (required) | 30 | `Win-Win: The Trading Game` (25) |
+| **Subtitle** | 30 | `Turn-based local bartering` (29) |
 | **Primary category** (required) |  | Lifestyle |
 | **Secondary category** |  | Shopping |
 | **Privacy Policy URL** (required) |  | https://samcasebeer539.github.io/barter-app/privacy/ |
@@ -41,7 +41,7 @@ pitch.
 > Post the things you're ready to part with, browse what others are offering nearby, and make an offer. Then work out the deal together, turn by turn, until it works for both of you. That's the win-win.
 >
 > HOW IT WORKS
-> • Post an item: a few photos, a title and a description.
+> • Create trading cards: a few photos, a title and a description.
 > • Browse the feed: see what people near you are offering, sorted by distance or date, and search for something specific.
 > • Ask questions: ask about an item before you commit.
 > • Make an offer: let the owner know you're interested.

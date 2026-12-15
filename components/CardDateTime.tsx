@@ -146,7 +146,12 @@ const MeetupCard: React.FC<MeetupCardProps> = ({
 						showsVerticalScrollIndicator={false}
 					>
 						{availableDates.map(d => (
-							<TouchableOpacity key={d.label} style={styles.pickerRow} onPress={() => chooseDate(d)}>
+							<TouchableOpacity
+								accessibilityRole="button"
+								key={d.label}
+								style={styles.pickerRow}
+								onPress={() => chooseDate(d)}
+							>
 								<Text style={styles.pickerRowText}>{d.label}</Text>
 							</TouchableOpacity>
 						))}
@@ -173,7 +178,12 @@ const MeetupCard: React.FC<MeetupCardProps> = ({
 						showsVerticalScrollIndicator={false}
 					>
 						{TIME_OPTIONS.map(t => (
-							<TouchableOpacity key={t} style={styles.pickerRow} onPress={() => chooseTime(t)}>
+							<TouchableOpacity
+								accessibilityRole="button"
+								key={t}
+								style={styles.pickerRow}
+								onPress={() => chooseTime(t)}
+							>
 								<Text style={styles.pickerRowText}>{t}</Text>
 							</TouchableOpacity>
 						))}
@@ -241,7 +251,12 @@ const MeetupCard: React.FC<MeetupCardProps> = ({
 						</View>
 					</View>
 				) : isUser ? (
-					<TouchableOpacity style={styles.addDateBtn} onPress={() => setShowDatePicker(true)}>
+					<TouchableOpacity
+						accessibilityRole="button"
+						accessibilityLabel="Propose a date"
+						style={styles.addDateBtn}
+						onPress={() => setShowDatePicker(true)}
+					>
 						<FontAwesome6 name="circle-plus" size={24} color={colors.actions.time} />
 						<Text style={[styles.addDateText, { color: colors.actions.time }]}>Date</Text>
 					</TouchableOpacity>

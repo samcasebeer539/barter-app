@@ -219,7 +219,12 @@ export default function SettingsScreen() {
 		<View style={styles.container}>
 			{/* Header */}
 			<View style={[styles.topBarContainer, { paddingTop: insets.top, paddingBottom: HEADER_GAP }]}>
-				<TouchableOpacity style={styles.settingsButton} onPress={handleBackPress}>
+				<TouchableOpacity
+					accessibilityRole="button"
+					accessibilityLabel="Back"
+					style={styles.settingsButton}
+					onPress={handleBackPress}
+				>
 					<Text style={styles.headerTitle}>SETTINGS</Text>
 					<FontAwesome6 name="angle-left" size={26} color="#fff" />
 				</TouchableOpacity>
@@ -244,6 +249,7 @@ export default function SettingsScreen() {
 							<Text style={styles.settingText}>Notifications</Text>
 						</View>
 						<Switch
+							accessibilityLabel="Notifications"
 							value={notificationsEnabled}
 							onValueChange={updateNotificationsSetting}
 							trackColor={{ false: '#3e3e3e', true: '#30C759' }}
@@ -256,6 +262,7 @@ export default function SettingsScreen() {
 							<Text style={styles.settingText}>Location Services</Text>
 						</View>
 						<Switch
+							accessibilityLabel="Location services"
 							value={locationEnabled}
 							onValueChange={updateLocationSetting}
 							trackColor={{ false: '#3e3e3e', true: '#30C759' }}
@@ -279,7 +286,12 @@ export default function SettingsScreen() {
 				{/* Safety: blocked users as a deck of their cards */}
 				<View style={styles.section}>
 					<Text style={styles.sectionTitle}>Safety</Text>
-					<TouchableOpacity style={styles.settingItem} onPress={toggleBlocked}>
+					<TouchableOpacity
+						accessibilityRole="button"
+						accessibilityState={{ expanded: blockedExpanded }}
+						style={styles.settingItem}
+						onPress={toggleBlocked}
+					>
 						<View style={styles.settingLeft}>
 							<Text style={styles.settingText}>Blocked Users</Text>
 						</View>
@@ -319,7 +331,12 @@ export default function SettingsScreen() {
 				<View style={styles.section}>
 					<Text style={styles.sectionTitle}>Support</Text>
 
-					<TouchableOpacity style={styles.settingItem} onPress={() => setHelpExpanded(!helpExpanded)}>
+					<TouchableOpacity
+						accessibilityRole="button"
+						accessibilityState={{ expanded: helpExpanded }}
+						style={styles.settingItem}
+						onPress={() => setHelpExpanded(!helpExpanded)}
+					>
 						<View style={styles.settingLeft}>
 							<Text style={styles.settingText}>Help Center</Text>
 						</View>
@@ -347,7 +364,12 @@ export default function SettingsScreen() {
 							)}
 						</View>
 					)}
-					<TouchableOpacity style={styles.settingItem} onPress={() => setAboutExpanded(!aboutExpanded)}>
+					<TouchableOpacity
+						accessibilityRole="button"
+						accessibilityState={{ expanded: aboutExpanded }}
+						style={styles.settingItem}
+						onPress={() => setAboutExpanded(!aboutExpanded)}
+					>
 						<View style={styles.settingLeft}>
 							<Text style={styles.settingText}>About</Text>
 						</View>
@@ -363,7 +385,12 @@ export default function SettingsScreen() {
 							</Text>
 						</View>
 					)}
-					<TouchableOpacity style={styles.settingItem} onPress={() => setTermsExpanded(!termsExpanded)}>
+					<TouchableOpacity
+						accessibilityRole="button"
+						accessibilityState={{ expanded: termsExpanded }}
+						style={styles.settingItem}
+						onPress={() => setTermsExpanded(!termsExpanded)}
+					>
 						<View style={styles.settingLeft}>
 							<Text style={styles.settingText}>Terms and Conditions</Text>
 						</View>
@@ -382,7 +409,12 @@ export default function SettingsScreen() {
 							))}
 						</View>
 					)}
-					<TouchableOpacity style={styles.settingItem} onPress={() => setPrivacyExpanded(!privacyExpanded)}>
+					<TouchableOpacity
+						accessibilityRole="button"
+						accessibilityState={{ expanded: privacyExpanded }}
+						style={styles.settingItem}
+						onPress={() => setPrivacyExpanded(!privacyExpanded)}
+					>
 						<View style={styles.settingLeft}>
 							<Text style={styles.settingText}>Privacy Policy</Text>
 						</View>
@@ -402,6 +434,7 @@ export default function SettingsScreen() {
 					{/* Development builds only, when Sentry is on: check reports arrive. */}
 					{__DEV__ && monitoringOn && (
 						<TouchableOpacity
+							accessibilityRole="button"
 							style={styles.settingItem}
 							onPress={() => {
 								sendTestError();
@@ -422,6 +455,8 @@ export default function SettingsScreen() {
 				<View style={styles.section}>
 					<Text style={styles.sectionTitle}>Account</Text>
 					<TouchableOpacity
+						accessibilityRole="button"
+						accessibilityState={{ expanded: deleteExpanded }}
 						testID="delete-account-row"
 						style={styles.settingItem}
 						onPress={() => setDeleteExpanded(!deleteExpanded)}
@@ -454,7 +489,7 @@ export default function SettingsScreen() {
 				</View>
 
 				{/* Logout Button */}
-				<TouchableOpacity style={styles.logoutButton} onPress={handleSignOut}>
+				<TouchableOpacity accessibilityRole="button" style={styles.logoutButton} onPress={handleSignOut}>
 					<Text style={styles.logoutText}>LOG OUT</Text>
 				</TouchableOpacity>
 

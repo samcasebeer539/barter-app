@@ -361,7 +361,15 @@ export default function BarterScreen() {
 		<View style={styles.historySection}>
 			{/* Same row + pill bar as the decks' headers. */}
 			<View style={[deckStyles.itemCountRow, styles.historyBarRow]}>
-				<TouchableOpacity style={styles.historyBar} onPress={onToggle} disabled={count === 0} activeOpacity={0.8}>
+				<TouchableOpacity
+					accessibilityRole="button"
+					accessibilityLabel={`${label}, ${count}`}
+					accessibilityState={{ expanded: isOpen }}
+					style={styles.historyBar}
+					onPress={onToggle}
+					disabled={count === 0}
+					activeOpacity={0.8}
+				>
 					{/* The label in the bar's color and the count white when there's something in it; both grey at zero. */}
 					<Text
 						style={[

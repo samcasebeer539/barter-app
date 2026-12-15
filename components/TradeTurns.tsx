@@ -137,6 +137,7 @@ const TradeTurns: React.FC<TradeTurnsProps> = ({
 			{isQueryOpen && (
 				<View style={[styles.activeQueryRow, { borderColor: queryColor }]}>
 					<TextInput
+						accessibilityLabel={queryPlaceholder}
 						ref={activeQueryInputRef}
 						style={[styles.answerInput, { color: queryColor }]}
 						testID="query-input"

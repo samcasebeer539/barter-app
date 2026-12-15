@@ -564,6 +564,8 @@ export default function ProfileDeck({
 		<View style={styles.container} pointerEvents="box-none">
 			<View style={[deckStyles.itemCountRow, { marginBottom: 8 }]}>
 				<TouchableOpacity
+					accessibilityRole="button"
+					accessibilityState={{ expanded: isQueryDrawerOpen }}
 					style={styles.queryButton}
 					onPress={() => setIsQueryDrawerOpen(prev => !prev)}
 					disabled={!hasIncomingQueries}
@@ -579,6 +581,7 @@ export default function ProfileDeck({
 					<CountPair onPost={queryCount} total={totalQueryCount} />
 				</TouchableOpacity>
 				<TouchableOpacity
+					accessibilityRole="button"
 					style={styles.offerButton}
 					onPress={onToggleReveal}
 					disabled={!toggleEnabled || !hasIncomingOffers}

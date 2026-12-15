@@ -231,6 +231,9 @@ const UserCard: React.FC<UserCardProps> = ({
 	// Stars + "(N reviews)", left-aligned; tap to show or hide the reviews.
 	const reviewSummary = (
 		<TouchableOpacity
+			accessibilityRole="button"
+			accessibilityLabel={`Rated ${user.rating ?? 0} out of 5, ${reviewCount} ${reviewCount === 1 ? 'review' : 'reviews'}`}
+			accessibilityState={{ expanded: isReviewsOpen }}
 			style={styles.reviewSummary}
 			onPress={() => setIsReviewsOpen(open => !open)}
 			hitSlop={8}
@@ -299,6 +302,7 @@ const UserCard: React.FC<UserCardProps> = ({
 
 					{/* Info section */}
 					<TouchableOpacity
+						accessible={false}
 						activeOpacity={isEditable || isReviewsOpen ? 1 : 0.9}
 						onPress={() => !isEditable && !isReviewsOpen && setIsInfoExpanded(true)}
 						style={[styles.infoSection, isReviewsOpen && styles.infoSectionCompact]}
@@ -411,6 +415,7 @@ const UserCard: React.FC<UserCardProps> = ({
 						{isEditable && (
 							<View style={styles.fieldRow}>
 								<TextInput
+									accessibilityLabel="Pronouns"
 									keyboardAppearance="dark"
 									style={styles.fieldInput}
 									value={draft.pronouns}
@@ -452,11 +457,17 @@ const UserCard: React.FC<UserCardProps> = ({
 								{/* Phone — editable with visibility toggle */}
 								<View style={[styles.fieldRow, styles.fieldRowSpaced]}>
 									{!phoneVisible && !isEditingPhone && draft.phone ? (
-										<TouchableOpacity style={{ flex: 1 }} onPress={() => setIsEditingPhone(true)}>
+										<TouchableOpacity
+											accessibilityRole="button"
+											accessibilityLabel="Edit phone number"
+											style={{ flex: 1 }}
+											onPress={() => setIsEditingPhone(true)}
+										>
 											<Text style={styles.location}>{hiddenDots(draft.phone)}</Text>
 										</TouchableOpacity>
 									) : (
 										<TextInput
+											accessibilityLabel="Phone number"
 											keyboardAppearance="dark"
 											style={styles.fieldInput}
 											value={draft.phone}
@@ -504,6 +515,7 @@ const UserCard: React.FC<UserCardProps> = ({
 							// scrolls inside as you type, instead of growing past the card.
 							<View style={styles.bioEditArea}>
 								<TextInput
+									accessibilityLabel="Bio"
 									keyboardAppearance="dark"
 									style={[styles.bio, styles.editableText, styles.bioInput, styles.bioInputSpaced]}
 									value={draft.bio}

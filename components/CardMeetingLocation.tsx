@@ -352,6 +352,8 @@ const CardLocation: React.FC<CardLocationProps> = ({
 
 					{!showProposal && isUser && canAddMore && !isNaming && !isSelectMode && (
 						<TouchableOpacity
+							accessibilityRole="button"
+							accessibilityLabel="Add a meeting location"
 							testID="location-add"
 							style={styles.addLocationBtn}
 							onPress={handleAddLocationPress}
@@ -376,6 +378,7 @@ const CardLocation: React.FC<CardLocationProps> = ({
 						<View style={styles.namingBlock}>
 							<View style={styles.nameRow}>
 								<TextInput
+									accessibilityLabel="Location name"
 									keyboardAppearance="dark"
 									style={styles.nameInput}
 									value={nameInput}
@@ -416,6 +419,7 @@ const CardLocation: React.FC<CardLocationProps> = ({
 								</TouchableOpacity>
 							</View>
 							<TextInput
+								accessibilityLabel="Location description"
 								keyboardAppearance="dark"
 								style={styles.descInput}
 								value={descInput}

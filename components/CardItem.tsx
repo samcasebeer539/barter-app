@@ -243,6 +243,7 @@ const PostCard: React.FC<PostCardProps> = ({
 							{isEditable ? (
 								<View style={styles.titleEditWrapper}>
 									<TextInput
+										accessibilityLabel="Title"
 										keyboardAppearance="dark"
 										style={[styles.title, styles.titleInput]}
 										value={draft.name}
@@ -414,7 +415,12 @@ const PostCard: React.FC<PostCardProps> = ({
 											))}
 									</View>
 
-									<TouchableOpacity activeOpacity={0.9} onPress={toggleMode}>
+									<TouchableOpacity
+										accessibilityRole="button"
+										accessibilityState={{ expanded: isDescriptionMode }}
+										activeOpacity={0.9}
+										onPress={toggleMode}
+									>
 										<Animated.View style={[styles.descriptionSection, { height: descriptionHeight }]}>
 											<Text style={styles.descriptionText} numberOfLines={isDescriptionMode ? undefined : 2}>
 												{post.description}
@@ -504,6 +510,7 @@ const PostCard: React.FC<PostCardProps> = ({
 
 							<View style={styles.editDescriptionArea}>
 								<TextInput
+									accessibilityLabel="Description"
 									keyboardAppearance="dark"
 									style={[styles.descriptionText, styles.descriptionInput]}
 									value={draft.description}

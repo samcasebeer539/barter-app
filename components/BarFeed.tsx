@@ -50,6 +50,7 @@ export default function FeedBar({ headerTranslateY, onSearchSubmit, onSearchClea
 				    screen readers and the end-to-end tests find feed-search). */}
 				<TouchableOpacity style={styles.searchBar} onPress={handleSearchBarPress} activeOpacity={1} accessible={false}>
 					<TextInput
+						accessibilityLabel="Search posts"
 						keyboardAppearance="dark"
 						ref={searchInputRef}
 						style={styles.searchInput}

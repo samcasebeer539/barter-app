@@ -284,6 +284,7 @@ export default function HandleLogin() {
 						</View>
 						<Text style={styles.finishText}>Add your name to finish setting up your account.</Text>
 						<TextInput
+							accessibilityLabel="First name"
 							keyboardAppearance="dark"
 							returnKeyType="done"
 							style={styles.input}
@@ -295,6 +296,7 @@ export default function HandleLogin() {
 							placeholderTextColor={colors.ui.secondarydisabled}
 						/>
 						<TextInput
+							accessibilityLabel="Last name"
 							keyboardAppearance="dark"
 							returnKeyType="done"
 							style={styles.input}
@@ -340,6 +342,7 @@ export default function HandleLogin() {
 
 						{isSigningUp && (
 							<TextInput
+								accessibilityLabel="First name"
 								keyboardAppearance="dark"
 								returnKeyType="done"
 								style={styles.input}
@@ -353,6 +356,7 @@ export default function HandleLogin() {
 						)}
 						{isSigningUp && (
 							<TextInput
+								accessibilityLabel="Last name"
 								keyboardAppearance="dark"
 								returnKeyType="done"
 								style={styles.input}
@@ -365,6 +369,7 @@ export default function HandleLogin() {
 							/>
 						)}
 						<TextInput
+							accessibilityLabel="Email"
 							keyboardAppearance="dark"
 							returnKeyType="done"
 							style={styles.input}
@@ -378,6 +383,7 @@ export default function HandleLogin() {
 							placeholderTextColor={colors.ui.secondarydisabled}
 						/>
 						<TextInput
+							accessibilityLabel="Password"
 							keyboardAppearance="dark"
 							returnKeyType="done"
 							style={styles.input}

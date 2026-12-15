@@ -310,7 +310,7 @@ export default function FeedScreen() {
 						)}
 					</View>
 				</TouchableOpacity>
-				<TouchableOpacity onPress={() => openPost(item.id)}>
+				<TouchableOpacity accessibilityRole="button" onPress={() => openPost(item.id)}>
 					<View style={styles.itemTitleWrapper}>
 						<Text style={styles.itemTitle}>{item.title}</Text>
 						<Text style={styles.itemDistance}>{formatDistance(item.distanceMi)}</Text>
@@ -455,14 +455,25 @@ export default function FeedScreen() {
 				hintActions={actionsHint}
 			/>
 			<Modal transparent visible={showSortMenu} animationType="fade" onRequestClose={() => setShowSortMenu(false)}>
-				<Pressable style={StyleSheet.absoluteFill} onPress={() => setShowSortMenu(false)}>
+				<Pressable
+					accessible={false}
+					onAccessibilityEscape={() => setShowSortMenu(false)}
+					style={StyleSheet.absoluteFill}
+					onPress={() => setShowSortMenu(false)}
+				>
 					{/* Full width under the header, with 8px of black below. */}
 					<View style={[styles.sortMenuArea, { top: insets.top + HEADER_HEIGHT }]}>
 						{/* Taps inside the menu don't close it; tap outside to close. */}
 						<View style={styles.sortMenu} onStartShouldSetResponder={() => true}>
 							<Text style={styles.sortMenuTitle}>SORT BY</Text>
 							{SORT_OPTIONS.map(opt => (
-								<TouchableOpacity key={opt.key} style={styles.sortOption} onPress={() => setSortBy(opt.key)}>
+								<TouchableOpacity
+									accessibilityRole="button"
+									accessibilityState={{ selected: sortBy === opt.key }}
+									key={opt.key}
+									style={styles.sortOption}
+									onPress={() => setSortBy(opt.key)}
+								>
 									<Text style={[styles.sortOptionText, sortBy !== opt.key && styles.sortOptionTextFaded]}>
 										{opt.label}
 									</Text>

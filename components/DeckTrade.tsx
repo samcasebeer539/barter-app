@@ -596,7 +596,13 @@ export default function TradeDeck({
 				<View style={deckStyles.itemCountRow}>
 					{/* Each bar shows that deck's cards in order: user card, then the
               time and location cards when the deck has them, then the posts. */}
-					<TouchableOpacity testID="partner-bar" style={styles.partnerBar} onPress={() => handleBarPress(false)}>
+					<TouchableOpacity
+						accessibilityRole="button"
+						accessibilityLabel={`Their cards, ${partnerPosts.length}`}
+						testID="partner-bar"
+						style={styles.partnerBar}
+						onPress={() => handleBarPress(false)}
+					>
 						<View style={deckStyles.cardLineup}>
 							<FontAwesome6 name="circle-user" size={24} color={partnerBarColor} />
 							{partnerShowsDateTime && <FontAwesome6 name="clock" size={24} color={partnerBarColor} />}
@@ -605,7 +611,13 @@ export default function TradeDeck({
 							<FontAwesome6 name="arrows-rotate" size={24} color={partnerBarColor} />
 						</View>
 					</TouchableOpacity>
-					<TouchableOpacity testID="player-bar" style={styles.playerBar} onPress={() => handleBarPress(true)}>
+					<TouchableOpacity
+						accessibilityRole="button"
+						accessibilityLabel={`Your cards, ${playerPosts.length}`}
+						testID="player-bar"
+						style={styles.playerBar}
+						onPress={() => handleBarPress(true)}
+					>
 						<View style={deckStyles.cardLineup}>
 							<FontAwesome6 name="circle-user" size={24} color={playerBarColor} />
 							{playerShowsDateTime && <FontAwesome6 name="clock" size={24} color={playerBarColor} />}

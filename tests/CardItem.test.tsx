@@ -15,7 +15,10 @@ jest.mock('expo-image', () => {
 	const { View: MockView } = require('react-native');
 	return { Image: (props: any) => <MockView testID="photo" {...props} /> };
 });
-jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
+jest.mock('expo-image-picker', () => ({
+	requestMediaLibraryPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true, canAskAgain: true })),
+	launchImageLibraryAsync: jest.fn(),
+}));
 jest.mock('@/lib/safety', () => ({ startReport: jest.fn() }));
 jest.mock('@/lib/share', () => ({ sharePost: jest.fn(async () => {}) }));
 

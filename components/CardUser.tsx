@@ -8,6 +8,7 @@ import {
 	ActivityIndicator,
 	ScrollView,
 	Alert,
+	Linking,
 } from 'react-native';
 import { Text, TextInput } from '@/components/AppText';
 import { Image } from 'expo-image';
@@ -188,9 +189,32 @@ const UserCard: React.FC<UserCardProps> = ({
 	const handleEmailVisibleToggle = () => setEmailVisible(v => !v);
 	const handlePhoneVisibleToggle = () => setPhoneVisible(v => !v);
 
+	// Same as in CardItem.tsx
+	const openSettingsAlert = () => {
+		Alert.alert('Photo Access Needed', 'You previously turned off photo access. Open Settings to allow photos.', [
+			{ text: 'Cancel', style: 'cancel' },
+			{ text: 'Open Settings', onPress: () => Linking.openSettings() },
+		]);
+	};
+
 	// No permission request: the system photo picker doesn't need one (see
 	// CardItem's handleAddPhoto).
 	const handlePickPhoto = async () => {
+		const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+		if (!permission.granted) {
+			if (permission.canAskAgain) {
+				const requested = await ImagePicker.requestMediaLibraryPermissionsAsync();
+				if (!requested.granted) {
+					if (!requested.canAskAgain) {
+						openSettingsAlert();
+					}
+				}
+				return;
+			} else {
+				openSettingsAlert();
+				return;
+			}
+		}
 		let result: ImagePicker.ImagePickerResult;
 		try {
 			result = await ImagePicker.launchImageLibraryAsync({

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, TouchableOpacity, Dimensions, StyleSheet, Animated, Alert } from 'react-native';
+import { View, TouchableOpacity, Dimensions, StyleSheet, Animated, Alert, Linking } from 'react-native';
 import { Text, TextInput } from '@/components/AppText';
 import { Image } from 'expo-image';
 import { TEXT_LIMITS } from '@/config/textLimits';
@@ -139,10 +139,33 @@ const PostCard: React.FC<PostCardProps> = ({
 		if (currentPhotoIndex >= updated.length) setCurrentPhotoIndex(Math.max(0, updated.length - 1));
 	};
 
+	const openSettingsAlert = () => {
+		Alert.alert('Photo Access Needed', 'You previously turned off photo access. Open Settings to allow photos.', [
+			{ text: 'Cancel', style: 'cancel' },
+			{ text: 'Open Settings', onPress: () => Linking.openSettings() },
+		]);
+	};
+
 	// No permission request: the system photo picker doesn't need one (only
 	// iOS 10 did). Asking first meant a "Don't Allow" made the button silently
 	// do nothing, with no way to ever get the prompt back.
 	const handleAddPhoto = async () => {
+		const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+		if (!permission.granted) {
+			if (permission.canAskAgain) {
+				const requested = await ImagePicker.requestMediaLibraryPermissionsAsync();
+				if (!requested.granted) {
+					if (!requested.canAskAgain) {
+						openSettingsAlert();
+					}
+				}
+				return;
+			} else {
+				openSettingsAlert();
+				return;
+			}
+		}
+
 		let result: ImagePicker.ImagePickerResult;
 		try {
 			result = await ImagePicker.launchImageLibraryAsync({

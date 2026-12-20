@@ -38,7 +38,7 @@ pitch.
 
 > Win-Win is a bartering app: trade what you have for what you want, with people near you, without spending money.
 >
-> Post the things you're ready to part with, browse what others are offering nearby, and make an offer. Then work out the deal together, turn by turn, until it works for both of you. That's the win-win.
+> Post the things you're ready to part with, browse what others are offering nearby, and make an offer. Then work out the deal together, turn by turn, until it's fair for both of you. That's a win-win.
 >
 > HOW IT WORKS
 > • Create trading cards: a few photos, a title and a description.
@@ -50,7 +50,7 @@ pitch.
 > • Review: REVIEW the trade afterwards, so the community knows who to trust.
 >
 > TRADING, NOT SELLING
-> There are no prices and no payments. Every deal is a swap, so both people walk away with something they want.
+> There are no prices and no payments. Every deal is a trade, so both players walk away with something they want.
 >
 > SAFETY FIRST
 > • Meet at public "safe exchange" spots you choose, never your home.
@@ -115,7 +115,7 @@ Only Apple's reviewers see this.
 > Win-Win is a barter app: people post items and trade them with each other, without money. Trades are turn-based between two people.
 >
 > The demo account is already set up with trades at each stage, with a second account ("Win-Win Demo Partner"):
-> • Profile tab: the partner has made an offer on one of the demo account's posts. Tap the post's OFFERS bar to respond.
+> • Profile tab: the partner has made an offer on one of the demo account's posts. Tap the post's OFFERS bar to select a trade with BARTER.
 > • Barter tab → BARTER: a trade in progress, and it's the demo account's turn. Use the action wheel to add, remove or counter, or accept.
 > • Barter tab → CLOSE: an agreed trade with a meeting place and time, ready to review.
 > To start a new trade, open any post in the Feed tab and choose OFFER or QUERY. We respond from the partner account within a few hours during review.

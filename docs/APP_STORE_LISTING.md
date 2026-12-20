@@ -27,7 +27,7 @@ Fields marked **(required)** block submission until they're filled.
 Limit 170. Shown above the description, and can be changed any time without
 a new build.
 
-> Got stuff you don't use? Trade it for something you will. Post an item, find what people near you are offering, and work out a fair swap, no money needed.
+> Got stuff you don't use? Trade it for something you will. Post an item, find trades near you, and work out a fair deal, no money needed.
 
 (154)
 
@@ -36,18 +36,18 @@ a new build.
 Limit 4,000. Only the first few lines show before "more", so they carry the
 pitch.
 
-> Win-Win is a barter app: trade what you have for what you want, with people near you, without spending money.
+> Win-Win is a bartering app: trade what you have for what you want, with people near you, without spending money.
 >
 > Post the things you're ready to part with, browse what others are offering nearby, and make an offer. Then work out the deal together, turn by turn, until it works for both of you. That's the win-win.
 >
 > HOW IT WORKS
 > • Create trading cards: a few photos, a title and a description.
-> • Browse the feed: see what people near you are offering, sorted by distance or date, and search for something specific.
-> • Ask questions: ask about an item before you commit.
-> • Make an offer: let the owner know you're interested.
-> • Barter: take turns adding or removing items from the deal, or countering, until you both agree.
-> • Meet up: pick a safe exchange spot and a time, and get a reminder before you go.
-> • Review: rate the trade afterwards, so the community knows who to trust.
+> • Browse: search through the feed and user decks to see what people near you are offering, or search for something specific.
+> • Open a game: play QUERY to ask about an item or OFFER to let the owner know you're interested. 
+> • Barter: select an item or items from an offerer's deck and play BARTER to initiate negotiations. 
+> • Play: take turns by playing actions (QUERY, ADD, REMOVE, STALL) until both players *ACCEPT a fair deal, or DECLINE to leave the game.
+> • Close: continue turns until both players ACCEPT a time and location (WHEN and WHERE) for the trade, and get a reminder before you go.
+> • Review: REVIEW the trade afterwards, so the community knows who to trust.
 >
 > TRADING, NOT SELLING
 > There are no prices and no payments. Every deal is a swap, so both people walk away with something they want.

@@ -282,26 +282,24 @@ const PostCard: React.FC<PostCardProps> = ({
 									/>
 								</View>
 							) : (
-								// Shrinks to leave the icons room (a long title scrolls);
-								// TextTicker isn't AppText, so cap its text size here.
-								<View style={styles.titleTicker}>
-									<TextTicker
-										key={isSelectMode ? 'select' : 'normal'}
-										style={[styles.title, { marginTop: 12 }]}
-										maxFontSizeMultiplier={MAX_FONT_SCALE}
-										duration={8000}
-										loop
-										bounce={false}
-										repeatSpacer={20}
-										marqueeDelay={200}
-										ellipsizeMode="tail"
-									>
-										{post.name}
-									</TextTicker>
-								</View>
+								// shouldAnimateTreshold gives the ticker flex: 1, so it takes the
+								// room the icons leave (a long title scrolls) instead of pushing
+								// them off the card. TextTicker isn't AppText: cap its text size.
+								<TextTicker
+									key={isSelectMode ? 'select' : 'normal'}
+									style={[styles.title, { marginTop: 12 }]}
+									maxFontSizeMultiplier={MAX_FONT_SCALE}
+									shouldAnimateTreshold={1}
+									duration={8000}
+									loop
+									bounce={false}
+									repeatSpacer={20}
+									marqueeDelay={200}
+									ellipsizeMode="tail"
+								>
+									{post.name}
+								</TextTicker>
 							)}
-
-							{!isEditable && <View style={{ flex: 1 }} />}
 
 							{!isEditable && (
 								<TouchableOpacity
@@ -593,7 +591,6 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		gap: 8, // the header icons sit in this row: same spacing as the profile card's
 	},
-	titleTicker: { flexShrink: 1, minWidth: 0 },
 	title: {
 		fontSize: 18,
 		lineHeight: 22,

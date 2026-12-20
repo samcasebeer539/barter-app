@@ -57,7 +57,10 @@ function prefetchDeckImages(user: User, posts: Post[]): Promise<void> {
 }
 const BOTTOM_PADDING = 20;
 
-const SAFE_AREA_EDGES: Edges = Platform.OS === 'android' ? [] : ['top', 'right', 'bottom', 'left'];
+// No bottom edge: the settings row sits right on the tab bar, which is a fixed
+// 72 tall whatever the phone (same as the barter bar). With the bottom inset,
+// phones without a home indicator (inset 0) put it behind the bar.
+const SAFE_AREA_EDGES: Edges = Platform.OS === 'android' ? [] : ['top', 'right', 'left'];
 
 // Pairs an offerer's profile with the gameId of their pending offer, so
 // downstream components (ProfileDeck) never need to reverse-engineer which
@@ -522,7 +525,7 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		justifyContent: 'center',
 		width: '100%',
-		marginBottom: 38,
+		marginBottom: 72, // the tab bar's height
 		paddingHorizontal: 12,
 		paddingTop: 8,
 		borderTopLeftRadius: 34,

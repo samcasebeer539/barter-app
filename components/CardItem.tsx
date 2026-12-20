@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, TouchableOpacity, Dimensions, StyleSheet, Animated, Alert, Linking } from 'react-native';
-import { Text, TextInput } from '@/components/AppText';
+import { MAX_FONT_SCALE, Text, TextInput } from '@/components/AppText';
 import { Image } from 'expo-image';
 import { TEXT_LIMITS } from '@/config/textLimits';
 import { useKeyboardLiftField } from '@/hooks/useKeyboardLift';
@@ -282,18 +282,23 @@ const PostCard: React.FC<PostCardProps> = ({
 									/>
 								</View>
 							) : (
-								<TextTicker
-									key={isSelectMode ? 'select' : 'normal'}
-									style={[styles.title, { marginTop: 12 }]}
-									duration={8000}
-									loop
-									bounce={false}
-									repeatSpacer={20}
-									marqueeDelay={200}
-									ellipsizeMode="tail"
-								>
-									{post.name}
-								</TextTicker>
+								// Shrinks to leave the icons room (a long title scrolls);
+								// TextTicker isn't AppText, so cap its text size here.
+								<View style={styles.titleTicker}>
+									<TextTicker
+										key={isSelectMode ? 'select' : 'normal'}
+										style={[styles.title, { marginTop: 12 }]}
+										maxFontSizeMultiplier={MAX_FONT_SCALE}
+										duration={8000}
+										loop
+										bounce={false}
+										repeatSpacer={20}
+										marqueeDelay={200}
+										ellipsizeMode="tail"
+									>
+										{post.name}
+									</TextTicker>
+								</View>
 							)}
 
 							{!isEditable && <View style={{ flex: 1 }} />}
@@ -588,6 +593,7 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		gap: 8, // the header icons sit in this row: same spacing as the profile card's
 	},
+	titleTicker: { flexShrink: 1, minWidth: 0 },
 	title: {
 		fontSize: 18,
 		lineHeight: 22,

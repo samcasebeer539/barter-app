@@ -32,7 +32,10 @@ import { showError } from '@/lib/errors';
 import { pad2 } from '@/lib/format';
 
 const { width, height } = Dimensions.get('window');
+// The tap-to-close area under the deck: 140 tall, but on a short screen (or with
+// large text) it shrinks, down to CLOSE_MIN, so the whole deck fits.
 const BOTTOM_BASE = 140;
+const CLOSE_MIN = 56;
 
 interface FeedDeckProps {
 	postId: string | null;
@@ -76,7 +79,7 @@ export default function FeedDeck({
 	const [isSubmittingOffer, setIsSubmittingOffer] = useState(false);
 	const [isSubmittingQuery, setIsSubmittingQuery] = useState(false);
 	const insets = useSafeAreaInsets();
-	const MAX_SCROLL_HEIGHT = height - BOTTOM_BASE - insets.top;
+	const [contentHeight, setContentHeight] = useState(0);
 
 	const isAddMode = !!addGameId;
 	const feedActions = useMemo(
@@ -177,6 +180,12 @@ export default function FeedDeck({
 	// the profile and barter page; see hooks/useKeyboardLift).
 	const keyboardLift = useKeyboardLift(scrollViewRef, scrollY, insets.top);
 	const keyboardHeight = keyboardLift.keyboardHeight;
+	// (Without the keyboard's padding: the keyboard lift handles that.)
+	const bottomBase = Math.max(
+		CLOSE_MIN + insets.bottom,
+		Math.min(BOTTOM_BASE, height - insets.top - (contentHeight - keyboardHeight)),
+	);
+	const MAX_SCROLL_HEIGHT = height - bottomBase - insets.top;
 
 	// The open animation waits until the deck has been laid out and a frame
 	// drawn. Starting it as the modal was asked to appear meant part of it ran
@@ -380,14 +389,14 @@ export default function FeedDeck({
 						/>
 					</Animated.View>
 					<TouchableOpacity
-						style={styles.closeStrip}
+						style={[styles.closeStrip, { height: bottomBase }]}
 						activeOpacity={1}
 						onPress={handleCloseModal}
 						accessibilityRole="button"
 						accessibilityLabel="Close"
 					/>
 					<Animated.View
-						style={[styles.animatedContainer, { transform: [{ translateY: deckTranslateY }] }]}
+						style={[styles.animatedContainer, { bottom: bottomBase, transform: [{ translateY: deckTranslateY }] }]}
 						onLayout={startOpenAnimation}
 					>
 						<ScrollView
@@ -404,7 +413,10 @@ export default function FeedDeck({
 								scrollY.current = e.nativeEvent.contentOffset.y;
 							}}
 							scrollEventThrottle={16}
-							onContentSizeChange={keyboardLift.onContentSizeChange}
+							onContentSizeChange={(_w, h) => {
+								setContentHeight(h);
+								keyboardLift.onContentSizeChange();
+							}}
 						>
 							<View style={deckStyles.column}>
 								<View style={deckStyles.itemCountRow}>
@@ -485,8 +497,8 @@ export default function FeedDeck({
 
 const styles = StyleSheet.create({
 	modalBackground: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-	closeStrip: { position: 'absolute', bottom: 0, left: 0, right: 0, height: BOTTOM_BASE },
-	animatedContainer: { position: 'absolute', bottom: BOTTOM_BASE, left: 0, right: 0, alignItems: 'center' },
+	closeStrip: { position: 'absolute', bottom: 0, left: 0, right: 0 },
+	animatedContainer: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
 	scrollContent: { flexGrow: 1 },
 	loadingContainer: { height: 300, justifyContent: 'center', alignItems: 'center' },
 	saveButton: {

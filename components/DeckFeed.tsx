@@ -29,7 +29,6 @@ import { useSwipeScrollLock } from '../hooks/useSwipeScrollLock';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { showError } from '@/lib/errors';
-import { pad2 } from '@/lib/format';
 
 const { width, height } = Dimensions.get('window');
 // The tap-to-close area under the deck: 140 tall, but on a short screen (or with
@@ -424,7 +423,7 @@ export default function FeedDeck({
 										<View style={deckStyles.cardLineup}>
 											<FontAwesome6 name="circle-user" size={24} color={colors.ui.secondarydisabled} />
 											<FontAwesome6 name="circle-dot" size={24} color={colors.ui.secondarydisabled} />
-											<Text style={deckStyles.countText}>{pad2(postCount)}</Text>
+											<Text style={deckStyles.countText}>{postCount}</Text>
 											<FontAwesome6 name="arrows-rotate" size={24} color={colors.ui.secondarydisabled} />
 										</View>
 									</View>

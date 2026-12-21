@@ -97,10 +97,10 @@ test('offer on a user or location card: no icon, no tap', async () => {
 
 test('barter shows how many posts are picked; blocked hides the count too', async () => {
 	await setup({ actions: config('barter'), selectedCount: 3 });
-	expect(within(button('barter')).getByText('03')).toBeTruthy();
+	expect(within(button('barter')).getByText('3')).toBeTruthy();
 	await screen.unmount();
 	await setup({ actions: config('barter'), selectedCount: 3, blockedActionTypes: ['barter'] });
-	expect(within(button('barter')).queryByText('03')).toBeNull();
+	expect(within(button('barter')).queryByText('3')).toBeNull();
 	expect(icons('barter')).toEqual([]);
 });
 
@@ -141,11 +141,11 @@ test('the arrow sends the move once, even on a double tap', async () => {
 test("decline counts down to the server's turn deadline", async () => {
 	jest.useFakeTimers({ now: new Date('2026-11-27T12:00:00Z') });
 	await setup({ actions: config('decline'), turnDeadline: '2026-11-27T13:30:05Z' });
-	expect(within(button('decline')).getByText('01:30:05')).toBeTruthy();
+	expect(within(button('decline')).getByText('1:30:05')).toBeTruthy();
 	await act(async () => {
 		jest.advanceTimersByTime(5000);
 	});
-	expect(within(button('decline')).getByText('01:30:00')).toBeTruthy();
+	expect(within(button('decline')).getByText('1:30:00')).toBeTruthy();
 });
 
 test('wait shows just the clock when there is no turn clock (agreed deals)', async () => {
@@ -160,7 +160,7 @@ test('rescind: no count, counts down in days to when the offer on top runs out',
 	jest.useFakeTimers({ now: new Date('2026-11-27T12:00:00Z') });
 	const h = await setup({ actions: config('rescind'), rescindDeadline: '2027-02-25T12:00:00Z', selectedCount: 1 });
 	expect(within(button('rescind')).getByText('90 DAYS')).toBeTruthy();
-	expect(within(button('rescind')).queryByText('01')).toBeNull(); // no count
+	expect(within(button('rescind')).queryByText('1')).toBeNull(); // no count
 	await fireEvent.press(button('rescind'));
 	expect(h.onActionSelected).toHaveBeenCalledWith({ actionType: 'rescind', subAction: 'write' });
 });

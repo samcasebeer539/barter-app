@@ -13,7 +13,7 @@ export interface TabCounts {
 const MIDDLE_WIDTH = 126;
 const BAR_PADDING = 12;
 const BAR_GAP = 4;
-const pad2 = (n: number) => String(Math.min(n, 99)).padStart(2, '0');
+const shown = (n: number) => String(Math.min(n, 99));
 
 interface OffersTradesDealsBarProps {
 	onQueriesPress?: () => void;
@@ -61,7 +61,7 @@ export default function OffersTradesDealsBar({
 				testID={`tab-count-${tab}`}
 				style={[styles.buttonText, { color: counts[tab] > 0 ? '#fff' : colors.ui.secondarydisabled }]}
 			>
-				{pad2(counts[tab])}
+				{shown(counts[tab])}
 			</Text>
 		);
 

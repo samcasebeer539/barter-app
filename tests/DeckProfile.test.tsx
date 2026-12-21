@@ -225,8 +225,8 @@ test('with no questions, QUERIES does nothing', async () => {
 
 test('OFFERS shows counts as on-this-post / total', async () => {
 	await open({ totalOfferCount: 5, totalQueryCount: 0, incomingQueries: [] });
-	expect(screen.getByText(/^02\//)).toBeTruthy(); // 2 offerers on this post
-	expect(screen.getByText('05')).toBeTruthy();
+	expect(screen.getByText(/^2\//)).toBeTruthy(); // 2 offerers on this post
+	expect(screen.getByText('5')).toBeTruthy();
 });
 
 test("with no offers, the offerers' deck isn't shown", async () => {

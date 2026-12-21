@@ -215,13 +215,13 @@ describe('moves', () => {
 		const { rerender } = await render(
 			<DeckOffers posts={two as any} deckType="offers" actions={OFFERS_ACTIONS} onToggleExpanded={onToggleExpanded} />,
 		);
-		expect(screen.getByText('02')).toBeTruthy();
+		expect(screen.getByText('2')).toBeTruthy();
 		await fireEvent.press(screen.getByTestId('deck-toggle'));
 		expect(onToggleExpanded).toHaveBeenCalledTimes(1);
 		await rerender(
 			<DeckOffers posts={[]} deckType="offers" actions={OFFERS_ACTIONS} onToggleExpanded={onToggleExpanded} />,
 		);
-		expect(screen.getByText('00')).toBeTruthy();
+		expect(screen.getByText('0')).toBeTruthy();
 		expect(screen.getByTestId('deck-toggle')).toBeDisabled();
 	});
 });
@@ -253,20 +253,20 @@ describe('header count', () => {
 			card({ gameId: 'g2', type: 'query', post: chair, messages: asked('Scratches?') }),
 		];
 		await render(<DeckOffers posts={posts as any} deckType="queries" />);
-		expect(screen.getByTestId('deck-count')).toHaveTextContent('03');
+		expect(screen.getByTestId('deck-count')).toHaveTextContent('3');
 		expect(screen.getByTestId('deck-count')).toHaveStyle({ color: '#fff' });
 		expect(screen.getByText('MY QUERIES')).toHaveStyle({ color: colors.actions.query });
 	});
 
 	test('MY OFFERS counts cards, one per offer', async () => {
 		await render(<DeckOffers posts={[card(), card({ gameId: 'g2', post: chair })] as any} deckType="offers" />);
-		expect(screen.getByTestId('deck-count')).toHaveTextContent('02');
+		expect(screen.getByTestId('deck-count')).toHaveTextContent('2');
 		expect(screen.getByText('MY OFFERS')).toHaveStyle({ color: colors.actions.offer });
 	});
 
 	test('an empty deck greys out its label and count', async () => {
 		await render(<DeckOffers posts={[]} deckType="declined" />);
-		expect(screen.getByTestId('deck-count')).toHaveTextContent('00');
+		expect(screen.getByTestId('deck-count')).toHaveTextContent('0');
 		expect(screen.getByTestId('deck-count')).toHaveStyle({ color: colors.ui.secondarydisabled });
 		expect(screen.getByText('DECLINED OFFERS')).toHaveStyle({ color: colors.ui.secondarydisabled });
 	});

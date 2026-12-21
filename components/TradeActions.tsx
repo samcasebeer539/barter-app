@@ -93,9 +93,7 @@ const SelectButton: React.FC<SelectButtonProps> = ({
 	>
 		{!hideIcon && (
 			<>
-				<Text style={[styles.timerText, { color: isActive ? '#000' : color }]}>
-					{String(selectedCount).padStart(2, '0')}
-				</Text>
+				<Text style={[styles.timerText, { color: isActive ? '#000' : color }]}>{selectedCount}</Text>
 				<FontAwesome6 name={isActive ? 'circle-check' : 'circle'} size={26} color={isActive ? '#000' : color} />
 			</>
 		)}
@@ -199,7 +197,7 @@ const TimerButton: React.FC<TimerButtonProps> = ({
 	// Long countdowns (an offer's 3 months) read in days; turns (2 days) in
 	// hours, minutes and seconds.
 	const days = Math.floor(totalSecs / 86400);
-	const label = days >= 3 ? `${days} DAYS` : `${pad2(hours)}:${pad2(mins)}:${pad2(secs)}`;
+	const label = days >= 3 ? `${days} DAYS` : `${hours}:${pad2(mins)}:${pad2(secs)}`;
 
 	const filled = isActive && !!onPress;
 

@@ -19,11 +19,10 @@ import { Post, User, Locations, OffererGroup } from '@/types/index';
 import { createPost, updatePost, deletePost } from '@/services/postService';
 import { IncomingQuery, IncomingOffer, resolvePostName, sendGameQuery } from '@/services/tradeService';
 import { showError } from '@/lib/errors';
-import { pad2 } from '@/lib/format';
 import { MAX_POSTS } from '@/config/limits';
 
 const SLIDE_MARGIN = 0;
-// "02/05": on the post on top / across all your posts. All of it is lit
+// "2/5": on the post on top / across all your posts. All of it is lit
 // white when the post on top has some; if only other posts do, just the
 // total is. (Counts are white or grey on every deck bar; the label carries
 // the action's color.)
@@ -31,7 +30,7 @@ function CountPair({ onPost, total }: { onPost: number; total: number }) {
 	const lit = { color: '#fff' };
 	return (
 		<Text style={[deckStyles.countText, { marginLeft: 'auto' }, onPost > 0 && lit]}>
-			{pad2(onPost)}/<Text style={total > 0 ? lit : undefined}>{pad2(total)}</Text>
+			{onPost}/<Text style={total > 0 ? lit : undefined}>{total}</Text>
 		</Text>
 	);
 }
@@ -748,7 +747,7 @@ export default function ProfileDeck({
 								<View style={deckStyles.cardLineup}>
 									<FontAwesome6 name="circle-user" size={24} color={colors.ui.secondarydisabled} />
 									<FontAwesome6 name="circle-dot" size={24} color={colors.ui.secondarydisabled} />
-									<Text style={[deckStyles.countText, { color: colors.ui.secondarydisabled }]}>{pad2(itemCount)}</Text>
+									<Text style={[deckStyles.countText, { color: colors.ui.secondarydisabled }]}>{itemCount}</Text>
 									<FontAwesome6 name="arrows-rotate" size={24} color={colors.ui.secondarydisabled} />
 								</View>
 							</View>

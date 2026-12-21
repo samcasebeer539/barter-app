@@ -30,7 +30,6 @@ import { ProposedTime } from './CardDateTime';
 import { useTradeAction } from '../hooks/useTradeAction';
 import { Meetup, addToCalendar, calendarEvent, openDirections } from '@/lib/meetup';
 import { useStableCallback } from '../hooks/useStableCallback';
-import { pad2 } from '@/lib/format';
 
 const { width } = Dimensions.get('window');
 
@@ -607,7 +606,7 @@ export default function TradeDeck({
 							<FontAwesome6 name="circle-user" size={24} color={partnerBarColor} />
 							{partnerShowsDateTime && <FontAwesome6 name="clock" size={24} color={partnerBarColor} />}
 							{partnerShowsLocation && <FontAwesome6 name="circle-dot" size={24} color={partnerBarColor} />}
-							<Text style={[deckStyles.countText, { color: partnerBarColor }]}>{pad2(partnerPosts.length)}</Text>
+							<Text style={[deckStyles.countText, { color: partnerBarColor }]}>{partnerPosts.length}</Text>
 							<FontAwesome6 name="arrows-rotate" size={24} color={partnerBarColor} />
 						</View>
 					</TouchableOpacity>
@@ -622,7 +621,7 @@ export default function TradeDeck({
 							<FontAwesome6 name="circle-user" size={24} color={playerBarColor} />
 							{playerShowsDateTime && <FontAwesome6 name="clock" size={24} color={playerBarColor} />}
 							{playerShowsLocation && <FontAwesome6 name="circle-dot" size={24} color={playerBarColor} />}
-							<Text style={[deckStyles.countText, { color: playerBarColor }]}>{pad2(playerPosts.length)}</Text>
+							<Text style={[deckStyles.countText, { color: playerBarColor }]}>{playerPosts.length}</Text>
 							<FontAwesome6 name="arrows-rotate" size={24} color={playerBarColor} />
 						</View>
 					</TouchableOpacity>

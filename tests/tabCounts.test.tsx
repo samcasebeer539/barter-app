@@ -22,9 +22,9 @@ test('OPEN counts each post once across the QUERIES and OFFERS decks', () => {
 test('each tab shows a two-digit count, white above zero and muted at zero', async () => {
 	await render(<OffersTradesDealsBar active="open" counts={{ open: 3, barter: 0, close: 12 }} />);
 	const open = screen.getByTestId('tab-count-open');
-	expect(open).toHaveTextContent('03');
+	expect(open).toHaveTextContent('3');
 	expect(open).toHaveStyle({ color: '#fff' });
-	expect(screen.getByTestId('tab-count-barter')).toHaveTextContent('00');
+	expect(screen.getByTestId('tab-count-barter')).toHaveTextContent('0');
 	expect(screen.getByTestId('tab-count-barter')).toHaveStyle({ color: colors.ui.secondarydisabled });
 	expect(screen.getByTestId('tab-count-close')).toHaveStyle({ color: '#fff' });
 });

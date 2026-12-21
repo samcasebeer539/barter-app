@@ -379,7 +379,7 @@ export default function BarterScreen() {
 					>
 						{label}
 					</Text>
-					<Text style={[deckStyles.countText, count > 0 && { color: '#fff' }]}>{String(count).padStart(2, '0')}</Text>
+					<Text style={[deckStyles.countText, count > 0 && { color: '#fff' }]}>{count}</Text>
 					<FontAwesome6
 						name={isOpen ? 'angle-up' : 'angle-down'}
 						size={26}

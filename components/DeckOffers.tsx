@@ -20,7 +20,6 @@ import {
 import { useTradeAction } from '../hooks/useTradeAction';
 import { useStableCallback } from '../hooks/useStableCallback';
 import { showError } from '@/lib/errors';
-import { pad2 } from '@/lib/format';
 
 const { width } = Dimensions.get('window');
 
@@ -277,7 +276,7 @@ export default function OfferDeck({
 						<Text style={[deckStyles.actionButtonText, { marginRight: 'auto', color: headerColor }]}>{label.text}</Text>
 						<View style={deckStyles.cardLineup}>
 							<Text testID="deck-count" style={[deckStyles.countText, headerCount > 0 && { color: '#fff' }]}>
-								{pad2(headerCount)}
+								{headerCount}
 							</Text>
 						</View>
 					</View>

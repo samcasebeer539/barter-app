@@ -298,7 +298,7 @@ test('close tab: games and history counts; history lists load on first open only
 	await goTo('close');
 	expect(svc.getCloseTab).toHaveBeenLastCalledWith(false);
 	expect(Object.keys(mockSeen.trade)).toEqual(['c1']);
-	expect(screen.getByText('02')).toBeTruthy();
+	expect(screen.getByText('2')).toBeTruthy();
 
 	await fireEvent.press(screen.getByText('ACCEPTED TRADES'));
 	await flush();

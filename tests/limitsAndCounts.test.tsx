@@ -14,14 +14,9 @@ jest.mock('@/lib/api', () => ({ apiJson: jest.fn(), apiJsonIfChanged: jest.fn() 
 import DeckProfile from '@/components/DeckProfile';
 import { getUpcomingDates } from '@/components/CardDateTime';
 import { MAX_POSTS } from '@/config/limits';
-import { pad2 } from '@/lib/format';
 import { resetRecorders } from './helpers/deckRecorders';
 
 beforeEach(() => resetRecorders());
-
-test('counts are two digits: 09, 10, 99 (not 010)', () => {
-	expect([0, 9, 10, 42, 99].map(pad2)).toEqual(['00', '09', '10', '42', '99']);
-});
 
 // ── your posts ───────────────────────────────────────────────────────────────
 

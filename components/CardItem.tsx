@@ -385,7 +385,7 @@ const PostCard: React.FC<PostCardProps> = ({
 									accessibilityRole="button"
 									accessibilityLabel="Share post"
 								>
-									<FontAwesome6 name="arrow-up-from-bracket" size={24} color={colors.ui.cardsecondary} />
+									<FontAwesome6 name="square-arrow-up-right" size={24} color={colors.ui.cardsecondary} />
 								</TouchableOpacity>
 							) : null}
 
@@ -589,7 +589,7 @@ const styles = StyleSheet.create({
 		height: '100%',
 		flexDirection: 'row',
 		alignItems: 'center',
-		gap: 8, // the header icons sit in this row: same spacing as the profile card's
+		gap: 6, // the header icons sit in this row: same spacing as the profile card's
 	},
 	title: {
 		fontSize: 18,

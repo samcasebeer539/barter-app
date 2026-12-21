@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
 	rowIcons: {
 		flexDirection: 'row',
 		alignItems: 'center',
-		gap: 8,
+		gap: 6,
 	},
 	emptyText: {
 		fontSize: 16,

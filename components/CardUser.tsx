@@ -783,7 +783,7 @@ const styles = StyleSheet.create({
 		marginRight: 4,
 	},
 	actionButton: {
-		marginLeft: 8, // header icons: same spacing as the post card's
+		marginLeft: 6, // header icons: same spacing as the post card's
 	},
 	bioEditArea: {
 		flex: 1,

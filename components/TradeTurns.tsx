@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
 		fontFamily: globalFonts.bold,
 	},
 	questionText: {
-		color: '#ffffff',
+		color: colors.text.white,
 		fontFamily: globalFonts.extrabold,
 	},
 });

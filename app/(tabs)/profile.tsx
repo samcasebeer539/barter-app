@@ -14,7 +14,7 @@ import { Image } from 'expo-image';
 import { SafeAreaView, Edges, useSafeAreaInsets } from 'react-native-safe-area-context';
 import ProfileDeck from '@/components/DeckProfile';
 import { useSwipeScrollLock } from '@/hooks/useSwipeScrollLock';
-import { colors, globalFonts } from '@/styles/globalStyles';
+import { colors, globalFonts, layout } from '@/styles/globalStyles';
 import { deckStyles, barRadius, DECK_BAR_WIDTH } from '@/styles/deckStyles';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Post, User, Locations, FeedProfile, OffererGroup } from '@/types/index';
@@ -525,7 +525,7 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		justifyContent: 'center',
 		width: '100%',
-		marginBottom: 72, // the tab bar's height
+		marginBottom: layout.tabBarHeight,
 		paddingHorizontal: 12,
 		paddingTop: 8,
 		borderTopLeftRadius: 34,

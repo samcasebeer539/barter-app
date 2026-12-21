@@ -275,7 +275,7 @@ CardSlot.displayName = 'CardSlot';
 
 const slotStyles = StyleSheet.create({
 	wrapper: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
-	card: { position: 'absolute', top: 0, left: 0, backgroundColor: '#fff', borderRadius: 8 },
+	card: { position: 'absolute', top: 0, left: 0, backgroundColor: colors.ui.card, borderRadius: 8 },
 	shadowBase: {
 		shadowColor: colors.ui.secondary,
 		shadowOffset: { width: 3, height: 3 },

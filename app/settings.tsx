@@ -252,7 +252,7 @@ export default function SettingsScreen() {
 							accessibilityLabel="Notifications"
 							value={notificationsEnabled}
 							onValueChange={updateNotificationsSetting}
-							trackColor={{ false: '#3e3e3e', true: '#30C759' }}
+							trackColor={{ false: colors.ui.switchOff, true: colors.ui.switchOn }}
 							thumbColor="#fff"
 						/>
 					</View>
@@ -265,7 +265,7 @@ export default function SettingsScreen() {
 							accessibilityLabel="Location services"
 							value={locationEnabled}
 							onValueChange={updateLocationSetting}
-							trackColor={{ false: '#3e3e3e', true: '#30C759' }}
+							trackColor={{ false: colors.ui.switchOff, true: colors.ui.switchOn }}
 							thumbColor="#fff"
 						/>
 					</View>
@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
 	headerTitle: {
 		fontSize: 20,
 		fontFamily: globalFonts.bold,
-		color: '#fff',
+		color: colors.text.white,
 	},
 	placeholder: {
 		width: 40,
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
 	},
 	settingText: {
 		fontSize: 18,
-		color: '#fff',
+		color: colors.text.white,
 		fontFamily: globalFonts.bold,
 	},
 	settingRight: {
@@ -633,7 +633,7 @@ const styles = StyleSheet.create({
 	},
 
 	dropdownText: {
-		color: '#fff',
+		color: colors.text.white,
 		fontSize: 16,
 		lineHeight: 22,
 		fontFamily: globalFonts.regular,
@@ -644,18 +644,18 @@ const styles = StyleSheet.create({
 		marginTop: 8,
 	},
 	linkText: {
-		color: '#4DA3FF',
+		color: colors.ui.link,
 		textDecorationLine: 'underline',
 	},
 	Termsheading: {
-		color: '#fff',
+		color: colors.text.white,
 		fontSize: 18,
 		fontFamily: globalFonts.bold,
 		marginTop: 16,
 		marginBottom: 8,
 	},
 	Termsbody: {
-		color: '#ddd',
+		color: colors.text.secondary,
 		fontSize: 16,
 		lineHeight: 24,
 		fontFamily: globalFonts.regular,

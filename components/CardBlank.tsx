@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, Dimensions } from 'react-native';
+import { colors } from '@/styles/globalStyles';
 
 interface UserCardProps {
 	scale?: number;
@@ -26,7 +27,7 @@ const styles = StyleSheet.create({
 		backgroundColor: 'transparent',
 	},
 	card: {
-		backgroundColor: '#ffffff',
+		backgroundColor: colors.ui.card,
 		borderRadius: 2,
 		position: 'relative',
 	},

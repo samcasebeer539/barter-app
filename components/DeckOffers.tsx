@@ -275,7 +275,7 @@ export default function OfferDeck({
 					<View style={styles.statusBar}>
 						<Text style={[deckStyles.actionButtonText, { marginRight: 'auto', color: headerColor }]}>{label.text}</Text>
 						<View style={deckStyles.cardLineup}>
-							<Text testID="deck-count" style={[deckStyles.countText, headerCount > 0 && { color: '#fff' }]}>
+							<Text testID="deck-count" style={[deckStyles.countText, headerCount > 0 && { color: colors.text.white }]}>
 								{headerCount}
 							</Text>
 						</View>
@@ -346,7 +346,7 @@ export default function OfferDeck({
 					<FontAwesome6
 						name={isExpanded ? 'angle-up' : 'angle-down'}
 						size={26}
-						color={itemCount === 0 ? colors.ui.secondarydisabled : '#fff'}
+						color={itemCount === 0 ? colors.ui.secondarydisabled : colors.text.white}
 						style={styles.collapseChevron}
 					/>
 				</TouchableOpacity>

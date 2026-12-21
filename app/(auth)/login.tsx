@@ -254,7 +254,7 @@ export default function HandleLogin() {
 				<FontAwesome6
 					name={agreed ? 'square-check' : 'square'}
 					size={22}
-					color={agreed ? '#fff' : colors.ui.secondarydisabled}
+					color={agreed ? colors.text.white : colors.ui.secondarydisabled}
 				/>
 			</TouchableOpacity>
 			<Text style={styles.agreeText}>
@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 		borderRadius: 2,
 		backgroundColor: colors.ui.secondary,
-		color: '#fff',
+		color: colors.text.white,
 		fontSize: 16,
 		fontWeight: '600',
 		fontFamily: globalFonts.regular,
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
 		fontSize: 20,
 	},
 	buttonTextActive: {
-		color: '#fff',
+		color: colors.text.white,
 	},
 	agreeRow: {
 		flexDirection: 'row',
@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
 		lineHeight: 22,
 	},
 	agreeLink: {
-		color: '#fff',
+		color: colors.text.white,
 		fontFamily: globalFonts.bold,
 	},
 	finishText: {
@@ -552,7 +552,7 @@ const styles = StyleSheet.create({
 		marginVertical: 8,
 	},
 	headerText: {
-		color: '#fff',
+		color: colors.text.white,
 		fontFamily: globalFonts.bold,
 		fontSize: 20,
 	},
@@ -570,6 +570,6 @@ const styles = StyleSheet.create({
 	},
 	switchRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', marginTop: 24 },
 	switchText: { color: colors.ui.secondarydisabled },
-	switchLink: { color: '#fff', textDecorationLine: 'underline' },
+	switchLink: { color: colors.text.white, textDecorationLine: 'underline' },
 	forgotRow: { alignSelf: 'center', marginTop: 12 },
 });

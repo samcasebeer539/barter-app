@@ -2,10 +2,10 @@ import { Tabs } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
-import { colors, globalFonts } from '@/styles/globalStyles';
+import { colors, globalFonts, layout } from '@/styles/globalStyles';
 
 function TabBarBackground() {
-	return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }]} />;
+	return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.ui.background }]} />;
 }
 
 export default function TabsLayout() {
@@ -14,14 +14,14 @@ export default function TabsLayout() {
 		<SafeAreaProvider>
 			<Tabs
 				screenOptions={{
-					sceneStyle: { backgroundColor: '#000' },
-					tabBarActiveTintColor: '#fff',
+					sceneStyle: { backgroundColor: colors.ui.background },
+					tabBarActiveTintColor: colors.text.white,
 					tabBarInactiveTintColor: colors.ui.secondarydisabled,
 
 					tabBarStyle: {
 						backgroundColor: 'transparent',
 						borderTopWidth: 0,
-						height: 72,
+						height: layout.tabBarHeight,
 						paddingBottom: 0,
 						paddingTop: 0,
 						position: 'absolute',

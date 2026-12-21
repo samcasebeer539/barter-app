@@ -2,6 +2,7 @@ import { DarkTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-ro
 import { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
+import { colors } from '@/styles/globalStyles';
 import { View, ActivityIndicator } from 'react-native';
 import { clearSessionCaches } from '@/lib/session';
 import { initMonitoring, setMonitoredAccount, withMonitoring } from '@/lib/monitoring';
@@ -15,10 +16,13 @@ import VerifyEmail from '@/components/VerifyEmail';
 import { useFonts } from 'expo-font';
 import * as SystemUI from 'expo-system-ui';
 
-const BLACK_THEME = { ...DarkTheme, colors: { ...DarkTheme.colors, background: '#000', card: '#000' } };
+const BLACK_THEME = {
+	...DarkTheme,
+	colors: { ...DarkTheme.colors, background: colors.ui.background, card: colors.ui.background },
+};
 
 // The window behind the app: black, so screen transitions never show white.
-SystemUI.setBackgroundColorAsync('#000000').catch(() => {});
+SystemUI.setBackgroundColorAsync(colors.ui.background).catch(() => {});
 
 // Before anything renders, so a crash on the first screen is reported too.
 initMonitoring();
@@ -129,7 +133,7 @@ function RootLayout() {
 	// A font that fails to load still lets the app open, in the system font.
 	if (!fontsLoaded && !fontError) {
 		return (
-			<View style={{ flex: 1, backgroundColor: '#000' }}>
+			<View style={{ flex: 1, backgroundColor: colors.ui.background }}>
 				<StatusBar style="light" />
 			</View>
 		);
@@ -146,7 +150,7 @@ function RootLayout() {
 					alignItems: 'center',
 					justifyContent: 'center',
 					flex: 1,
-					backgroundColor: '#000',
+					backgroundColor: colors.ui.background,
 				}}
 			>
 				<StatusBar style="light" />
@@ -162,7 +166,7 @@ function RootLayout() {
 	return (
 		<ThemeProvider value={BLACK_THEME}>
 			<StatusBar style="light" />
-			<Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#000' } }} />
+			<Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ui.background } }} />
 		</ThemeProvider>
 	);
 }

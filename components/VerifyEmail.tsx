@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 	},
 	headerText: {
-		color: '#fff',
+		color: colors.text.white,
 		fontFamily: globalFonts.bold,
 		fontSize: 20,
 	},
@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
 		marginVertical: 8,
 	},
 	emailText: {
-		color: '#fff',
+		color: colors.text.white,
 		fontFamily: globalFonts.bold,
 		fontSize: 16,
 		marginHorizontal: 16,
@@ -252,6 +252,6 @@ const styles = StyleSheet.create({
 		fontSize: 20,
 	},
 	buttonTextActive: {
-		color: '#fff',
+		color: colors.text.white,
 	},
 });

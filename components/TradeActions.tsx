@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { View, StyleSheet, ScrollView, NativeScrollEvent, NativeSyntheticEvent, TouchableOpacity } from 'react-native';
 import { Text } from '@/components/AppText';
-import { globalFonts } from '../styles/globalStyles';
+import { globalFonts, colors } from '../styles/globalStyles';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { TRADE_ACTIONS, TradeActionType, TradeActionConfig } from '../config/tradeConfig';
 
@@ -93,8 +93,12 @@ const SelectButton: React.FC<SelectButtonProps> = ({
 	>
 		{!hideIcon && (
 			<>
-				<Text style={[styles.timerText, { color: isActive ? '#000' : color }]}>{selectedCount}</Text>
-				<FontAwesome6 name={isActive ? 'circle-check' : 'circle'} size={26} color={isActive ? '#000' : color} />
+				<Text style={[styles.timerText, { color: isActive ? colors.text.black : color }]}>{selectedCount}</Text>
+				<FontAwesome6
+					name={isActive ? 'circle-check' : 'circle'}
+					size={26}
+					color={isActive ? colors.text.black : color}
+				/>
 			</>
 		)}
 	</TouchableOpacity>
@@ -143,7 +147,9 @@ const IconButton: React.FC<IconButtonProps> = ({
 		onPress={onPress}
 		disabled={disabled}
 	>
-		{!hideIcon && <FontAwesome6 name={icon} size={iconSize} color={fillOnActive && isActive ? '#000' : color} />}
+		{!hideIcon && (
+			<FontAwesome6 name={icon} size={iconSize} color={fillOnActive && isActive ? colors.text.black : color} />
+		)}
 	</TouchableOpacity>
 );
 
@@ -206,7 +212,7 @@ const TimerButton: React.FC<TimerButtonProps> = ({
 		flipped && styles.actionButtonFlipped,
 		{ borderColor: color, backgroundColor: filled ? color : 'transparent', gap: 6 },
 	];
-	const iconColor = filled ? '#000' : color;
+	const iconColor = filled ? colors.text.black : color;
 	const content = (
 		<>
 			{!hideLabel && <Text style={[styles.timerText, { color: iconColor }]}>{label}</Text>}
@@ -505,7 +511,11 @@ const TradeUI: React.FC<TradeUIProps> = ({
 				>
 					{/* No circle while there's no post to ask about. */}
 					{!blocked && (
-						<FontAwesome6 name={armed ? 'circle-question' : 'circle'} size={26} color={armed ? '#000' : color} />
+						<FontAwesome6
+							name={armed ? 'circle-question' : 'circle'}
+							size={26}
+							color={armed ? colors.text.black : color}
+						/>
 					)}
 				</TouchableOpacity>
 			);
@@ -674,7 +684,11 @@ const TradeUI: React.FC<TradeUIProps> = ({
 					disabled={!showArrow || isPlaySubmitting}
 				>
 					{arrowVisible && (
-						<FontAwesome6 name="arrow-left-long" size={22} color={isFilled ? '#000' : currentAction?.color} />
+						<FontAwesome6
+							name="arrow-left-long"
+							size={22}
+							color={isFilled ? colors.text.black : currentAction?.color}
+						/>
 					)}
 				</TouchableOpacity>
 			</View>

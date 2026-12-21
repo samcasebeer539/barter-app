@@ -379,11 +379,11 @@ export default function BarterScreen() {
 					>
 						{label}
 					</Text>
-					<Text style={[deckStyles.countText, count > 0 && { color: '#fff' }]}>{count}</Text>
+					<Text style={[deckStyles.countText, count > 0 && { color: colors.text.white }]}>{count}</Text>
 					<FontAwesome6
 						name={isOpen ? 'angle-up' : 'angle-down'}
 						size={26}
-						color={count === 0 ? colors.ui.secondarydisabled : '#fff'}
+						color={count === 0 ? colors.ui.secondarydisabled : colors.text.white}
 					/>
 				</TouchableOpacity>
 			</View>

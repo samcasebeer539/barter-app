@@ -3,7 +3,7 @@ import { View, StyleSheet, Dimensions, TouchableOpacity, ScrollView } from 'reac
 import { Text } from '@/components/AppText';
 import { MEETUP_MIN_LEAD_HOURS } from '@/config/limits';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
-import { globalFonts, colors } from '../styles/globalStyles';
+import { globalFonts, colors, layout } from '../styles/globalStyles';
 
 /** A proposed meetup time, as sent with the WHEN action. */
 export interface ProposedTime {
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
 		backgroundColor: 'transparent',
 	},
 	card: {
-		backgroundColor: '#ffffff',
+		backgroundColor: colors.ui.card,
 		borderRadius: 2,
 		padding: 16,
 		position: 'relative',
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
 	headerText: {
 		fontSize: 18,
 		fontFamily: globalFonts.bold,
-		color: '#000',
+		color: colors.text.black,
 	},
 	timeRow: {
 		flexDirection: 'row',
@@ -310,14 +310,14 @@ const styles = StyleSheet.create({
 	timeText: {
 		fontSize: 18,
 		fontFamily: globalFonts.bold,
-		color: '#000',
+		color: colors.text.black,
 		flex: 1,
 		paddingRight: 8,
 	},
 	rowIcons: {
 		flexDirection: 'row',
 		alignItems: 'center',
-		gap: 6,
+		gap: layout.cardIconGap,
 	},
 	emptyText: {
 		fontSize: 16,
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
 	pickerRowText: {
 		fontSize: 16,
 		fontFamily: globalFonts.regular,
-		color: '#000',
+		color: colors.text.black,
 	},
 });
 

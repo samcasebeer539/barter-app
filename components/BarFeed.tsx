@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
 		flex: 1,
 		fontSize: 16,
 		fontWeight: '600',
-		color: '#FFFFFF',
+		color: colors.text.white,
 		fontFamily: globalFonts.regular,
 	},
 

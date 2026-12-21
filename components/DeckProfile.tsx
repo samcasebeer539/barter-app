@@ -27,7 +27,7 @@ const SLIDE_MARGIN = 0;
 // total is. (Counts are white or grey on every deck bar; the label carries
 // the action's color.)
 function CountPair({ onPost, total }: { onPost: number; total: number }) {
-	const lit = { color: '#fff' };
+	const lit = { color: colors.text.white };
 	return (
 		<Text style={[deckStyles.countText, { marginLeft: 'auto' }, onPost > 0 && lit]}>
 			{onPost}/<Text style={total > 0 ? lit : undefined}>{total}</Text>
@@ -727,7 +727,7 @@ export default function ProfileDeck({
 								<FontAwesome6
 									name="circle-plus"
 									size={24}
-									color={addPostDisabled ? colors.ui.secondarydisabled : '#fff'}
+									color={addPostDisabled ? colors.ui.secondarydisabled : colors.text.white}
 								/>
 							</TouchableOpacity>
 							<TouchableOpacity
@@ -740,7 +740,7 @@ export default function ProfileDeck({
 								<FontAwesome6
 									name="circle-xmark"
 									size={24}
-									color={deleteDisabled ? colors.ui.secondarydisabled : '#fff'}
+									color={deleteDisabled ? colors.ui.secondarydisabled : colors.text.white}
 								/>
 							</TouchableOpacity>
 							<View style={styles.myItemCountBar}>

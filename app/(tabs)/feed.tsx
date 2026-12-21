@@ -18,7 +18,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import FeedDeck from '@/components/DeckFeed';
 import FeedBar from '@/components/BarFeed';
-import { globalFonts, colors } from '../../styles/globalStyles';
+import { globalFonts, colors, layout } from '../../styles/globalStyles';
 import { deckStyles } from '../../styles/deckStyles';
 import { onBlockChange } from '@/lib/safety';
 import { getFeedPage, getFeedProfile, FeedSort } from '@/services/feedService';
@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
 		paddingRight: 12,
 		// The tab bar floats over the bottom of the screen (72 tall), so leave
 		// room for it plus a gap, or the last row of posts hides behind it.
-		paddingBottom: 72 + 16,
+		paddingBottom: layout.tabBarHeight + 16,
 	},
 	columnsContainer: {
 		flexDirection: 'row',
@@ -562,7 +562,7 @@ const styles = StyleSheet.create({
 	},
 	itemTitle: {
 		fontSize: 18,
-		color: '#FFFFFF',
+		color: colors.text.white,
 		fontFamily: globalFonts.bold,
 		flex: 1,
 		minWidth: 0,
@@ -623,6 +623,6 @@ const styles = StyleSheet.create({
 		justifyContent: 'space-between',
 		height: 36,
 	},
-	sortOptionText: { fontSize: 18, fontFamily: globalFonts.bold, color: '#FFFFFF' }, // = itemTitle
+	sortOptionText: { fontSize: 18, fontFamily: globalFonts.bold, color: colors.text.white }, // = itemTitle
 	sortOptionTextFaded: { color: colors.ui.secondarydisabled },
 });

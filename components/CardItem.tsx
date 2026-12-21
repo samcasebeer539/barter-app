@@ -8,7 +8,7 @@ import { startReport } from '@/lib/safety';
 import * as ImagePicker from 'expo-image-picker';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import TextTicker from 'react-native-text-ticker';
-import { globalFonts, colors } from '../styles/globalStyles';
+import { globalFonts, colors, layout } from '../styles/globalStyles';
 import { sharePost } from '@/lib/share';
 import { Post } from '@/types/index';
 
@@ -308,13 +308,16 @@ const PostCard: React.FC<PostCardProps> = ({
 									accessibilityRole="button"
 									accessibilityLabel={isQueryMode ? 'Ask about this post' : 'Select this post'}
 									accessibilityState={{ selected: isQueryMode ? isQuerySelected : isSelected }}
-									style={[styles.selectIconContainer, { backgroundColor: isActiveSelected ? '#fff' : 'transparent' }]}
+									style={[
+										styles.selectIconContainer,
+										{ backgroundColor: isActiveSelected ? colors.text.white : 'transparent' },
+									]}
 								>
 									{showSelectIcon && (
 										<FontAwesome6
 											name={selectIconName}
 											size={24}
-											color={isActiveSelected ? activeSelectColor : '#fff'}
+											color={isActiveSelected ? activeSelectColor : colors.text.white}
 										/>
 									)}
 								</TouchableOpacity>
@@ -570,7 +573,7 @@ const styles = StyleSheet.create({
 		backgroundColor: 'transparent',
 	},
 	card: {
-		backgroundColor: '#fff',
+		backgroundColor: colors.ui.card,
 		borderRadius: 2,
 		position: 'relative',
 		overflow: 'hidden',
@@ -589,12 +592,12 @@ const styles = StyleSheet.create({
 		height: '100%',
 		flexDirection: 'row',
 		alignItems: 'center',
-		gap: 6, // the header icons sit in this row: same spacing as the profile card's
+		gap: layout.cardIconGap, // the header icons sit in this row
 	},
 	title: {
 		fontSize: 18,
 		lineHeight: 22,
-		color: '#000',
+		color: colors.text.black,
 		fontFamily: globalFonts.bold,
 		flex: 1,
 	},
@@ -643,7 +646,7 @@ const styles = StyleSheet.create({
 		bottom: 0,
 		paddingHorizontal: 16,
 		paddingTop: GAP,
-		backgroundColor: '#fff',
+		backgroundColor: colors.ui.card,
 	},
 	dotsRow: {
 		height: DOTS_HEIGHT,

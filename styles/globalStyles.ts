@@ -42,6 +42,10 @@ export const colors = {
 		cardsecondary: '#7161eb',
 		carddisabled: '#c0b9f7', // Disabled controls on cards (lighter cardsecondary), mainly edit mode; the photo dots not shown
 		cardplaceholder: '#f1effd', // Where a card's photo goes when there's none (faintest cardsecondary)
+		card: '#ffffff', // Card faces
+		switchOn: '#30C759', // Settings toggles (iOS green)
+		switchOff: '#3e3e3e',
+		link: '#4DA3FF', // Text links (settings)
 		buttonPrimary: '#e99700', // Primary action button (used for YOUR TURN)
 		background: '#000000', // Main app background
 	},
@@ -51,5 +55,15 @@ export const colors = {
 		primary: '#FFFFFF', // Primary text
 		secondary: '#E0E0E0', // Secondary text
 		white: '#fff', // Pure white
+		black: '#000', // Text on cards, and icons on a filled (colored) button
 	},
+};
+
+// Sizes shared across screens
+export const layout = {
+	// The tab bar floats over the bottom of every tab, this tall on every phone;
+	// bars and buttons that sit on it leave this much room under them.
+	tabBarHeight: 72,
+	// Space between the icons in a card's header (and its other icon rows).
+	cardIconGap: 6,
 };

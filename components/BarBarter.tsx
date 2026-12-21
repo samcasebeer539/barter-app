@@ -1,7 +1,7 @@
 import { View, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/AppText';
 import { useState } from 'react';
-import { globalFonts, colors } from '../styles/globalStyles';
+import { globalFonts, colors, layout } from '../styles/globalStyles';
 
 export interface TabCounts {
 	open: number;
@@ -59,7 +59,7 @@ export default function OffersTradesDealsBar({
 		counts && (
 			<Text
 				testID={`tab-count-${tab}`}
-				style={[styles.buttonText, { color: counts[tab] > 0 ? '#fff' : colors.ui.secondarydisabled }]}
+				style={[styles.buttonText, { color: counts[tab] > 0 ? colors.text.white : colors.ui.secondarydisabled }]}
 			>
 				{shown(counts[tab])}
 			</Text>
@@ -74,7 +74,9 @@ export default function OffersTradesDealsBar({
 				style={[styles.queriesButton, { width: sideWidth }]}
 				onPress={handleOffers}
 			>
-				<Text style={[styles.buttonText, { color: active === 'open' ? '#fff' : colors.ui.secondarydisabled }]}>
+				<Text
+					style={[styles.buttonText, { color: active === 'open' ? colors.text.white : colors.ui.secondarydisabled }]}
+				>
 					OPEN
 				</Text>
 				{count('open')}
@@ -87,7 +89,9 @@ export default function OffersTradesDealsBar({
 				style={styles.tradesButton}
 				onPress={handleTrades}
 			>
-				<Text style={[styles.buttonText, { color: active === 'barter' ? '#fff' : colors.ui.secondarydisabled }]}>
+				<Text
+					style={[styles.buttonText, { color: active === 'barter' ? colors.text.white : colors.ui.secondarydisabled }]}
+				>
 					BARTER
 				</Text>
 				{count('barter')}
@@ -100,7 +104,9 @@ export default function OffersTradesDealsBar({
 				style={[styles.dealsButton, { width: sideWidth }]}
 				onPress={handleDeals}
 			>
-				<Text style={[styles.buttonText, { color: active === 'close' ? '#fff' : colors.ui.secondarydisabled }]}>
+				<Text
+					style={[styles.buttonText, { color: active === 'close' ? colors.text.white : colors.ui.secondarydisabled }]}
+				>
 					CLOSE
 				</Text>
 				{count('close')}
@@ -120,7 +126,7 @@ const styles = StyleSheet.create({
 		justifyContent: 'space-between',
 		paddingHorizontal: BAR_PADDING,
 		zIndex: 10,
-		paddingBottom: 72,
+		paddingBottom: layout.tabBarHeight,
 		paddingTop: 8,
 		gap: BAR_GAP,
 		borderTopLeftRadius: 34,

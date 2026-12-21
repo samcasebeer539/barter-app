@@ -15,7 +15,7 @@ import { Image } from 'expo-image';
 import { TEXT_LIMITS } from '@/config/textLimits';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import * as ImagePicker from 'expo-image-picker';
-import { globalFonts, colors } from '../styles/globalStyles';
+import { globalFonts, colors, layout } from '../styles/globalStyles';
 import { User } from '@/types/index';
 import { uploadProfilePhoto, getUserReviews, getCachedReviews, UserReview } from '@/services/userService';
 import { useKeyboardLiftField } from '@/hooks/useKeyboardLift';
@@ -613,7 +613,7 @@ const styles = StyleSheet.create({
 		backgroundColor: 'transparent',
 	},
 	card: {
-		backgroundColor: '#ffffff',
+		backgroundColor: colors.ui.card,
 		borderRadius: 2,
 		position: 'relative',
 		overflow: 'hidden',
@@ -657,7 +657,7 @@ const styles = StyleSheet.create({
 	},
 	name: {
 		fontSize: 18,
-		color: '#000000',
+		color: colors.text.black,
 		fontFamily: globalFonts.bold,
 		marginRight: 'auto',
 		paddingRight: 4,
@@ -683,7 +683,7 @@ const styles = StyleSheet.create({
 	bio: {
 		fontSize: 16,
 		lineHeight: 20,
-		color: '#000000',
+		color: colors.text.black,
 		fontFamily: globalFonts.regular,
 		letterSpacing: -0.1,
 		marginTop: 10,
@@ -691,7 +691,7 @@ const styles = StyleSheet.create({
 	ratingsRow: {
 		flexDirection: 'row',
 		justifyContent: 'flex-start',
-		backgroundColor: '#ffffff',
+		backgroundColor: colors.ui.card,
 		paddingTop: 8,
 	},
 	starRow: {
@@ -732,7 +732,7 @@ const styles = StyleSheet.create({
 	reviewerName: {
 		flex: 1,
 		fontSize: 16,
-		color: '#000000',
+		color: colors.text.black,
 		fontFamily: globalFonts.bold,
 	},
 	reviewDate: {
@@ -743,7 +743,7 @@ const styles = StyleSheet.create({
 	reviewText: {
 		fontSize: 16,
 		lineHeight: 20,
-		color: '#000000',
+		color: colors.text.black,
 		fontFamily: globalFonts.regular,
 		letterSpacing: -0.1,
 		marginTop: 2,
@@ -783,7 +783,7 @@ const styles = StyleSheet.create({
 		marginRight: 4,
 	},
 	actionButton: {
-		marginLeft: 6, // header icons: same spacing as the post card's
+		marginLeft: layout.cardIconGap, // header icons
 	},
 	bioEditArea: {
 		flex: 1,

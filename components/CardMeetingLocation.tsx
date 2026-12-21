@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 	},
 	card: {
-		backgroundColor: '#ffffff',
+		backgroundColor: colors.ui.card,
 		borderRadius: 2,
 		overflow: 'hidden',
 	},
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
 		bottom: 0,
 		left: 0,
 		right: 0,
-		backgroundColor: '#ffffff',
+		backgroundColor: colors.ui.card,
 		paddingHorizontal: 16,
 		paddingTop: 10,
 		paddingBottom: 12,
@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
 	footerTitle: {
 		fontSize: 18,
 		fontFamily: globalFonts.bold,
-		color: '#000',
+		color: colors.text.black,
 	},
 	locationRow: {
 		flexDirection: 'row',
@@ -530,7 +530,7 @@ const styles = StyleSheet.create({
 	locationName: {
 		fontSize: 18,
 		fontFamily: globalFonts.bold,
-		color: '#000',
+		color: colors.text.black,
 	},
 	coordText: {
 		fontSize: 16,
@@ -583,13 +583,13 @@ const styles = StyleSheet.create({
 		marginRight: 4,
 		fontSize: 18,
 		fontFamily: globalFonts.bold,
-		color: '#000',
+		color: colors.text.black,
 	},
 	descInput: {
 		fontSize: 16,
 		lineHeight: 20,
 		fontFamily: globalFonts.regular,
-		color: '#000',
+		color: colors.text.black,
 	},
 });
 

@@ -55,9 +55,9 @@ const styles = StyleSheet.create({
 		borderRadius: 2,
 		backgroundColor: colors.ui.secondary,
 	},
-	title: { color: '#fff', fontSize: 20, fontFamily: globalFonts.bold },
+	title: { color: colors.text.white, fontSize: 20, fontFamily: globalFonts.bold },
 	body: { paddingHorizontal: 28, paddingTop: 12 },
 	effective: { color: colors.ui.secondarydisabled, fontSize: 16, fontFamily: globalFonts.regular },
-	heading: { color: '#fff', fontSize: 18, fontFamily: globalFonts.bold, marginTop: 16, marginBottom: 8 },
-	text: { color: '#ddd', fontSize: 16, lineHeight: 24, fontFamily: globalFonts.regular },
+	heading: { color: colors.text.white, fontSize: 18, fontFamily: globalFonts.bold, marginTop: 16, marginBottom: 8 },
+	text: { color: colors.text.secondary, fontSize: 16, lineHeight: 24, fontFamily: globalFonts.regular },
 });

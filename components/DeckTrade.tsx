@@ -301,8 +301,8 @@ export default function TradeDeck({
 	};
 	const handleSwitchDecks = () => slideToDeck(!showingPlayer);
 	// The bar of the deck being shown lights up, every icon and its count.
-	const partnerBarColor = !showingPlayer ? '#fff' : colors.ui.secondarydisabled;
-	const playerBarColor = showingPlayer ? '#fff' : colors.ui.secondarydisabled;
+	const partnerBarColor = !showingPlayer ? colors.text.white : colors.ui.secondarydisabled;
+	const playerBarColor = showingPlayer ? colors.text.white : colors.ui.secondarydisabled;
 	// Tapping a deck's bar while the trade is collapsed opens it on that
 	// deck; while it's open, either bar switches decks as before.
 	const handleBarPress = (toPlayer: boolean) => {
@@ -813,7 +813,10 @@ export default function TradeDeck({
 					{turnLabel && (
 						<Text
 							testID="turn-label"
-							style={[deckStyles.actionButtonText, { color: isMyTurn ? '#fff' : colors.ui.secondarydisabled }]}
+							style={[
+								deckStyles.actionButtonText,
+								{ color: isMyTurn ? colors.text.white : colors.ui.secondarydisabled },
+							]}
 						>
 							{turnLabel}
 						</Text>
